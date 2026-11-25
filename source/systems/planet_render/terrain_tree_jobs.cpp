@@ -211,9 +211,9 @@ namespace danikk_space_engine
 						{
 							continue;
 						}
-						danikk_framework::formatLogInfo("Planet render node: planet=% depth=% offset=% center=(%,%,%) half_extent=% mesh=% surface_only=%",
+						danikk_framework::formatLogInfo("Planet render node: planet=% depth=% offset=% center=(%,%,%) half_extent=% mesh=%",
 							planet_id, node.depth, current_depth - node.depth, node.center.x, node.center.y,
-							node.center.z, node.half_extent, node.mesh.mesh != nullptr, node.mesh_surface_only);
+							node.center.z, node.half_extent, node.mesh.mesh != nullptr);
 						logged_coarse_nodes++;
 					}
 				}
@@ -324,11 +324,6 @@ namespace danikk_space_engine
 			terrain_generation_selection.push(node_id);
 		}
 		PlanetTerrainNode& selected_node = terrain_tree.nodes[node_id];
-		const bool expected_surface_only = terrain_tree.isSurfaceOnly(selected_node, planet_settings.radius);
-		if(selected_node.mesh_surface_only != expected_surface_only)
-		{
-			selected_node.mesh_generated = false;
-		}
 		selected_node.render_active = true;
 		terrain_render_selection.push(node_id);
 	}
@@ -346,9 +341,8 @@ namespace danikk_space_engine
 				return false;
 			}
 			const PlanetTerrainNode& node = terrain_tree.nodes[node_id];
-			const bool expected_surface_only = terrain_tree.isSurfaceOnly(node, planet_settings.radius);
 			const bool current_mesh = node.hasCurrentMesh(terrain_tree_revision,
-				danikk_space_engine::settings.planet_mesh_generator, expected_surface_only);
+				danikk_space_engine::settings.planet_mesh_generator);
 			if(!current_mesh)
 			{
 				if constexpr(log_terrain_coverage_barrier)
@@ -356,11 +350,10 @@ namespace danikk_space_engine
 					terrain_coverage_barrier_log_counter++;
 					if(terrain_coverage_barrier_log_counter % terrain_coverage_barrier_log_interval == 0)
 					{
-						danikk_framework::formatLogInfo("Planet coverage waiting: planet=% stage=% depth=% node=% selected=% mesh_generated=% mesh_revision=% terrain_revision=% pending=% expected_surface_only=% mesh_surface_only=%",
+						danikk_framework::formatLogInfo("Planet coverage waiting: planet=% stage=% depth=% node=% selected=% mesh_generated=% mesh_revision=% terrain_revision=% pending=%",
 							planet_id, terrain_coverage_stage, node.depth, node_id,
 							terrain_generation_selection.size(), node.mesh_generated, node.mesh_revision,
-							terrain_tree_revision, node.generation_pending, expected_surface_only,
-							node.mesh_surface_only);
+							terrain_tree_revision, node.generation_pending);
 					}
 				}
 				return false;

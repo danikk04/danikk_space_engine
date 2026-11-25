@@ -26,8 +26,6 @@ namespace danikk_space_engine
 		bool mesh_generated = false;
 		/** @brief Generator algorithm used to create the stored mesh. */
 		PlanetMeshGenerator mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Whether the stored mesh contains only the planet's surface shell. */
-		bool mesh_surface_only = true;
 		/** @brief Whether a mesh generation job is queued, processing, or awaiting completion. */
 		bool generation_pending = false;
 		/** @brief Terrain revision captured by the pending generation job. */
@@ -36,8 +34,6 @@ namespace danikk_space_engine
 		uint64 pending_node_generation_id = 0;
 		/** @brief Generator algorithm requested by the pending generation job. */
 		PlanetMeshGenerator pending_mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Whether the pending job generates only the planet's surface shell. */
-		bool pending_surface_only = true;
 		/** @brief Whether this node's mesh is selected for drawing or fallback coverage. */
 		bool render_active = false;
 
@@ -45,12 +41,8 @@ namespace danikk_space_engine
 		bool intersectsBounds(const glm::dvec3& minimum, const glm::dvec3& maximum) const;
 		/** @brief Tests this node's cubic bounds against a sphere. */
 		bool intersectsSphere(const glm::dvec3& sphere_center, double sphere_radius) const;
-		/** @brief Tests whether this node overlaps the configured surface shell. */
-		bool intersectsSurfaceBand(double planet_radius, double below_surface,
-			double above_surface) const;
-		/** @brief Checks whether the stored mesh matches the requested terrain version and mode. */
-		bool hasCurrentMesh(uint64 terrain_revision, PlanetMeshGenerator expected_generator,
-			bool expected_surface_only) const;
+		/** @brief Checks whether the stored mesh matches the requested terrain version and generator. */
+		bool hasCurrentMesh(uint64 terrain_revision, PlanetMeshGenerator expected_generator) const;
 		/** @brief Tests the render window, surface/cave range, and horizon for this node. */
 		bool isInTerrainRenderRegion(const glm::dvec3& render_window_minimum,
 			const glm::dvec3& render_window_maximum, const glm::dvec3& camera_position,
@@ -101,8 +93,6 @@ namespace danikk_space_engine
 		 */
 		double getTargetHalfExtent(const glm::dvec3& camera_position,
 			double detail_scale, const glm::dvec3& center) const;
-		/** @brief Selects a stable mesh mode from the node's position relative to the surface shell. */
-		bool isSurfaceOnly(const PlanetTerrainNode& node, double planet_radius) const;
 		/** @brief Tests membership in a staged per-level coverage cube with coarser-level cutouts. */
 		bool isInRenderCoverage(const PlanetTerrainNode& node,
 			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,

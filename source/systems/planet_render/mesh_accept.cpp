@@ -76,7 +76,6 @@ namespace danikk_space_engine
 		node.mesh_revision = job.terrain_revision;
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
-		node.mesh_surface_only = job.surface_only;
 		setMeshGenerationJobPending(job, false);
 		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
 			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);

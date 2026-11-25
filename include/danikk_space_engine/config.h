@@ -21,9 +21,7 @@ namespace danikk_space_engine
 	enum class PlanetMeshGenerator : uint8
 	{
 		/** @brief Splits scalar-grid cubes into tetrahedra and polygonizes each tetrahedron. */
-		marching_tetrahedra,
-		/** @brief Places one surface vertex per intersected cell and connects them into quads. */
-		surface_nets
+		marching_tetrahedra
 	};
 
 	/**
@@ -49,7 +47,7 @@ namespace danikk_space_engine
 	 * on the normal first application start those values are the Settings defaults.
 	 * The keys are `show_world_body_preview`,
 	 * `default_camera_position` (`sky` or `ground`), and
-	 * `planet_mesh_generator` (`marching_tetrahedra` or `surface_nets`), and
+	 * `planet_mesh_generator` (`marching_tetrahedra`; legacy `surface_nets` values are migrated), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.
 	 */

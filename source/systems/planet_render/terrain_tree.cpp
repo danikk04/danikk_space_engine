@@ -65,20 +65,11 @@ namespace danikk_space_engine
 		return glm::dot(delta, delta) <= sphere_radius * sphere_radius;
 	}
 
-	bool PlanetTerrainNode::intersectsSurfaceBand(double planet_radius,
-		double below_surface, double above_surface) const
-	{
-		const double radial_extent = half_extent * 1.7320508075688772;
-		const double center_radius = glm::length(center);
-		return center_radius + radial_extent >= planet_radius - below_surface
-			&& glm::max(0.0, center_radius - radial_extent) <= planet_radius + above_surface;
-	}
-
 	bool PlanetTerrainNode::hasCurrentMesh(uint64 terrain_revision,
-		PlanetMeshGenerator expected_generator, bool expected_surface_only) const
+		PlanetMeshGenerator expected_generator) const
 	{
 		return mesh_revision == terrain_revision && mesh_generator == expected_generator
-			&& mesh_surface_only == expected_surface_only && mesh_generated;
+			&& mesh_generated;
 	}
 
 	PlanetTerrainNodeId PlanetTerrainTree::createRoot()
@@ -254,8 +245,11 @@ namespace danikk_space_engine
 				planet_settings, render_window_minimum, render_window_maximum, detail_scale,
 				target_node_count, detail_scale_adjustments);
 			streaming_detail_scale = detail_scale;
-			// Camera movement rebuilds both selections without discarding completed coverage progress.
-			if(surface_mode_changed || terrain_revision_changed || tree_was_rebuilt) terrain_coverage_stage = 0;
+			// A target-depth change creates a new coverage plan, while lateral movement preserves completed expansion.
+			if(surface_mode_changed || target_depth_changed || terrain_revision_changed || tree_was_rebuilt)
+			{
+				terrain_coverage_stage = 0;
+			}
 			updateTerrainGenerationSelection(planet_settings);
 			updateTerrainRenderSelection(planet_settings);
 		}

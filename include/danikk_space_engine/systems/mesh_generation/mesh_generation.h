@@ -47,7 +47,6 @@ namespace danikk_space_engine
 		/** @brief Octree depth used for per-level mesh-generation telemetry. */
 		uint8 terrain_node_depth = 0;
 		uint64 terrain_node_generation_id = 0;
-		bool surface_only = false;
 		MeshGenerationSource source = MeshGenerationSource::build_parts;
 		PlanetMeshGenerator planet_mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
 		double node_width = 32.0;

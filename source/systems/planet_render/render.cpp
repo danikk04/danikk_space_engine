@@ -20,7 +20,6 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet_data->settings_id);
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet_data->world_body_id);
 			for(const PlanetTerrainNodeId node_id : planet.terrain_render_selection)
 			{
@@ -31,11 +30,6 @@ namespace danikk_space_engine
 				const PlanetTerrainNode& node = planet.terrain_tree.nodes[node_id];
 				const MeshRenderData& mesh = node.mesh;
 				if(mesh.mesh == nullptr || mesh.material_ranges.size() == 0)
-				{
-					continue;
-				}
-				const bool expected_surface_only = planet.terrain_tree.isSurfaceOnly(node, planet_settings.radius);
-				if(node.mesh_surface_only != expected_surface_only)
 				{
 					continue;
 				}

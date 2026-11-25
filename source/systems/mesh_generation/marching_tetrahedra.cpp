@@ -38,9 +38,9 @@ namespace danikk_space_engine
 		 * @param world World providing live planet terrain data.
 		 * @param job Node bounds, origin, generator settings, and output arrays.
 		 * The field is sampled at every lattice corner. Each lattice cube is split
-		 * into six tetrahedra; sign-changing tetrahedron edges are refined against
-		 * the original scalar field by bisection and cached by an unordered endpoint
-		 * key so adjacent tetrahedra share vertices. Tetrahedron cases explicitly
+		 * into six tetrahedra; sign-changing edge intersections are linearly interpolated
+		 * from the sampled density values and cached by an unordered endpoint key so
+		 * adjacent tetrahedra share vertices. Tetrahedron cases explicitly
 		 * connect their three- or four-vertex intersections, and triangles are wound
 		 * from solid toward air. Terrain samples are read directly from World; this
 		 * helper creates no GPU resources.
@@ -72,9 +72,7 @@ namespace danikk_space_engine
 						const size_t point_index = pointId(x, y, z);
 						densities[point_index] = world.getPlanetSystem().getPlanetDensity(
 							job.planet_id, pointPosition(x, y, z),
-							job.surface_only
-								? PlanetTerrainMode::heightmap_with_edits
-								: PlanetTerrainMode::cave_field_with_edits);
+							PlanetTerrainMode::cave_field_with_edits);
 					}
 				}
 			}

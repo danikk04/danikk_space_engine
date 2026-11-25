@@ -82,14 +82,12 @@ namespace danikk_space_engine
 				{
 					continue;
 				}
-				const bool surface_only = tree.isSurfaceOnly(node, planet_settings.radius);
 				const bool mesh_current = node.hasCurrentMesh(planet.terrain_revision,
-					settings.planet_mesh_generator, surface_only);
+					settings.planet_mesh_generator);
 				const bool job_current = node.generation_pending
 					&& node.pending_terrain_revision == planet.terrain_revision
 					&& node.pending_node_generation_id == node.generation_id
-					&& node.pending_mesh_generator == settings.planet_mesh_generator
-					&& node.pending_surface_only == surface_only;
+					&& node.pending_mesh_generator == settings.planet_mesh_generator;
 				if(mesh_current)
 				{
 					continue;
@@ -135,7 +133,6 @@ namespace danikk_space_engine
 		job.terrain_node_id = nearest_node_id;
 		job.terrain_node_depth = node.depth;
 		job.terrain_node_generation_id = node.generation_id;
-		job.surface_only = tree.isSurfaceOnly(node, planet_settings.radius);
 		job.planet_mesh_generator = settings.planet_mesh_generator;
 		job.node_width = node.half_extent * 2.0;
 		job.voxel_size = glm::max(2.0, job.node_width / 16.0);
@@ -176,9 +173,7 @@ namespace danikk_space_engine
 		if(!node.isInTerrainRenderRegion(render_data->render_window_minimum,
 			render_data->render_window_maximum, render_data->streaming_camera_position,
 			render_data->streaming_height, planet_settings)) return false;
-		const bool surface_only = render_data->terrain_tree.isSurfaceOnly(node, planet_settings.radius);
-		return surface_only == job.surface_only
-			&& !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator, surface_only);
+		return !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator);
 	}
 
 	void PlanetRenderSystem::setMeshGenerationJobPending(const MeshGenerationJob& job, bool pending)
@@ -203,14 +198,12 @@ namespace danikk_space_engine
 			node.pending_terrain_revision = job.terrain_revision;
 			node.pending_node_generation_id = job.terrain_node_generation_id;
 			node.pending_mesh_generator = job.planet_mesh_generator;
-			node.pending_surface_only = job.surface_only;
 			return;
 		}
 		if(!node.generation_pending
 			|| node.pending_terrain_revision != job.terrain_revision
 			|| node.pending_node_generation_id != job.terrain_node_generation_id
-			|| node.pending_mesh_generator != job.planet_mesh_generator
-			|| node.pending_surface_only != job.surface_only)
+			|| node.pending_mesh_generator != job.planet_mesh_generator)
 		{
 			return;
 		}

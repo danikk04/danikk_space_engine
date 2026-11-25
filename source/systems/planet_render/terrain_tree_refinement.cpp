@@ -84,12 +84,6 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	bool PlanetTerrainTree::isSurfaceOnly(const PlanetTerrainNode& node,
-		double planet_radius) const
-	{
-		return node.intersectsSurfaceBand(planet_radius, 25000.0, 15000.0);
-	}
-
 	bool PlanetTerrainTree::isInRenderCoverage(const PlanetTerrainNode& node,
 		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
 		uint8 center_cutout_diameter) const
