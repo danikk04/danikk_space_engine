@@ -87,16 +87,14 @@ namespace danikk_space_engine
 		const glm::dvec3 camera_position = glm::conjugate(body.rotation)
 			* (world.getCameraSystem().getWorldPosition() - body.position);
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
-		render_data.updateTerrainStreaming(planet, body, camera_position, surface_height,
+		render_data.updateTerrainStreaming(planet, camera_position, surface_height,
 			planet_settings, world.getTelemetrySystem().mesh_generation_telemetry);
-		render_data.active_this_frame = true;
 		evictCachedMeshes(render_data, camera_position);
 	}
 
 	void PlanetRenderSystem::update()
 	{
 		DSE_WATCH();
-		for(PlanetRenderData& data : planet_render_data) data.active_this_frame = false;
 		const CameraSystem& camera = world.getCameraSystem();
 		if(camera.isActive())
 		{
@@ -112,10 +110,6 @@ namespace danikk_space_engine
 				updatePlanet(planet, render_data, surface_height);
 			}
 		}
-
-		for(size_t index = planet_render_data.size(); index > 0; --index)
-			if(!planet_render_data[index - 1].active_this_frame)
-				removePlanetRenderData(index - 1, MeshDeletionReason::planet_render_unloaded);
 	}
 
 	void PlanetRenderSystem::removePlanetRenderData(size_t index,

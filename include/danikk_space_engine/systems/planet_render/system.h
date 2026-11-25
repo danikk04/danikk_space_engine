@@ -33,11 +33,10 @@ namespace danikk_space_engine
 			double surface_height);
 		/** @brief Cancels mesh jobs and releases the runtime record at the given array index. */
 		void removePlanetRenderData(size_t index, MeshDeletionReason reason);
-		/** @brief Selects the nearest missing mesh in one staged cube around the camera anchor. */
-		bool findNextMeshGenerationJobInWindow(const PlanetData& planet,
+		/** @brief Selects the nearest missing mesh from a planet's staged generation selection. */
+		bool findNextMeshGenerationJobInSelection(const PlanetData& planet,
 			PlanetRenderData& render_data, const glm::dvec3& camera_world_position,
-			uint8 window_radius, MeshGenerationJob& job,
-			double& distance_squared, bool& window_covered);
+			MeshGenerationJob& job, double& distance_squared);
 		/** @brief Evicts cached meshes beyond the per-depth cache capacity. */
 		void evictCachedMeshes(PlanetRenderData& render_data,
 			const glm::dvec3& camera_position);

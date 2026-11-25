@@ -9,17 +9,6 @@ namespace danikk_space_engine
 {
 	struct PlanetSettings;
 
-	/** @brief Stable per-frame reference to one terrain mesh and its world transform. */
-	struct PlanetTerrainRenderItem
-	{
-		/** @brief Node ID used to resolve the mesh without retaining an invalidatable pointer. */
-		PlanetTerrainNodeId node_id = static_cast<PlanetTerrainNodeId>(-1);
-		/** @brief World-space origin of the node mesh. */
-		glm::dvec3 world_position = glm::dvec3(0.0);
-		/** @brief Rotation from the planet's local terrain frame into world space. */
-		glm::dquat world_rotation = glm::dquat(1.0, 0.0, 0.0, 0.0);
-	};
-
 	/** @brief One adaptive spatial cell in a planet's render/streaming octree. */
 	struct PlanetTerrainNode : public danikk_framework::OctreeNode<PlanetTerrainNodeId>
 	{
@@ -90,11 +79,6 @@ namespace danikk_space_engine
 			const PlanetSettings& settings, double detail_scale,
 			const glm::dvec3& render_window_minimum,
 			const glm::dvec3& render_window_maximum, size_t& total) const;
-		void refineNode(PlanetTerrainNodeId node_id, uint8 depth,
-			const glm::dvec3& camera_position, double height,
-			const PlanetSettings& settings, double detail_scale,
-			const glm::dvec3& render_window_minimum,
-			const glm::dvec3& render_window_maximum);
 	public:
 
 		PlanetTerrainTree() = delete;
@@ -103,12 +87,12 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates the canonical root and assigns it a fresh generation ID.
-		 * @details Called by PlanetRenderData::applyTerrainChangesToTree() and the mesh scheduler when the tree is empty.
+		 * @details Called by PlanetRenderData::applyTerrainChangesToTree() when the tree is empty.
 		 */
 		PlanetTerrainNodeId createRoot();
 		/**
 		 * @brief Splits a leaf and assigns fresh generation IDs to its children.
-		 * @details Called by refine() and mesh-job traversal to create the path to requested terrain cells.
+		 * @details Called by PlanetRenderData::collectTerrainGenerationSelectionNode() while traversing required coverage.
 		 */
 		bool ensureChildren(PlanetTerrainNodeId parent_id);
 		/**
@@ -119,9 +103,14 @@ namespace danikk_space_engine
 			double detail_scale, const glm::dvec3& center) const;
 		/** @brief Selects a stable mesh mode from the node's position relative to the surface shell. */
 		bool isSurfaceOnly(const PlanetTerrainNode& node, double planet_radius) const;
-		/** @brief Tests membership in the fixed per-level render cube with its coarser-level center cutout. */
+		/** @brief Tests membership in a staged per-level coverage cube with coarser-level cutouts. */
 		bool isInRenderCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& anchor, uint8 target_depth) const;
+			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+			uint8 center_cutout_diameter) const;
+		/** @brief Tests whether a node overlaps requested coverage at a deeper level. */
+		bool intersectsTerrainCoverage(const PlanetTerrainNode& node,
+			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+			uint8 center_cutout_diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
 		 * @details Called by calculateStreamingDetailScale() before it counts target nodes.
@@ -131,20 +120,12 @@ namespace danikk_space_engine
 			glm::dvec3& render_window_maximum);
 		/**
 		 * @brief Computes streaming detail, render window, and visible-node budget diagnostics.
-		 * @details Called by PlanetRenderData::updateTerrainStreaming() each frame before tree refinement.
+		 * @details Called before PlanetRenderData rebuilds its generation selection for a changed camera region.
 		 */
 		void calculateStreamingDetailScale(const glm::dvec3& camera_position, double height,
 			const PlanetSettings& settings, glm::dvec3& render_window_minimum,
 			glm::dvec3& render_window_maximum, double& detail_scale,
 			size_t& target_node_count, size_t& detail_scale_adjustments);
-		/**
-		 * @brief Subdivides relevant leaves until they reach the requested detail scale.
-		 * @details Called by PlanetRenderData::updateTerrainStreaming() to ensure target nodes exist for rendering and jobs.
-		 */
-		void refine(const glm::dvec3& camera_position, double height,
-			const PlanetSettings& settings, double detail_scale,
-			const glm::dvec3& render_window_minimum,
-			const glm::dvec3& render_window_maximum);
 	};
 
 	/** @brief Spherical terrain region whose cached meshes must be regenerated. */

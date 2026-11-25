@@ -7,6 +7,42 @@
 
 namespace danikk_space_engine
 {
+	namespace
+	{
+		int32 getCoverageAnchorIndex(const PlanetTerrainTree& tree,
+			const glm::dvec3& anchor, uint8 depth, uint8 axis)
+		{
+			const double node_width = std::ldexp(tree.initial_root_half_extent * 2.0,
+				-static_cast<int>(depth));
+			return static_cast<int32>(std::floor(
+				(anchor[axis] + tree.initial_root_half_extent) / node_width));
+		}
+
+		int32 getCoverageMinimumIndex(const PlanetTerrainTree& tree,
+			const glm::dvec3& anchor, uint8 target_depth, uint8 coverage_depth,
+			uint8 diameter, uint8 center_cutout_diameter, uint8 axis)
+		{
+			if(center_cutout_diameter == 0)
+			{
+				return getCoverageAnchorIndex(tree, anchor, coverage_depth, axis)
+					- static_cast<int32>(diameter / 2);
+			}
+			const uint8 minimum_depth = target_depth > 5
+				? static_cast<uint8>(target_depth - 5) : 0;
+			int32 minimum_index = getCoverageAnchorIndex(tree, anchor,
+				minimum_depth, axis) - static_cast<int32>(diameter / 2);
+			for(uint8 depth = static_cast<uint8>(minimum_depth + 1);
+				depth <= coverage_depth; ++depth)
+			{
+				const int32 parent_anchor_index = getCoverageAnchorIndex(tree,
+					anchor, static_cast<uint8>(depth - 1), axis);
+				minimum_index = 2 * (parent_anchor_index
+					- static_cast<int32>(center_cutout_diameter / 2));
+			}
+			return minimum_index;
+		}
+	}
+
 	double PlanetTerrainTree::getTargetHalfExtent(const glm::dvec3& camera_position,
 		double detail_scale, const glm::dvec3& center) const
 	{
@@ -46,7 +82,10 @@ namespace danikk_space_engine
 		const glm::dvec3& render_window_maximum, const glm::dvec3& camera_position,
 		double height, const PlanetSettings& settings) const
 	{
-		if(!intersectsBounds(render_window_minimum, render_window_maximum)) return false;
+		if(!intersectsBounds(render_window_minimum, render_window_maximum))
+		{
+			return false;
+		}
 		const double node_radius = half_extent * 1.7320508075688772;
 		const double center_distance = glm::length(center);
 		const double minimum_radius = glm::max(0.0, center_distance - node_radius);
@@ -58,7 +97,10 @@ namespace danikk_space_engine
 		const double distance = glm::length(to_node);
 		const bool local_cave_intersection = height < 0.0
 			&& distance <= node_radius + 384.0;
-		if(!surface_intersection && !local_cave_intersection) return false;
+		if(!surface_intersection && !local_cave_intersection)
+		{
+			return false;
+		}
 
 		if(surface_intersection && height > 0.0 && center_distance > 1.0)
 		{
@@ -70,7 +112,9 @@ namespace danikk_space_engine
 				const glm::dvec3 node_direction = center / center_distance;
 				const double angular_radius = std::min(1.0, node_radius / center_distance);
 				if(glm::dot(camera_direction, node_direction) + angular_radius < horizon_cosine)
+				{
 					return false;
+				}
 			}
 		}
 		return true;
@@ -83,28 +127,100 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetTerrainTree::isInRenderCoverage(const PlanetTerrainNode& node,
-		const glm::dvec3& anchor, uint8 target_depth) const
+		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+		uint8 center_cutout_diameter) const
 	{
-		if(node.depth > target_depth || target_depth - node.depth > 5) return false;
+		if(node.depth > target_depth || target_depth - node.depth > 5)
+		{
+			return false;
+		}
+		if(diameter == 0)
+		{
+			return false;
+		}
 		const double node_width = node.half_extent * 2.0;
 		int32 minimum_index[3];
 		int32 node_index[3];
+		int32 inner_minimum_index[3];
+		int32 inner_maximum_index[3];
 		for(uint8 axis = 0; axis < 3; ++axis)
 		{
-			const double anchor_grid_position = (anchor[axis] + initial_root_half_extent) / node_width;
 			const double node_grid_position = (node.center[axis] + initial_root_half_extent) / node_width;
-			minimum_index[axis] = static_cast<int32>(std::floor(anchor_grid_position)) - 4;
+			const int32 anchor_index = getCoverageAnchorIndex(*this, anchor, node.depth, axis);
+			minimum_index[axis] = getCoverageMinimumIndex(*this, anchor,
+				target_depth, node.depth, diameter, center_cutout_diameter, axis);
 			node_index[axis] = static_cast<int32>(std::floor(node_grid_position));
 			if(node_index[axis] < minimum_index[axis]
-				|| node_index[axis] >= minimum_index[axis] + 8) return false;
+			|| node_index[axis] >= minimum_index[axis] + diameter)
+			{
+				return false;
+			}
+			inner_minimum_index[axis] = anchor_index
+				- static_cast<int32>(center_cutout_diameter / 2);
+			inner_maximum_index[axis] = inner_minimum_index[axis]
+				+ center_cutout_diameter;
 		}
 
-		// The finest selected level owns the complete 8x8x8 cube. Each coarser
-		// level leaves its central 4x4x4 cells to the immediately finer level.
-		if(node.depth == target_depth) return true;
+		if(node.depth == target_depth)
+		{
+			return true;
+		}
+		if(center_cutout_diameter == 0)
+		{
+			return true;
+		}
 		for(uint8 axis = 0; axis < 3; ++axis)
-			if(node_index[axis] < minimum_index[axis] + 2
-				|| node_index[axis] >= minimum_index[axis] + 6) return true;
+		{
+			if(node_index[axis] < inner_minimum_index[axis]
+				|| node_index[axis] >= inner_maximum_index[axis])
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool PlanetTerrainTree::intersectsTerrainCoverage(const PlanetTerrainNode& node,
+		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+		uint8 center_cutout_diameter) const
+	{
+		if(diameter == 0 || node.depth >= target_depth)
+		{
+			return false;
+		}
+		const uint8 minimum_coverage_depth = target_depth > 5
+			? static_cast<uint8>(target_depth - 5) : 0;
+		const uint8 first_descendant_coverage_depth = static_cast<uint8>(node.depth + 1);
+		const uint8 first_coverage_depth = glm::max(minimum_coverage_depth,
+			first_descendant_coverage_depth);
+		for(uint8 coverage_depth = first_coverage_depth; coverage_depth <= target_depth;
+			++coverage_depth)
+		{
+			const double coverage_node_width = std::ldexp(
+				initial_root_half_extent * 2.0, -static_cast<int>(coverage_depth));
+			bool intersects_level_coverage = true;
+			for(uint8 axis = 0; axis < 3; ++axis)
+			{
+				const int32 minimum_index = getCoverageMinimumIndex(*this, anchor,
+					target_depth, coverage_depth, diameter,
+					center_cutout_diameter, axis);
+				const double coverage_minimum = -initial_root_half_extent
+					+ static_cast<double>(minimum_index) * coverage_node_width;
+				const double coverage_maximum = coverage_minimum
+					+ static_cast<double>(diameter) * coverage_node_width;
+				const double node_minimum = node.center[axis] - node.half_extent;
+				const double node_maximum = node.center[axis] + node.half_extent;
+				if(node_maximum < coverage_minimum || node_minimum > coverage_maximum)
+				{
+					intersects_level_coverage = false;
+					break;
+				}
+			}
+			if(intersects_level_coverage)
+			{
+				return true;
+			}
+		}
 		return false;
 	}
 
@@ -150,7 +266,10 @@ namespace danikk_space_engine
 		if(half_extent <= getTargetHalfExtent(camera_position, detail_scale, center)
 			|| depth >= maximum_depth)
 		{
-			if(++total > maximum_target_nodes) return maximum_target_nodes + 1;
+			if(++total > maximum_target_nodes)
+			{
+				return maximum_target_nodes + 1;
+			}
 			return 1;
 		}
 
@@ -165,39 +284,12 @@ namespace danikk_space_engine
 			count += countTargetNodesRecursive(child_center, child_half_extent,
 				static_cast<uint8>(depth + 1), camera_position, height, settings,
 				detail_scale, render_window_minimum, render_window_maximum, total);
-			if(count > maximum_target_nodes) return count;
+			if(count > maximum_target_nodes)
+			{
+				return count;
+			}
 		}
 		return count;
 	}
 
-	void PlanetTerrainTree::refine(const glm::dvec3& camera_position,
-		double height, const PlanetSettings& settings, double detail_scale,
-		const glm::dvec3& render_window_minimum, const glm::dvec3& render_window_maximum)
-	{
-		DSE_WATCH();
-		if(root_id < nodes.size())
-			refineNode(root_id, 0, camera_position, height, settings, detail_scale,
-				render_window_minimum, render_window_maximum);
-	}
-
-	void PlanetTerrainTree::refineNode(PlanetTerrainNodeId node_id, uint8 depth,
-		const glm::dvec3& camera_position, double height,
-		const PlanetSettings& settings, double detail_scale,
-		const glm::dvec3& render_window_minimum,
-		const glm::dvec3& render_window_maximum)
-	{
-		if(node_id >= nodes.size() || depth >= maximum_depth) return;
-		PlanetTerrainNode candidate;
-		candidate.center = nodes[node_id].center;
-		candidate.half_extent = nodes[node_id].half_extent;
-		if(!candidate.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-			camera_position, height, settings)
-			|| candidate.half_extent <= getTargetHalfExtent(camera_position,
-				detail_scale, candidate.center)) return;
-		if(!ensureChildren(node_id)) return;
-		for(uint8 child_index = 0; child_index < 8; ++child_index)
-			refineNode(nodes[node_id].children[child_index], static_cast<uint8>(depth + 1),
-				camera_position, height, settings, detail_scale,
-				render_window_minimum, render_window_maximum);
-	}
 }
