@@ -10,24 +10,6 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		void snapTerrainRenderWindow(const PlanetTerrainTree& tree, double grid_step,
-			glm::dvec3& minimum, glm::dvec3& maximum)
-		{
-			if(grid_step <= 0.0)
-			{
-				return;
-			}
-			for(uint8 axis = 0; axis < 3; ++axis)
-			{
-				const double grid_origin = -tree.initial_root_half_extent;
-				const double minimum_grid = std::floor((minimum[axis] - grid_origin) / grid_step);
-				const double maximum_grid = std::ceil((maximum[axis] - grid_origin) / grid_step);
-				minimum[axis] = glm::max(grid_origin, grid_origin + minimum_grid * grid_step);
-				maximum[axis] = glm::min(tree.initial_root_half_extent,
-					grid_origin + maximum_grid * grid_step);
-			}
-		}
-
 		bool areTerrainRenderWindowsEqual(const glm::dvec3& minimum_a,
 			const glm::dvec3& maximum_a, const glm::dvec3& minimum_b,
 			const glm::dvec3& maximum_b)
@@ -246,13 +228,9 @@ namespace danikk_space_engine
 			|| terrain_tree.nodes.size() < previous_node_count;
 		const uint8 requested_depth = getTerrainDepth(camera_position, height,
 			streaming_detail_scale);
-		const double node_width = (terrain_tree.initial_root_half_extent * 2.0)
-			/ static_cast<double>(uint64(1) << requested_depth);
 		glm::dvec3 requested_window_minimum;
 		glm::dvec3 requested_window_maximum;
 		terrain_tree.updateRenderWindow(camera_position, height, planet_settings,
-			requested_window_minimum, requested_window_maximum);
-		snapTerrainRenderWindow(terrain_tree, node_width,
 			requested_window_minimum, requested_window_maximum);
 		const bool render_window_changed = !areTerrainRenderWindowsEqual(
 			requested_window_minimum, requested_window_maximum,
@@ -277,13 +255,8 @@ namespace danikk_space_engine
 				planet_settings, render_window_minimum, render_window_maximum, detail_scale,
 				target_node_count, detail_scale_adjustments);
 			streaming_detail_scale = detail_scale;
-			const uint8 detail_depth = getCurrentTerrainDepth();
-			const double detail_node_width = (terrain_tree.initial_root_half_extent * 2.0)
-				/ static_cast<double>(uint64(1) << detail_depth);
-			snapTerrainRenderWindow(terrain_tree, detail_node_width,
-				render_window_minimum, render_window_maximum);
-			if(render_window_changed || surface_mode_changed || target_depth_changed
-				|| terrain_revision_changed || tree_was_rebuilt) terrain_coverage_stage = 0;
+			// Camera movement rebuilds both selections without discarding completed coverage progress.
+			if(surface_mode_changed || terrain_revision_changed || tree_was_rebuilt) terrain_coverage_stage = 0;
 			updateTerrainGenerationSelection(planet_settings);
 			updateTerrainRenderSelection(planet_settings);
 		}

@@ -109,8 +109,7 @@ namespace danikk_space_engine
 			uint8 center_cutout_diameter) const;
 		/** @brief Tests whether a node overlaps requested coverage at a deeper level. */
 		bool intersectsTerrainCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
-			uint8 center_cutout_diameter) const;
+			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
 		 * @details Called by calculateStreamingDetailScale() before it counts target nodes.

@@ -7,42 +7,6 @@
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		int32 getCoverageAnchorIndex(const PlanetTerrainTree& tree,
-			const glm::dvec3& anchor, uint8 depth, uint8 axis)
-		{
-			const double node_width = std::ldexp(tree.initial_root_half_extent * 2.0,
-				-static_cast<int>(depth));
-			return static_cast<int32>(std::floor(
-				(anchor[axis] + tree.initial_root_half_extent) / node_width));
-		}
-
-		int32 getCoverageMinimumIndex(const PlanetTerrainTree& tree,
-			const glm::dvec3& anchor, uint8 target_depth, uint8 coverage_depth,
-			uint8 diameter, uint8 center_cutout_diameter, uint8 axis)
-		{
-			if(center_cutout_diameter == 0)
-			{
-				return getCoverageAnchorIndex(tree, anchor, coverage_depth, axis)
-					- static_cast<int32>(diameter / 2);
-			}
-			const uint8 minimum_depth = target_depth > 5
-				? static_cast<uint8>(target_depth - 5) : 0;
-			int32 minimum_index = getCoverageAnchorIndex(tree, anchor,
-				minimum_depth, axis) - static_cast<int32>(diameter / 2);
-			for(uint8 depth = static_cast<uint8>(minimum_depth + 1);
-				depth <= coverage_depth; ++depth)
-			{
-				const int32 parent_anchor_index = getCoverageAnchorIndex(tree,
-					anchor, static_cast<uint8>(depth - 1), axis);
-				minimum_index = 2 * (parent_anchor_index
-					- static_cast<int32>(center_cutout_diameter / 2));
-			}
-			return minimum_index;
-		}
-	}
-
 	double PlanetTerrainTree::getTargetHalfExtent(const glm::dvec3& camera_position,
 		double detail_scale, const glm::dvec3& center) const
 	{
@@ -139,50 +103,35 @@ namespace danikk_space_engine
 			return false;
 		}
 		const double node_width = node.half_extent * 2.0;
-		int32 minimum_index[3];
-		int32 node_index[3];
-		int32 inner_minimum_index[3];
-		int32 inner_maximum_index[3];
+		const double outer_half_extent = static_cast<double>(diameter) * node_width * 0.5;
+		const double inner_half_extent = static_cast<double>(center_cutout_diameter)
+			* node_width * 0.5;
 		for(uint8 axis = 0; axis < 3; ++axis)
 		{
-			const double node_grid_position = (node.center[axis] + initial_root_half_extent) / node_width;
-			const int32 anchor_index = getCoverageAnchorIndex(*this, anchor, node.depth, axis);
-			minimum_index[axis] = getCoverageMinimumIndex(*this, anchor,
-				target_depth, node.depth, diameter, center_cutout_diameter, axis);
-			node_index[axis] = static_cast<int32>(std::floor(node_grid_position));
-			if(node_index[axis] < minimum_index[axis]
-			|| node_index[axis] >= minimum_index[axis] + diameter)
+			if(std::abs(node.center[axis] - anchor[axis]) > outer_half_extent)
 			{
 				return false;
 			}
-			inner_minimum_index[axis] = anchor_index
-				- static_cast<int32>(center_cutout_diameter / 2);
-			inner_maximum_index[axis] = inner_minimum_index[axis]
-				+ center_cutout_diameter;
 		}
 
-		if(node.depth == target_depth)
+		if(node.depth == target_depth || center_cutout_diameter == 0)
 		{
 			return true;
 		}
-		if(center_cutout_diameter == 0)
-		{
-			return true;
-		}
+		bool center_cutout_contains_node_center = true;
 		for(uint8 axis = 0; axis < 3; ++axis)
 		{
-			if(node_index[axis] < inner_minimum_index[axis]
-				|| node_index[axis] >= inner_maximum_index[axis])
+			if(std::abs(node.center[axis] - anchor[axis]) > inner_half_extent)
 			{
-				return true;
+				center_cutout_contains_node_center = false;
+				break;
 			}
 		}
-		return false;
+		return !center_cutout_contains_node_center;
 	}
 
 	bool PlanetTerrainTree::intersectsTerrainCoverage(const PlanetTerrainNode& node,
-		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
-		uint8 center_cutout_diameter) const
+		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter) const
 	{
 		if(diameter == 0 || node.depth >= target_depth)
 		{
@@ -198,16 +147,13 @@ namespace danikk_space_engine
 		{
 			const double coverage_node_width = std::ldexp(
 				initial_root_half_extent * 2.0, -static_cast<int>(coverage_depth));
+			const double coverage_half_extent = static_cast<double>(diameter)
+				* coverage_node_width * 0.5;
 			bool intersects_level_coverage = true;
 			for(uint8 axis = 0; axis < 3; ++axis)
 			{
-				const int32 minimum_index = getCoverageMinimumIndex(*this, anchor,
-					target_depth, coverage_depth, diameter,
-					center_cutout_diameter, axis);
-				const double coverage_minimum = -initial_root_half_extent
-					+ static_cast<double>(minimum_index) * coverage_node_width;
-				const double coverage_maximum = coverage_minimum
-					+ static_cast<double>(diameter) * coverage_node_width;
+				const double coverage_minimum = anchor[axis] - coverage_half_extent;
+				const double coverage_maximum = anchor[axis] + coverage_half_extent;
 				const double node_minimum = node.center[axis] - node.half_extent;
 				const double node_maximum = node.center[axis] + node.half_extent;
 				if(node_maximum < coverage_minimum || node_minimum > coverage_maximum)

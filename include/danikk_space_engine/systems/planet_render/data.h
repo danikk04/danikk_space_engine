@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		uint64 terrain_tree_revision;
 		/** @brief Adaptive terrain octree and its CPU/GPU mesh cache. */
 		PlanetTerrainTree terrain_tree;
-		/** @brief Nodes needed for current generation coverage or aligned render coverage. */
+		/** @brief Nodes needed for current generation coverage and hierarchical render coverage. */
 		DynamicArray<PlanetTerrainNodeId> terrain_generation_selection;
 		/** @brief Nodes selected for drawing in the current coverage stage. */
 		DynamicArray<PlanetTerrainNodeId> terrain_render_selection;
@@ -45,7 +45,7 @@ namespace danikk_space_engine
 		PlanetRenderData(const PlanetData& planet, const PlanetSettings& settings,
 			uint64 runtime_generation_id);
 
-		/** @brief Updates the tree and staged selections when their snapped camera region changes. */
+		/** @brief Updates the tree and staged selections when the camera's terrain region changes. */
 		void updateTerrainStreaming(const PlanetData& planet,
 			const glm::dvec3& camera_position,
 			double height, const PlanetSettings& settings, MeshGenerationTelemetry& telemetry);
@@ -57,6 +57,11 @@ namespace danikk_space_engine
 			uint8 current_depth, uint8 generation_diameter);
 		/** @brief Selects drawable nodes for the current stage and camera region. */
 		void updateTerrainRenderSelection(const PlanetSettings& planet_settings);
+		/** @brief Recursively selects a non-overlapping octree cover, refining toward the camera. */
+		void collectTerrainRenderSelectionNode(PlanetTerrainNodeId node_id, uint8 depth,
+			const PlanetSettings& planet_settings, const glm::dvec3& anchor,
+			uint8 current_depth, uint8 coarsest_depth, uint8 render_diameter,
+			uint8 center_cutout_diameter);
 		/** @brief Advances coverage only after every generation target has a current mesh. */
 		bool advanceTerrainCoverageStage(const PlanetSettings& planet_settings);
 		/** @brief Computes the target octree depth at this runtime's camera anchor. */
