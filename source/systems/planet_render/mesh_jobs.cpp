@@ -60,8 +60,10 @@ namespace danikk_space_engine
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 		PlanetTerrainNodeId nearest_node_id = PlanetTerrainTree::invalid_node;
 		const int32 current_depth = render_data.getCurrentTerrainDepth();
+		const int32 maximum_depth = glm::min(current_depth + 1,
+			static_cast<int32>(tree.maximum_depth));
 		const int32 minimum_depth = glm::max(0, current_depth - 5);
-		for(int32 depth = current_depth; depth >= minimum_depth; --depth)
+		for(int32 depth = maximum_depth; depth >= minimum_depth; --depth)
 		{
 			PlanetTerrainNodeId level_nearest_node_id = PlanetTerrainTree::invalid_node;
 			double level_nearest_distance_squared = std::numeric_limits<double>::infinity();

@@ -226,8 +226,7 @@ namespace danikk_space_engine
 		applyTerrainChangesToTree(planet, telemetry);
 		const bool tree_was_rebuilt = previous_root_id != terrain_tree.root_id
 			|| terrain_tree.nodes.size() < previous_node_count;
-		const uint8 requested_depth = getTerrainDepth(camera_position, height,
-			streaming_detail_scale);
+		const uint8 requested_depth = getTerrainDepth(height);
 		glm::dvec3 requested_window_minimum;
 		glm::dvec3 requested_window_maximum;
 		terrain_tree.updateRenderWindow(camera_position, height, planet_settings,

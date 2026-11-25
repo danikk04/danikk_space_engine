@@ -36,7 +36,7 @@ namespace danikk_space_engine
 		glm::dvec3 render_window_maximum = glm::dvec3(0.0);
 		/** @brief Latest camera height above the surface, negative when underground. */
 		double streaming_height = 0.0;
-		/** @brief Detail scale selected for the latest camera position. */
+		/** @brief Detail scale estimated for the latest camera region's node budget. */
 		double streaming_detail_scale = 0.0;
 		/** @brief Whether camera data has initialized streaming for this runtime. */
 		bool terrain_streaming_active = false;
@@ -60,15 +60,14 @@ namespace danikk_space_engine
 		/** @brief Recursively selects a non-overlapping octree cover, refining toward the camera. */
 		void collectTerrainRenderSelectionNode(PlanetTerrainNodeId node_id, uint8 depth,
 			const PlanetSettings& planet_settings, const glm::dvec3& anchor,
-			uint8 current_depth, uint8 coarsest_depth, uint8 render_diameter,
+			uint8 finest_render_depth, uint8 coarsest_depth, uint8 render_diameter,
 			uint8 center_cutout_diameter);
 		/** @brief Advances coverage only after every generation target has a current mesh. */
 		bool advanceTerrainCoverageStage(const PlanetSettings& planet_settings);
-		/** @brief Computes the target octree depth at this runtime's camera anchor. */
+		/** @brief Computes the target octree depth from this runtime's camera height. */
 		uint8 getCurrentTerrainDepth() const;
-		/** @brief Computes the target octree depth for the supplied camera state. */
-		uint8 getTerrainDepth(const glm::dvec3& camera_position, double height,
-			double detail_scale) const;
+		/** @brief Computes the target octree depth from height using power-of-two node widths. */
+		uint8 getTerrainDepth(double height) const;
 		/** @brief Applies pending edits and enforces the adaptive tree node limit. */
 		void applyTerrainChangesToTree(const PlanetData& planet, MeshGenerationTelemetry& telemetry);
 		/** @brief Records terrain tree and mesh-job diagnostics for this runtime. */

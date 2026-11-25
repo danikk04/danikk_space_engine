@@ -69,7 +69,7 @@ namespace danikk_space_engine
 		double minimum_node_width = 0.0;
 		/** @brief Number of subdivisions from the per-planet root to a minimum-width node. */
 		uint8 maximum_depth = 0;
-		static constexpr size_t maximum_node_count = 131072;
+		static constexpr size_t maximum_node_count = 300000;
 		/** @brief Global target-node budget; unlike drawing, this is not capped per depth. */
 		static constexpr size_t maximum_target_nodes = 5120;
 		uint64 next_node_generation_id = 1;

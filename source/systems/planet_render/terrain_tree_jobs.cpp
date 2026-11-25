@@ -8,8 +8,9 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		constexpr bool log_terrain_render_selection = true;
-		constexpr bool log_terrain_coverage_barrier = true;
+		constexpr bool log_terrain_render_selection = false;
+		constexpr bool log_terrain_render_nodes = false;
+		constexpr bool log_terrain_coverage_barrier = false;
 		constexpr uint32 terrain_render_selection_log_interval = 30;
 		constexpr uint32 terrain_coverage_barrier_log_interval = 120;
 
@@ -54,31 +55,20 @@ namespace danikk_space_engine
 
 	uint8 PlanetRenderData::getCurrentTerrainDepth() const
 	{
-		return getTerrainDepth(streaming_camera_position, streaming_height,
-			streaming_detail_scale);
+		return getTerrainDepth(streaming_height);
 	}
 
-	uint8 PlanetRenderData::getTerrainDepth(const glm::dvec3& camera_position,
-		double height, double detail_scale) const
+	uint8 PlanetRenderData::getTerrainDepth(double height) const
 	{
-		glm::dvec3 anchor = camera_position;
-		if(height >= 0.0)
-		{
-			const double camera_radius = glm::length(camera_position);
-			if(camera_radius > 1e-9)
-				anchor *= (camera_radius - height) / camera_radius;
-		}
-
-		const double target_half_extent = terrain_tree.getTargetHalfExtent(
-			camera_position, detail_scale, anchor);
-		uint8 depth = 0;
-		double level_half_extent = terrain_tree.initial_root_half_extent;
-		while(depth < terrain_tree.maximum_depth && level_half_extent > target_half_extent)
-		{
-			level_half_extent *= 0.5;
-			depth++;
-		}
-		return depth;
+		const double minimum_height = terrain_tree.minimum_node_width;
+		const double maximum_height = std::ldexp(1.0,
+			static_cast<int>(terrain_tree.root_side_exponent));
+		const double clamped_height = glm::clamp(height, minimum_height, maximum_height);
+		const uint32 height_exponent = static_cast<uint32>(std::ceil(std::log2(clamped_height)));
+		const int32 depth = static_cast<int32>(terrain_tree.root_side_exponent)
+			- static_cast<int32>(height_exponent);
+		return static_cast<uint8>(glm::clamp(depth, 0,
+			static_cast<int32>(terrain_tree.maximum_depth)));
 	}
 
 	void PlanetRenderData::updateTerrainGenerationSelection(const PlanetSettings& planet_settings)
@@ -179,6 +169,8 @@ namespace danikk_space_engine
 		const uint8 current_depth = getCurrentTerrainDepth();
 		const uint8 coarsest_depth = current_depth > 5
 			? static_cast<uint8>(current_depth - 5) : 0;
+		const uint8 finest_render_depth = glm::min(
+			static_cast<uint8>(current_depth + 1), terrain_tree.maximum_depth);
 		glm::dvec3 anchor = streaming_camera_position;
 		if(streaming_height >= 0.0)
 		{
@@ -192,32 +184,38 @@ namespace danikk_space_engine
 		const uint8 center_cutout_diameter =
 			getTerrainCoverageCenterCutoutDiameter(terrain_coverage_stage);
 		collectTerrainRenderSelectionNode(terrain_tree.root_id, 0,
-			planet_settings, anchor, current_depth, coarsest_depth, render_diameter,
+			planet_settings, anchor, finest_render_depth, coarsest_depth, render_diameter,
 			center_cutout_diameter);
 
-		if constexpr(log_terrain_render_selection)
+		if constexpr(log_terrain_render_selection || log_terrain_render_nodes)
 		{
 			terrain_render_selection_log_counter++;
 			if(terrain_render_selection_log_counter % terrain_render_selection_log_interval == 0)
 			{
-				danikk_framework::formatLogInfo("Planet render selection: planet=% stage=% target_depth=% nodes=%",
-					planet_id, terrain_coverage_stage, current_depth, terrain_render_selection.size());
-				uint8 logged_coarse_nodes = 0;
-				for(const PlanetTerrainNodeId node_id : terrain_render_selection)
+				if constexpr(log_terrain_render_selection)
 				{
-					if(node_id >= terrain_tree.nodes.size())
+					danikk_framework::formatLogInfo("Planet render selection: planet=% stage=% target_depth=% nodes=%",
+						planet_id, terrain_coverage_stage, current_depth, terrain_render_selection.size());
+				}
+				if constexpr(log_terrain_render_nodes)
+				{
+					uint8 logged_coarse_nodes = 0;
+					for(const PlanetTerrainNodeId node_id : terrain_render_selection)
 					{
-						continue;
+						if(node_id >= terrain_tree.nodes.size())
+						{
+							continue;
+						}
+						const PlanetTerrainNode& node = terrain_tree.nodes[node_id];
+						if(node.depth + 5 < current_depth || node.depth > current_depth || logged_coarse_nodes >= 12)
+						{
+							continue;
+						}
+						danikk_framework::formatLogInfo("Planet render node: planet=% depth=% offset=% center=(%,%,%) half_extent=% mesh=% surface_only=%",
+							planet_id, node.depth, current_depth - node.depth, node.center.x, node.center.y,
+							node.center.z, node.half_extent, node.mesh.mesh != nullptr, node.mesh_surface_only);
+						logged_coarse_nodes++;
 					}
-					const PlanetTerrainNode& node = terrain_tree.nodes[node_id];
-					if(node.depth + 5 < current_depth || node.depth > current_depth || logged_coarse_nodes >= 12)
-					{
-						continue;
-					}
-					danikk_framework::formatLogInfo("Planet render node: planet=% depth=% offset=% center=(%,%,%) half_extent=% mesh=% surface_only=%",
-						planet_id, node.depth, current_depth - node.depth, node.center.x, node.center.y,
-						node.center.z, node.half_extent, node.mesh.mesh != nullptr, node.mesh_surface_only);
-					logged_coarse_nodes++;
 				}
 			}
 		}
@@ -225,10 +223,10 @@ namespace danikk_space_engine
 
 	void PlanetRenderData::collectTerrainRenderSelectionNode(PlanetTerrainNodeId node_id,
 		uint8 depth, const PlanetSettings& planet_settings, const glm::dvec3& anchor,
-		uint8 current_depth, uint8 coarsest_depth, uint8 render_diameter,
+		uint8 finest_render_depth, uint8 coarsest_depth, uint8 render_diameter,
 		uint8 center_cutout_diameter)
 	{
-		if(node_id >= terrain_tree.nodes.size() || depth > current_depth)
+		if(node_id >= terrain_tree.nodes.size() || depth > finest_render_depth)
 		{
 			return;
 		}
@@ -264,20 +262,25 @@ namespace danikk_space_engine
 			{
 				collectTerrainRenderSelectionNode(child_ids[child_index],
 					static_cast<uint8>(depth + 1), planet_settings, anchor,
-					current_depth, coarsest_depth, render_diameter,
+					finest_render_depth, coarsest_depth, render_diameter,
 					center_cutout_diameter);
 			}
 			return;
 		}
 
-		if(depth == coarsest_depth
-			&& !terrain_tree.isInRenderCoverage(node, anchor, current_depth,
-				render_diameter, 0))
+		if(depth == coarsest_depth)
 		{
-			return;
+			const double outer_half_extent = static_cast<double>(render_diameter) * node.half_extent;
+			for(uint8 axis = 0; axis < 3; ++axis)
+			{
+				if(std::abs(node.center[axis] - anchor[axis]) > outer_half_extent)
+				{
+					return;
+				}
+			}
 		}
 
-		if(depth < current_depth)
+		if(depth < finest_render_depth)
 		{
 			const double finer_coverage_half_extent = static_cast<double>(center_cutout_diameter)
 				* node.half_extent;
@@ -300,7 +303,7 @@ namespace danikk_space_engine
 				{
 					collectTerrainRenderSelectionNode(child_ids[child_index],
 						static_cast<uint8>(depth + 1), planet_settings, anchor,
-						current_depth, coarsest_depth, render_diameter,
+						finest_render_depth, coarsest_depth, render_diameter,
 						center_cutout_diameter);
 				}
 				return;
