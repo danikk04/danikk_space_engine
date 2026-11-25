@@ -18,6 +18,7 @@
 #include <danikk_space_engine/scenario/npc_diagnostics.h>
 #include <danikk_engine/dynamic_mesh.h>
 #include <danikk_engine/input.h>
+#include <danikk_engine/render_statistics.h>
 #include <danikk_framework/memory.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -88,6 +89,8 @@ namespace danikk_engine_game
 		/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
 		void writeWorldDebugInfo(const void* source, String& text)
 		{
+			formatAppend(text, "Mesh count: %\n", danikk_engine::getActiveMeshCount());
+			formatAppend(text, "Draw calls: %\n", danikk_engine::getLastFrameDrawCallCount());
 			if(source == nullptr)
 			{
 				text << "World: unavailable\n";
