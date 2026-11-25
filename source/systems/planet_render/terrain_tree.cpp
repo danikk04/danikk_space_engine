@@ -138,7 +138,6 @@ namespace danikk_space_engine
 		terrain_tree.clear();
 		terrain_generation_selection.clear();
 		terrain_render_selection.clear();
-		terrain_coverage_stage = 0;
 	}
 
 	void PlanetRenderData::applyTerrainChangesToTree(const PlanetData& planet,
@@ -245,17 +244,6 @@ namespace danikk_space_engine
 				planet_settings, render_window_minimum, render_window_maximum, detail_scale,
 				target_node_count, detail_scale_adjustments);
 			streaming_detail_scale = detail_scale;
-			// A target-depth change creates a new coverage plan, while lateral movement preserves completed expansion.
-			if(surface_mode_changed || target_depth_changed || terrain_revision_changed || tree_was_rebuilt)
-			{
-				terrain_coverage_stage = 0;
-			}
-			updateTerrainGenerationSelection(planet_settings);
-			updateTerrainRenderSelection(planet_settings);
-		}
-
-		while(advanceTerrainCoverageStage(planet_settings))
-		{
 			updateTerrainGenerationSelection(planet_settings);
 			updateTerrainRenderSelection(planet_settings);
 		}
