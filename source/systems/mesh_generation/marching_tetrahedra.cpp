@@ -110,27 +110,6 @@ namespace danikk_space_engine
 					std::abs(density_delta) > 1e-12 ? first.density / density_delta : 0.5,
 					0.0, 1.0);
 				glm::dvec3 position = glm::mix(first.position, second.position, interpolation);
-				const double interpolated_density = world.getPlanetSystem().getPlanetDensity(job.planet_id, position,
-					job.surface_only ? PlanetTerrainMode::heightmap_with_edits
-						: PlanetTerrainMode::cave_field_with_edits);
-				if(std::abs(interpolated_density) > 1e-12)
-				{
-					glm::dvec3 inside = first.density >= 0.0 ? first.position : second.position;
-					glm::dvec3 outside = first.density < 0.0 ? first.position : second.position;
-					if(interpolated_density >= 0.0) inside = position;
-					else outside = position;
-					for(uint8 iteration = 0; iteration < 6; ++iteration)
-					{
-						const glm::dvec3 midpoint = (inside + outside) * 0.5;
-						if(world.getPlanetSystem().getPlanetDensity(job.planet_id, midpoint,
-							job.surface_only ? PlanetTerrainMode::heightmap_with_edits
-								: PlanetTerrainMode::cave_field_with_edits) >= 0.0)
-							inside = midpoint;
-						else
-							outside = midpoint;
-					}
-					position = inside;
-				}
 				const uint32 vertex_index = static_cast<uint32>(job.point_positions.size());
 				job.point_positions.push(vec3(position - job.node_minimum));
 				edge_keys[slot_index] = key;
