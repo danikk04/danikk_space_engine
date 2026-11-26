@@ -42,15 +42,17 @@ namespace danikk_space_engine
 		}
 
 		double samplePlanetTerrainHeight(const glm::dvec3& position, uint64 noise_seed,
+			double planet_radius,
 			double minimum_wavelength = 0.0)
 		{
+			const double terrain_height_scale = planet_radius / default_planet_radius;
 			double height = 0.0;
 			for(const PlanetTerrainNoiseLayer& layer : planet_terrain_noise_layers)
 			{
 				if(minimum_wavelength > 0.0 && 1.0 / layer.frequency < minimum_wavelength) continue;
 				const glm::dvec3 noise_position = position * layer.frequency
 					+ planetNoiseSeedOffset(noise_seed ^ layer.seed_offset);
-				height += math::simplexNoise3D(noise_position) * layer.amplitude;
+				height += math::simplexNoise3D(noise_position) * layer.amplitude * terrain_height_scale;
 			}
 			return height;
 		}
@@ -66,7 +68,7 @@ namespace danikk_space_engine
 			while(iteration++ < maximum_surface_radius_iterations)
 			{
 				const double next_surface_radius = radius + samplePlanetTerrainHeight(
-					direction * surface_radius, noise_seed, minimum_wavelength);
+					direction * surface_radius, noise_seed, radius, minimum_wavelength);
 				const double radius_change = std::abs(next_surface_radius - surface_radius);
 				surface_radius = next_surface_radius;
 				if(radius_change <= surface_radius_tolerance) break;
@@ -87,9 +89,9 @@ namespace danikk_space_engine
 		}
 
 		double samplePlanetCoreDensity(const glm::dvec3& position, double distance_from_center,
-			uint64 noise_seed, double core_radius)
+			uint64 noise_seed, double core_radius, double planet_radius)
 		{
-			constexpr double core_surface_roughness = 0.75;
+			const double core_surface_roughness = 0.75 * planet_radius / default_planet_radius;
 			const double surface_noise = math::fractalNoise3D(
 				position * 0.25 + planetNoiseSeedOffset(noise_seed ^ 0x6C8E9CF570932BD5ull), 3, 0.5);
 			return core_radius + core_surface_roughness * (surface_noise + 1.0) - distance_from_center;
@@ -100,7 +102,7 @@ namespace danikk_space_engine
 			double core_radius, PlanetTerrainMode mode)
 		{
 			const double distance_from_center = glm::length(position);
-			double density = radius + samplePlanetTerrainHeight(position, noise_seed) - distance_from_center;
+			double density = radius + samplePlanetTerrainHeight(position, noise_seed, radius) - distance_from_center;
 			// Cave-field modes remain unchanged, but cave noise is temporarily excluded from sampling.
 
 			if(includesEdits(mode))
@@ -109,7 +111,7 @@ namespace danikk_space_engine
 					density = (*edits.pool)[edit_id].applyToScalarField(position, density);
 				});
 			return std::max(density,
-				samplePlanetCoreDensity(position, distance_from_center, noise_seed, core_radius));
+				samplePlanetCoreDensity(position, distance_from_center, noise_seed, core_radius, radius));
 		}
 
 		MaterialId samplePlanetMaterial(const glm::dvec3& position, double radius, uint64 noise_seed,

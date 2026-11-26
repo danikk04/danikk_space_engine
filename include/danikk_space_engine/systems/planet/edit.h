@@ -12,21 +12,29 @@ namespace danikk_space_engine
 	/**
 	 * @brief One spherical terrain stamp whose material selects fill or cut behavior.
 	 * Material ID zero removes solid density; any other material ID adds solid terrain
-	 * carrying that material. A cut preserves the material of exposed solid surfaces.
+	 * carrying that material. Force controls how strongly the stamp blends into the field;
+	 * a cut preserves the material of exposed solid surfaces.
 	 */
 	class PlanetTerrainEdit
 	{
 		glm::dvec3 center = glm::dvec3(0.0);
 		double radius = 0.0;
+		double force = 1.0;
 		MaterialId material_id = 0;
 
 	public:
-		/** @brief Constructs a stamp; material ID zero cuts terrain and other IDs add that material. */
+		/**
+		 * @brief Constructs a stamp; material ID zero cuts terrain and other IDs add that material.
+		 * @param force Blend factor in [0, 1] for how strongly the stamp changes the scalar field.
+		 */
 		PlanetTerrainEdit() = default;
-		PlanetTerrainEdit(const glm::dvec3& center, double radius, MaterialId material_id);
+		PlanetTerrainEdit(const glm::dvec3& center, double radius, MaterialId material_id,
+			double force = 1.0);
 
 		const glm::dvec3& getCenter() const { return center; }
 		double getRadius() const { return radius; }
+		/** @brief Returns the [0, 1] blend factor applied to this stamp's signed field. */
+		double getForce() const { return force; }
 		/** @brief Applies this stamp's material-derived add/cut operation to the density field. */
 		double applyToScalarField(const glm::dvec3& position, double density) const;
 		/** @brief Applies this stamp's radial intersection to a sampled surface radius. */

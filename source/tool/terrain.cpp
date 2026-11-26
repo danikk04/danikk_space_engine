@@ -41,7 +41,7 @@ namespace danikk_space_engine
 			return ToolApplyResult();
 		}
 		const bool applied = world.getPlanetSystem().editPlanetGround(
-			planet_id, hit.position, 6.0, material_id);
+			planet_id, hit.position, 6.0, material_id, 0.5f);
 		if constexpr(enable_terrain_edit_tool_logs)
 			danikk_framework::formatLogInfo(
 				"Terrain edit result: action=% applied=% planet=% position=(%,%,%)",

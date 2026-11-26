@@ -81,10 +81,11 @@ namespace danikk_space_engine
 		 * @param position World-space center of the edit sphere.
 		 * @param radius Edit sphere radius in metres; nonpositive values are rejected.
 		 * @param material_id Fill material, or material ID zero to remove terrain.
+		 * @param force Blend factor in [0, 1] for how strongly the edit changes the field.
 		 * @return True when the planet was found and the edit was added.
 		 */
 		bool editPlanetGround(PlanetId planet_id, const glm::dvec3& position,
-			double radius, MaterialId material_id);
+			double radius, MaterialId material_id, double force = 1.0);
 		/**
 		 * @brief Removes a terrain edit by its stable planet-local ID.
 		 */

@@ -3,6 +3,7 @@
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/data.h>
+#include <danikk_space_engine/systems/planet_render/internal.h>
 
 namespace danikk_space_engine
 {
@@ -128,10 +129,12 @@ namespace danikk_space_engine
 		}
 
 		const uint8 current_depth = getCurrentTerrainDepth();
-		const uint8 coarsest_depth = current_depth > 5
-			? static_cast<uint8>(current_depth - 5) : 0;
-		const uint8 finest_render_depth = glm::min(
-			static_cast<uint8>(current_depth + 1), terrain_tree.maximum_depth);
+		const uint8 coarsest_depth = planet_render_internal::target_terrain_depth_only
+			? current_depth
+			: (current_depth > 5 ? static_cast<uint8>(current_depth - 5) : 0);
+		const uint8 finest_render_depth = planet_render_internal::target_terrain_depth_only
+			? current_depth
+			: glm::min(static_cast<uint8>(current_depth + 1), terrain_tree.maximum_depth);
 		glm::dvec3 anchor = streaming_camera_position;
 		if(streaming_height >= 0.0)
 		{

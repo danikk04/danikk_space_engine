@@ -18,7 +18,8 @@ namespace danikk_space_engine
 	namespace planet_settings_ids
 	{
 		inline constexpr PlanetSettingsId earth = 0;
-		inline constexpr PlanetSettingsId count = 1;
+		inline constexpr PlanetSettingsId test = 1;
+		inline constexpr PlanetSettingsId count = 2;
 	}
 
 	inline constexpr double default_planet_radius = 6371000.0;

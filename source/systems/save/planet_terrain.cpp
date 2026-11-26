@@ -15,7 +15,7 @@ namespace danikk_space_engine
 	{
 		constexpr bool enable_terrain_edit_save_logs = true;
 		constexpr uint32 terrain_edits_magic = 0x44504544u;
-		constexpr uint32 terrain_edits_version = 2;
+		constexpr uint32 terrain_edits_version = 3;
 
 		/** @brief Stores the signature and version used to validate a terrain-edit file. */
 		struct TerrainEditsHeader
@@ -93,7 +93,7 @@ namespace danikk_space_engine
 		TerrainEditsHeader header{};
 		input.read(reinterpret_cast<char*>(&header), sizeof(header));
 		if(!input || header.magic != terrain_edits_magic
-			|| (header.version != 1 && header.version != terrain_edits_version)
+			|| (header.version < 1 || header.version > terrain_edits_version)
 			|| header.planet_radius != planet_radius || header.noise_seed != noise_seed
 			|| header.edit_count > 1000000)
 		{

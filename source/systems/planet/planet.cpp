@@ -20,7 +20,9 @@ namespace danikk_space_engine
 		const PlanetSettings planet_settings[planet_settings_ids::count] =
 		{
 			{"Earth", default_planet_radius, default_planet_core_radius,
-				9.8, glm::vec3(0.2f, 0.4f, 0.8f), 100000.0, 0}
+				9.8, glm::vec3(0.2f, 0.4f, 0.8f), 100000.0, 0},
+			{"Test", 1000.0, 546.2,
+				9.8, glm::vec3(0.2f, 0.4f, 0.8f), 1000.0, 1}
 		};
 
 	}
@@ -194,11 +196,11 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetSystem::editPlanetGround(PlanetId planet_id, const glm::dvec3& position,
-		double radius, MaterialId material_id)
+		double radius, MaterialId material_id, double force)
 	{
 		constexpr bool enable_terrain_edit_system_logs = true;
 		if(!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)
-			|| !std::isfinite(radius) || radius <= 0.0
+			|| !std::isfinite(radius) || radius <= 0.0 || !std::isfinite(force) || force < 0.0 || force > 1.0
 			|| (material_id != default_materials::void_material && material_id >= getMaterialCount()))
 		{
 			if constexpr(enable_terrain_edit_system_logs)
@@ -216,7 +218,7 @@ namespace danikk_space_engine
 		}
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet->world_body_id);
 		const glm::dvec3 center = glm::conjugate(body.rotation) * (position - body.position);
-		if(planet->terrain_edits.append(PlanetTerrainEdit{center, radius, material_id})
+		if(planet->terrain_edits.append(PlanetTerrainEdit{center, radius, material_id, force})
 			== static_cast<PlanetTerrainEditId>(-1))
 		{
 			if constexpr(enable_terrain_edit_system_logs)
@@ -231,8 +233,8 @@ namespace danikk_space_engine
 			PlanetTerrainDirtyRegion{center, radius});
 		if constexpr(enable_terrain_edit_system_logs)
 			danikk_framework::formatLogInfo(
-				"Planet terrain edit accepted: planet=% revision=% center=(%,%,%) radius=% material=%",
-				planet_id, planet->terrain_revision, center.x, center.y, center.z, radius, material_id);
+				"Planet terrain edit accepted: planet=% revision=% center=(%,%,%) radius=% force=% material=%",
+				planet_id, planet->terrain_revision, center.x, center.y, center.z, radius, force, material_id);
 		world.getSaveSystem().savePlanetTerrainEdits(planet_id);
 		return true;
 	}

@@ -20,6 +20,9 @@ namespace danikk_space_engine
 				case PlanetMeshGenerator::marching_tetrahedra:
 					mesh_generation_internal::generatePlanetTerrainNodeMarchingTetrahedra(world, job);
 					return;
+				case PlanetMeshGenerator::marching_cubes:
+					mesh_generation_internal::generatePlanetTerrainNodeMarchingCubes(world, job);
+					return;
 			}
 			danikk_engine::formatFatalError("Unsupported planet mesh generator %",
 				static_cast<uint32>(job.planet_mesh_generator));

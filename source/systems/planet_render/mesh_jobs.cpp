@@ -3,6 +3,7 @@
 
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/planet/system.h>
+#include <danikk_space_engine/systems/planet_render/internal.h>
 #include <danikk_space_engine/systems/planet_render/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -60,9 +61,12 @@ namespace danikk_space_engine
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 		PlanetTerrainNodeId nearest_node_id = PlanetTerrainTree::invalid_node;
 		const int32 current_depth = render_data.getCurrentTerrainDepth();
-		const int32 maximum_depth = glm::min(current_depth + 1,
-			static_cast<int32>(tree.maximum_depth));
-		const int32 minimum_depth = glm::max(0, current_depth - 5);
+		const int32 maximum_depth = planet_render_internal::target_terrain_depth_only
+			? current_depth
+			: glm::min(current_depth + 1, static_cast<int32>(tree.maximum_depth));
+		const int32 minimum_depth = planet_render_internal::target_terrain_depth_only
+			? current_depth
+			: glm::max(0, current_depth - 5);
 		for(int32 depth = maximum_depth; depth >= minimum_depth; --depth)
 		{
 			PlanetTerrainNodeId level_nearest_node_id = PlanetTerrainTree::invalid_node;
