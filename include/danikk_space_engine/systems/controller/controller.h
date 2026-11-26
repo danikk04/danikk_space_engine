@@ -85,6 +85,8 @@ namespace danikk_space_engine
 		uint8 human_spawn_columns = 1;
 		/** @brief Number of rows used by the selected human action. */
 		uint8 human_spawn_rows = 1;
+		/** @brief Selected human appearance for the unified human-spawn action; Alt-wheel cycles this value. */
+		HumanSkinId selected_human_skin_id = static_cast<HumanSkinId>(1);
 		/** @brief BuildPart dimension axis adjusted by Shift plus mouse wheel. */
 		uint8 build_part_size_axis = 2;
 		/** @brief Fractional wheel delta retained for dimension adjustments. */

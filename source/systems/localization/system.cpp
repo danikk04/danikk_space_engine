@@ -82,7 +82,7 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_size_axis_label, "Size axis");
 		setText(LocalizationTextId::debug_size_axis_hint, "(X/Y/Z, Shift+Wheel)");
 		setText(LocalizationTextId::debug_human_group_label, "Human group");
-		setText(LocalizationTextId::debug_human_group_hint, "(Wheel / Shift+Wheel)");
+		setText(LocalizationTextId::debug_human_type_label, "Human type");
 		setText(LocalizationTextId::debug_camera_speed_label, "Camera speed");
 		setText(LocalizationTextId::debug_planet_height_label, "Planet height");
 		setText(LocalizationTextId::debug_unavailable, "Unavailable");
@@ -102,9 +102,10 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::action_cube, "Cube");
 		setText(LocalizationTextId::action_slope, "Slope");
 		setText(LocalizationTextId::action_create_human, "Create human");
-		setText(LocalizationTextId::action_reimu_hakurei, "Reimu Hakurei");
-		setText(LocalizationTextId::action_marisa_kirisame, "Marisa Kirisame");
-		setText(LocalizationTextId::action_tsumi_bukuro, "Tsumi-bukuro");
+		setText(LocalizationTextId::human_skin_usmc_marpat_woodland, "USMC MARPAT Woodland");
+		setText(LocalizationTextId::human_skin_reimu_hakurei, "Reimu Hakurei");
+		setText(LocalizationTextId::human_skin_marisa_kirisame, "Marisa Kirisame");
+		setText(LocalizationTextId::human_skin_tsumi_bukuro, "Tsumi-bukuro");
 		setText(LocalizationTextId::hotbar_shift_modifier, "Shift+");
 		setText(LocalizationTextId::hotbar_control_modifier, "Ctrl+");
 		setText(LocalizationTextId::notice_hello_world, "Hello, world!");
@@ -145,7 +146,7 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_size_axis_label, "Ось размера");
 		setText(LocalizationTextId::debug_size_axis_hint, "(X/Y/Z, Shift+колёсико)");
 		setText(LocalizationTextId::debug_human_group_label, "Группа людей");
-		setText(LocalizationTextId::debug_human_group_hint, "(Колёсико / Shift+колёсико)");
+		setText(LocalizationTextId::debug_human_type_label, "Тип человека");
 		setText(LocalizationTextId::debug_camera_speed_label, "Скорость камеры");
 		setText(LocalizationTextId::debug_planet_height_label, "Высота над планетой");
 		setText(LocalizationTextId::debug_unavailable, "Недоступно");
@@ -165,9 +166,10 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::action_cube, "Куб");
 		setText(LocalizationTextId::action_slope, "Склон");
 		setText(LocalizationTextId::action_create_human, "Создать человека");
-		setText(LocalizationTextId::action_reimu_hakurei, "Рэйму Хакурэй");
-		setText(LocalizationTextId::action_marisa_kirisame, "Мариса Кирисаме");
-		setText(LocalizationTextId::action_tsumi_bukuro, "Цуми-букуро");
+		setText(LocalizationTextId::human_skin_usmc_marpat_woodland, "Лесной камуфляж USMC");
+		setText(LocalizationTextId::human_skin_reimu_hakurei, "Рэйму Хакурэй");
+		setText(LocalizationTextId::human_skin_marisa_kirisame, "Мариса Кирисаме");
+		setText(LocalizationTextId::human_skin_tsumi_bukuro, "Цуми-букуро");
 		setText(LocalizationTextId::hotbar_shift_modifier, "Shift+");
 		setText(LocalizationTextId::hotbar_control_modifier, "Ctrl+");
 		setText(LocalizationTextId::notice_hello_world, "Привет, мир!");

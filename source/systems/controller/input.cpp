@@ -224,7 +224,7 @@ namespace danikk_space_engine
 	 *
 	 * Ctrl-wheel changes camera speed. For BuildPart actions, Shift-wheel selects the dimension
 	 * axis and the unmodified wheel rotates placement; for human actions, the wheel changes group
-	 * columns and Shift-wheel changes rows. Number keys select hotbar slots, while mouse input
+	 * columns, Shift-wheel changes rows, and Alt-wheel changes the selected human. Number keys select hotbar slots, while mouse input
 	 * drives selection, world actions, and drag actions.
 	 */
 	void ControllerSystem::tick()

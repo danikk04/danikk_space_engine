@@ -96,6 +96,23 @@ namespace danikk_engine_game
 			return summary;
 		}
 
+		/** @brief Resolves the selected spawn skin to its localized display name. */
+		LocalizationTextId getHumanSkinTextId(HumanSkinId skin_id)
+		{
+			switch(skin_id)
+			{
+				case human_skin_ids::usmc_marpat_woodland:
+					return LocalizationTextId::human_skin_usmc_marpat_woodland;
+				case human_skin_ids::reimu_hakurei:
+					return LocalizationTextId::human_skin_reimu_hakurei;
+				case human_skin_ids::marisa_kirisame:
+					return LocalizationTextId::human_skin_marisa_kirisame;
+				case human_skin_ids::tsumi_bukuro:
+					return LocalizationTextId::human_skin_tsumi_bukuro;
+			}
+			return LocalizationTextId::human_skin_usmc_marpat_woodland;
+		}
+
 		/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
 		void writeWorldDebugInfo(const void* source, String& text)
 		{
@@ -167,8 +184,10 @@ namespace danikk_engine_game
 			{
 				appendLocalizedText(text, LocalizationTextId::debug_human_group_label);
 				text << ' ';
-				formatAppend(text, "% x % ", controller.human_spawn_columns, controller.human_spawn_rows);
-				appendLocalizedText(text, LocalizationTextId::debug_human_group_hint);
+				formatAppend(text, "% x %\n", controller.human_spawn_columns, controller.human_spawn_rows);
+				appendLocalizedText(text, LocalizationTextId::debug_human_type_label);
+				text << ' ';
+				appendLocalizedText(text, getHumanSkinTextId(controller.selected_human_skin_id));
 				text << '\n';
 			}
 

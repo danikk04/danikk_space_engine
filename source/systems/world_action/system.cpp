@@ -25,12 +25,6 @@ namespace danikk_space_engine
 			{parts_category_id, LocalizationTextId::action_slope, applyCreateSlope, drawSlopeEffect,
 				handleBuildPartInput},
 			{human_category_id, LocalizationTextId::action_create_human, applyCreateHuman, drawHumanEffect,
-				handleHumanSpawnInput},
-			{human_category_id, LocalizationTextId::action_reimu_hakurei, applyCreateReimu, drawReimuEffect,
-				handleHumanSpawnInput},
-			{human_category_id, LocalizationTextId::action_marisa_kirisame, applyCreateMarisa, drawMarisaEffect,
-				handleHumanSpawnInput},
-			{human_category_id, LocalizationTextId::action_tsumi_bukuro, applyCreateTsumiBukuro, drawTsumiBukuroEffect,
 				handleHumanSpawnInput}
 		};
 		count = sizeof(definitions) / sizeof(definitions[0]);

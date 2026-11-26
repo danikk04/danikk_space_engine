@@ -20,15 +20,9 @@ namespace danikk_space_engine
 		static WorldActionResult applyCreateBody(World&, const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateSlope(World&, const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateHuman(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateReimu(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateMarisa(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateTsumiBukuro(World&, const RaycastHit&, const vec3&, uint8);
 		static void drawCubeEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawSlopeEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawHumanEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawReimuEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawMarisaEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawTsumiBukuroEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static bool handleBuildPartInput(ControllerSystem&, bool, bool, bool, float);
 		static void tickDragAction(World&, ControllerSystem&, const RaycastHit&, bool,
 			int, float, bool, const vec2&);

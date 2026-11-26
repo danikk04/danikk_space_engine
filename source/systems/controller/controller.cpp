@@ -43,6 +43,7 @@ namespace danikk_space_engine
 		build_part_size = vec3(1.0f);
 		human_spawn_columns = 1;
 		human_spawn_rows = 1;
+		selected_human_skin_id = human_skin_ids::usmc_marpat_woodland;
 		build_part_size_axis = 2;
 		build_part_size_scroll_accumulator = 0.0f;
 		build_part_rotation_step = 0;

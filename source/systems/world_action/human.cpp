@@ -22,6 +22,18 @@ namespace danikk_space_engine
 	namespace
 	{
 		constexpr HumanId no_human = static_cast<HumanId>(-1);
+		constexpr HumanSkinId human_spawn_skin_ids[] = {
+			human_skin_ids::usmc_marpat_woodland,
+			human_skin_ids::reimu_hakurei,
+			human_skin_ids::marisa_kirisame,
+			human_skin_ids::tsumi_bukuro};
+
+		/** @brief Keeps Tsumi-bukuro in the pirate faction and other spawn choices in the player faction. */
+		FactionId getHumanSpawnFaction(HumanSkinId skin_id)
+		{
+			return skin_id == human_skin_ids::tsumi_bukuro
+				? base_faction_ids::pirates : base_faction_ids::player;
+		}
 
 		/**
 		 * @brief Restores the captured human's ground-follow setting and clears drag state.
@@ -95,7 +107,7 @@ namespace danikk_space_engine
 	bool WorldActionSystem::handleHumanSpawnInput(ControllerSystem& controller, bool alt_pressed,
 		bool control_pressed, bool shift_pressed, float scroll_delta)
 	{
-		if(alt_pressed || control_pressed || scroll_delta == 0.0f)
+		if(control_pressed || scroll_delta == 0.0f)
 		{
 			return false;
 		}
@@ -104,6 +116,26 @@ namespace danikk_space_engine
 		if(wheel_steps == 0)
 		{
 			return false;
+		}
+		if(alt_pressed)
+		{
+			size_t selected_index = 0;
+			for(size_t index = 0; index < sizeof(human_spawn_skin_ids) / sizeof(human_spawn_skin_ids[0]); ++index)
+			{
+				if(human_spawn_skin_ids[index] == controller.selected_human_skin_id)
+				{
+					selected_index = index;
+					break;
+				}
+			}
+			const int skin_count = static_cast<int>(sizeof(human_spawn_skin_ids) / sizeof(human_spawn_skin_ids[0]));
+			int next_index = (static_cast<int>(selected_index) + wheel_steps) % skin_count;
+			if(next_index < 0)
+			{
+				next_index += skin_count;
+			}
+			controller.selected_human_skin_id = human_spawn_skin_ids[next_index];
+			return true;
 		}
 		uint8& count = shift_pressed ? controller.human_spawn_rows : controller.human_spawn_columns;
 		count = static_cast<uint8>(glm::clamp(static_cast<int32>(count) + wheel_steps, 1, 5));
@@ -185,30 +217,9 @@ namespace danikk_space_engine
 
 	WorldActionResult WorldActionSystem::applyCreateHuman(World& world, const RaycastHit& hit, const vec3&, uint8)
 	{
-		spawnHumanGroup(world, world.getControllerSystem(), hit,
-			human_skin_ids::usmc_marpat_woodland, base_faction_ids::player);
-		return WorldActionResult();
-	}
-
-	WorldActionResult WorldActionSystem::applyCreateReimu(World& world, const RaycastHit& hit, const vec3&, uint8)
-	{
-		spawnHumanGroup(world, world.getControllerSystem(), hit,
-			human_skin_ids::reimu_hakurei, base_faction_ids::player);
-		return WorldActionResult();
-	}
-
-	WorldActionResult WorldActionSystem::applyCreateMarisa(World& world, const RaycastHit& hit, const vec3&, uint8)
-	{
-		spawnHumanGroup(world, world.getControllerSystem(), hit,
-			human_skin_ids::marisa_kirisame, base_faction_ids::player);
-		return WorldActionResult();
-	}
-
-	WorldActionResult WorldActionSystem::applyCreateTsumiBukuro(World& world, const RaycastHit& hit,
-		const vec3&, uint8)
-	{
-		spawnHumanGroup(world, world.getControllerSystem(), hit,
-			human_skin_ids::tsumi_bukuro, base_faction_ids::pirates);
+		const ControllerSystem& controller = world.getControllerSystem();
+		spawnHumanGroup(world, controller, hit, controller.selected_human_skin_id,
+			getHumanSpawnFaction(controller.selected_human_skin_id));
 		return WorldActionResult();
 	}
 
@@ -361,21 +372,6 @@ namespace danikk_space_engine
 
 	void WorldActionSystem::drawHumanEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::usmc_marpat_woodland);
-	}
-
-	void WorldActionSystem::drawReimuEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::reimu_hakurei);
-	}
-
-	void WorldActionSystem::drawMarisaEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::marisa_kirisame);
-	}
-
-	void WorldActionSystem::drawTsumiBukuroEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::tsumi_bukuro);
+		drawHumanGroupPlacementEffect(world, controller, hit, controller.selected_human_skin_id);
 	}
 }
