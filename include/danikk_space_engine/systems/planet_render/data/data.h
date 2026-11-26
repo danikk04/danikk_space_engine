@@ -2,7 +2,7 @@
 
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_space_engine/systems/planet/data.h>
-#include <danikk_space_engine/systems/planet_render/terrain_tree.h>
+#include <danikk_space_engine/systems/planet_render/tree/tree.h>
 
 namespace danikk_space_engine
 {

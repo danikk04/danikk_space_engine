@@ -6,7 +6,7 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system.h>
+#include <danikk_space_engine/systems/planet_render/system/system.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -14,13 +14,6 @@
 
 namespace danikk_space_engine
 {
-	PlanetRenderData::PlanetRenderData(const PlanetData& planet,
-		const PlanetSettings& settings, uint64 runtime_generation_id)
-		: planet_id(planet.id), runtime_generation_id(runtime_generation_id),
-		  terrain_tree_revision(planet.terrain_revision), terrain_tree(settings)
-	{
-	}
-
 	PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id)
 	{
 		for(PlanetRenderData& data : planet_render_data)

@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
-#include <danikk_space_engine/systems/planet_render/system.h>
+#include <danikk_space_engine/systems/planet_render/system/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 #include <algorithm>

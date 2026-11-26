@@ -2,8 +2,8 @@
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/data.h>
-#include <danikk_space_engine/systems/planet_render/internal.h>
+#include <danikk_space_engine/systems/planet_render/data/data.h>
+#include <danikk_space_engine/systems/planet_render/system/internal.h>
 
 namespace danikk_space_engine
 {

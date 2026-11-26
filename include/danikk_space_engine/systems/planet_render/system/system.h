@@ -2,7 +2,7 @@
 
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
-#include <danikk_space_engine/systems/planet_render/data.h>
+#include <danikk_space_engine/systems/planet_render/data/data.h>
 
 namespace danikk_space_engine
 {

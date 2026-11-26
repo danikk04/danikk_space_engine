@@ -1,7 +1,7 @@
 #include <limits>
 
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
-#include <danikk_space_engine/systems/planet_render/system.h>
+#include <danikk_space_engine/systems/planet_render/system/system.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
