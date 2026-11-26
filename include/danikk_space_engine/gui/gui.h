@@ -23,6 +23,7 @@ namespace danikk_space_engine
 		gui_detail::Hotbar hotbar;
 		gui_detail::SelectedUnitsPanel selected_units;
 		gui_detail::WorldActionCatalogWindow world_action_catalog;
+		gui_detail::HelpOverlay help_overlay;
 		gui_detail::SharedStyles shared_styles;
 		/** @brief GUI input requests waiting for the app/controller to process. */
 		DynamicArray<GUIAction> pending_actions;

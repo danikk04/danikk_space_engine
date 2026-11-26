@@ -8,6 +8,7 @@ namespace danikk_space_engine
 	enum class LocalizationTextId : uint8
 	{
 		window_title,
+		help_controls,
 		debug_fps_label,
 		debug_ram_label,
 		debug_ram_unavailable,

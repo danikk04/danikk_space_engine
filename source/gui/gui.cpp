@@ -54,6 +54,7 @@ namespace danikk_space_engine
 		debug_overlay.label.pos = vec2(0, 0);
 		debug_overlay.label.relative_size = vec2(0.4f, 0.3f);
 		debug_overlay.label.name = "debug_info_label";
+		debug_overlay.label.flags.set(GUIElementFlags::visible, false);
 
 		hotbar.slot_fill_style.shader = static_asset_collection.base2d_shader;
 		hotbar.slot_fill_style.color = vec4(0.20f, 0.21f, 0.22f, 1.0f);
@@ -91,6 +92,22 @@ namespace danikk_space_engine
 		shared_styles.border.shader = static_asset_collection.base2d_shader;
 		shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		shared_styles.border.width = getPixelSize() * 2.0f;
+		help_overlay.text_style.shader = static_asset_collection.base2d_shader;
+		help_overlay.text_style.font = static_asset_collection.base_font;
+		help_overlay.text_style.anchor = TextAnchor::multiline;
+		help_overlay.text_style.absolute_char_width = 0.010f;
+		help_overlay.text_style.absolute_char_height = 0.020f;
+		help_overlay.text_style.color = vec4(0.92f, 0.93f, 0.94f, 1.0f);
+		help_overlay.text_style.max_char_count = 2048;
+		help_overlay.panel.anchor = GUIAnchor::top_left;
+		help_overlay.panel.pos = vec2(0.0f);
+		help_overlay.panel.relative_size = vec2(1.0f);
+		help_overlay.panel.text = getLocalizationSystem().getText(LocalizationTextId::help_controls);
+		help_overlay.panel.text_style = &help_overlay.text_style;
+		help_overlay.panel.draw_style = &shared_styles.panel_fill;
+		help_overlay.panel.border_draw_style = &shared_styles.border;
+		help_overlay.panel.name = "help_controls_overlay";
+		help_overlay.panel.flags.set(GUIElementFlags::visible, false);
 		world_action_catalog.text_style.shader = static_asset_collection.base2d_shader;
 		world_action_catalog.text_style.font = static_asset_collection.base_font;
 		world_action_catalog.text_style.anchor = TextAnchor::center;
@@ -335,5 +352,6 @@ namespace danikk_space_engine
 			world_action_catalog.item_buttons[index].addChild(world_action_catalog.item_labels[index]);
 		}
 		gui_root.addChild(message_log.label);
+		gui_root.addChild(help_overlay.panel);
 	}
 }

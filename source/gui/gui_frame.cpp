@@ -36,7 +36,23 @@ namespace danikk_space_engine
 			&& selected_units.has_units(selected_units.visibility_source);
 		selected_units.panel.flags.set(GUIElementFlags::visible, has_selection);
 		bool catalog_open = hotbar.catalog_open_source != nullptr && *hotbar.catalog_open_source;
-		if(getKeyboardState(keyboard_buttons::g) == button_states::press)
+		bool help_open = help_overlay.panel.flags.get(GUIElementFlags::visible);
+		if(getKeyboardState(keyboard_buttons::f3) == button_states::press)
+		{
+			const bool debug_open = debug_overlay.label.flags.get(GUIElementFlags::visible);
+			debug_overlay.label.flags.set(GUIElementFlags::visible, !debug_open);
+		}
+		if(getKeyboardState(keyboard_buttons::f1) == button_states::press)
+		{
+			help_open = !help_open;
+			help_overlay.panel.flags.set(GUIElementFlags::visible, help_open);
+			if(help_open && catalog_open)
+			{
+				queueAction(GUIActionType::close_world_action_catalog);
+				catalog_open = false;
+			}
+		}
+		if(!help_open && getKeyboardState(keyboard_buttons::g) == button_states::press)
 		{
 			catalog_open = !catalog_open;
 			queueAction(GUIActionType::toggle_world_action_catalog);

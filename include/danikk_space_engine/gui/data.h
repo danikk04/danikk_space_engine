@@ -110,6 +110,15 @@ namespace danikk_space_engine::gui_detail
 		float preview_vertical_fov_degrees = 90.0f;
 	};
 
+	/** @brief Full-screen help panel rendered as one multiline GUI element. */
+	struct HelpOverlay
+	{
+		/** @brief Panel background and its single multiline controls listing. */
+		GUIElement panel;
+		/** @brief Text presentation shared by the help text and its full-screen background widget. */
+		TextStyle text_style;
+	};
+
 	/** @brief Shared fills and borders used by multiple GUI windows. */
 	struct SharedStyles
 	{

@@ -65,6 +65,28 @@ namespace danikk_space_engine
 	void LocalizationSystem::loadEng()
 	{
 		setText(LocalizationTextId::window_title, "Danikk Space Engine");
+		setText(LocalizationTextId::help_controls,
+			"CONTROLS\n"
+			"F1 — Toggle help\n"
+			"WASD — Move camera\n"
+			"Mouse — Look; Q/E — Roll\n"
+			"Ctrl+wheel — Camera speed\n"
+			"/ — Switch mode; G — Action catalog\n"
+			"Left mouse — Use action; Commander — Select human\n"
+			"Shift+left mouse — Toggle human selection\n"
+			"1–0, -,+ — Hotbar row 1; Shift+key — row 2\n"
+			"Ctrl+key — Hotbar row 3\n"
+			"BUILD PARTS\n"
+			"X/Y/Z — Size axis; wheel — Rotate\n"
+			"Shift+wheel — Resize\n"
+			"HUMANS\n"
+			"Wheel — Columns; Shift+wheel — Rows\n"
+			"Alt+wheel — Human type\n"
+			"DRAG\n"
+			"Hold left mouse — Drag human or body\n"
+			"Wheel — Rotate body; Alt+wheel — Distance\n"
+			"Alt+mouse movement — Rotate body\n"
+			"Esc — Exit game");
 		setText(LocalizationTextId::debug_fps_label, "FPS");
 		setText(LocalizationTextId::debug_ram_label, "RAM");
 		setText(LocalizationTextId::debug_ram_unavailable, "unavailable");
@@ -129,6 +151,28 @@ namespace danikk_space_engine
 	void LocalizationSystem::loadRus()
 	{
 		setText(LocalizationTextId::window_title, "Danikk Space Engine");
+		setText(LocalizationTextId::help_controls,
+			"УПРАВЛЕНИЕ\n"
+			"F1 — открыть или закрыть справку\n"
+			"WASD — движение камеры\n"
+			"Мышь — обзор; Q/E — крен\n"
+			"Ctrl+колесо — скорость камеры\n"
+			"/ — смена режима; G — каталог действий\n"
+			"ЛКМ — действие; Командир — выбрать человека\n"
+			"Shift+ЛКМ — добавить или снять выбор\n"
+			"1–0, -,+ — ряд хотбара 1; Shift+клавиша — ряд 2\n"
+			"Ctrl+клавиша — ряд хотбара 3\n"
+			"ДЕТАЛИ\n"
+			"X/Y/Z — ось размера; колесо — поворот\n"
+			"Shift+колесо — изменить размер\n"
+			"ЛЮДИ\n"
+			"Колесо — столбцы; Shift+колесо — ряды\n"
+			"Alt+колесо — тип человека\n"
+			"ПЕРЕМЕЩЕНИЕ\n"
+			"Зажать ЛКМ — перемещать человека или объект\n"
+			"Колесо — поворот объекта; Alt+колесо — дистанция\n"
+			"Alt+движение мыши — вращать объект\n"
+			"Esc — выйти из игры");
 		setText(LocalizationTextId::debug_fps_label, "FPS");
 		setText(LocalizationTextId::debug_ram_label, "ОЗУ");
 		setText(LocalizationTextId::debug_ram_unavailable, "недоступно");
