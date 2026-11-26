@@ -1,6 +1,7 @@
 #include <danikk_space_engine/gui/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/geometry/build_part.h>
+#include <danikk_space_engine/systems/localization/system.h>
 
 #include <danikk_framework/glm.h>
 #include <danikk_engine/texture_methods.h>
@@ -108,11 +109,11 @@ namespace danikk_space_engine
 		const vec2& cell_position, const vec2& cell_size)
 	{
 		const WorldActionDefinition& action = WorldActionSystem::getAction(entry_id);
-		if(std::strcmp(action.short_name, "CUBE") == 0)
+		if(action.text_id == LocalizationTextId::action_cube)
 		{
 			drawCubeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
 		}
-		else if(std::strcmp(action.short_name, "SLOPE") == 0)
+		else if(action.text_id == LocalizationTextId::action_slope)
 		{
 			drawSlopeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
 		}
@@ -142,7 +143,8 @@ namespace danikk_space_engine
 				continue;
 			}
 			const WorldActionId entry_id = WorldActionSystem::getActionId(world_action_catalog.selected_category, index);
-			world_action_catalog.item_labels[index].text = WorldActionSystem::getAction(entry_id).short_name;
+			world_action_catalog.item_labels[index].text = getLocalizationSystem().getText(
+				WorldActionSystem::getAction(entry_id).text_id);
 			world_action_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
 				? &shared_styles.selected_button_fill : &shared_styles.button_fill;
 		}

@@ -1,5 +1,6 @@
 #include <danikk_space_engine/gui/gui.h>
 #include <danikk_space_engine/assets/collection.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_framework/glm.h>
 #include <danikk_engine/input.h>
 
@@ -20,7 +21,8 @@ namespace danikk_space_engine
 			if(source == nullptr) return;
 			const WorldActionId entry_id = *static_cast<const WorldActionId*>(source);
 			if(entry_id == no_world_action) return;
-			text.append(WorldActionSystem::getAction(entry_id).short_name);
+			const LocalizationTextId text_id = WorldActionSystem::getAction(entry_id).text_id;
+			text.append(getLocalizationSystem().getText(text_id));
 		}
 	}
 
@@ -141,7 +143,7 @@ namespace danikk_space_engine
 		world_action_catalog.close_button.name = "world_action_catalog_close";
 		world_action_catalog.close_label.anchor = GUIAnchor::center;
 		world_action_catalog.close_label.relative_size = vec2(1.0f);
-		world_action_catalog.close_label.text = "X";
+		world_action_catalog.close_label.text = getLocalizationSystem().getText(LocalizationTextId::catalog_close_button);
 		world_action_catalog.close_label.text_style = &world_action_catalog.text_style;
 		world_action_catalog.close_button.on_click = [this]()
 		{
@@ -164,7 +166,7 @@ namespace danikk_space_engine
 			button.name = "world_action_catalog_category";
 			label.anchor = GUIAnchor::center;
 			label.relative_size = vec2(1.0f);
-			label.text = WorldActionSystem::getCategory(index).name;
+			label.text = getLocalizationSystem().getText(WorldActionSystem::getCategory(index).text_id);
 			label.text_style = &world_action_catalog.text_style;
 			label.name = "world_action_catalog_category_label";
 			button.on_click = [this, index]()
@@ -231,13 +233,16 @@ namespace danikk_space_engine
 				label.relative_size = vec2(1.0f);
 				label.text_style = &hotbar.slot_text_style;
 				label.name = "hotbar_slot_label";
-				const char* modifier = "";
 				switch(row)
 				{
-					case 1: modifier = "Shift+\n"; break;
-					case 2: modifier = "Ctrl+\n"; break;
+					case 1:
+						label.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_shift_modifier) << '\n';
+						break;
+					case 2:
+						label.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_control_modifier) << '\n';
+						break;
 				}
-				label.text << modifier << "1234567890-+"[column];
+				label.text << "1234567890-+"[column];
 
 				GUIElement& item_label = hotbar.item_labels[index];
 				item_label.anchor = GUIAnchor::down;

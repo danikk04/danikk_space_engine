@@ -4,6 +4,7 @@
 #include <danikk_space_engine/fwd.h>
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/id.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_framework/glm.h>
 
 namespace danikk_space_engine
@@ -25,8 +26,8 @@ namespace danikk_space_engine
 	/** @brief Display metadata for one category in the world-action menu. */
 	struct WorldActionCategoryDefinition
 	{
-		/** @brief Category label displayed in the menu. */
-		const char* name = "";
+		/** @brief Localization key for the category label displayed in the menu. */
+		LocalizationTextId text_id = LocalizationTextId::category_all;
 	};
 
 	/** @brief Callback and display metadata for one selectable world action. */
@@ -34,10 +35,8 @@ namespace danikk_space_engine
 	{
 		/** @brief Menu category containing this action. */
 		WorldActionCategoryId category_id = 0;
-		/** @brief Full action name. */
-		const char* name = "";
-		/** @brief Compact label shown in the menu and hotbar. */
-		const char* short_name = "";
+		/** @brief Localization key for the action label shown in the menu and hotbar. */
+		LocalizationTextId text_id = LocalizationTextId::action_none;
 		/** @brief Action callback; null marks the inert action at index zero. */
 		WorldActionHandler handler = nullptr;
 		/** @brief Optional world-space effect displayed while this action is selected. */

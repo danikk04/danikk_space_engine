@@ -15,22 +15,22 @@ namespace danikk_space_engine
 	const WorldActionDefinition* WorldActionSystem::getDefinitions(size_t& count)
 	{
 		static const WorldActionDefinition definitions[] = {
-			{all_category_id, "None", "", nullptr},
-			{tools_category_id, "Extrude terrain", "T-EXT", applyTerrainExtrude},
-			{tools_category_id, "Erase terrain", "T-ERS", applyTerrainErase},
-			{tools_category_id, "Drag", "DRAG", nullptr, nullptr, nullptr,
+			{all_category_id, LocalizationTextId::action_none, nullptr},
+			{tools_category_id, LocalizationTextId::action_extrude_terrain, applyTerrainExtrude},
+			{tools_category_id, LocalizationTextId::action_erase_terrain, applyTerrainErase},
+			{tools_category_id, LocalizationTextId::action_drag, nullptr, nullptr, nullptr,
 				tickDragAction, dragActionOwnsCamera},
-			{parts_category_id, "Cube", "CUBE", applyCreateBody, drawCubeEffect,
+			{parts_category_id, LocalizationTextId::action_cube, applyCreateBody, drawCubeEffect,
 				handleBuildPartInput},
-			{parts_category_id, "Slope", "SLOPE", applyCreateSlope, drawSlopeEffect,
+			{parts_category_id, LocalizationTextId::action_slope, applyCreateSlope, drawSlopeEffect,
 				handleBuildPartInput},
-			{human_category_id, "Create human", "HUMAN", applyCreateHuman, drawHumanEffect,
+			{human_category_id, LocalizationTextId::action_create_human, applyCreateHuman, drawHumanEffect,
 				handleHumanSpawnInput},
-			{human_category_id, "Reimu Hakurei", "REIMU", applyCreateReimu, drawReimuEffect,
+			{human_category_id, LocalizationTextId::action_reimu_hakurei, applyCreateReimu, drawReimuEffect,
 				handleHumanSpawnInput},
-			{human_category_id, "Marisa Kirisame", "MARISA", applyCreateMarisa, drawMarisaEffect,
+			{human_category_id, LocalizationTextId::action_marisa_kirisame, applyCreateMarisa, drawMarisaEffect,
 				handleHumanSpawnInput},
-			{human_category_id, "Tsumi-bukuro", "TSUMI", applyCreateTsumiBukuro, drawTsumiBukuroEffect,
+			{human_category_id, LocalizationTextId::action_tsumi_bukuro, applyCreateTsumiBukuro, drawTsumiBukuroEffect,
 				handleHumanSpawnInput}
 		};
 		count = sizeof(definitions) / sizeof(definitions[0]);
@@ -40,7 +40,8 @@ namespace danikk_space_engine
 	const WorldActionCategoryDefinition* WorldActionSystem::getCategories(size_t& count)
 	{
 		static const WorldActionCategoryDefinition categories[] = {
-			{"All"}, {"Tools"}, {"Parts"}, {"Human"}};
+			{LocalizationTextId::category_all}, {LocalizationTextId::category_tools},
+			{LocalizationTextId::category_parts}, {LocalizationTextId::category_human}};
 		count = sizeof(categories) / sizeof(categories[0]);
 		return categories;
 	}

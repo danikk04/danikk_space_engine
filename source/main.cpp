@@ -10,10 +10,10 @@
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/config.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
-#include <danikk_space_engine/localization.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/scenario/npc_diagnostics.h>
 #include <danikk_engine/dynamic_mesh.h>
@@ -57,6 +57,16 @@ namespace danikk_engine_game
 			appendGuiNumber(text, position.z);
 		}
 
+		/** @brief Appends a localized label when its catalog entry is available. */
+		void appendLocalizedText(String& text, LocalizationTextId text_id)
+		{
+			const char* value = getLocalizationSystem().getText(text_id);
+			if(value != nullptr)
+			{
+				text.append(value);
+			}
+		}
+
 		struct SelectedUnitsSummary
 		{
 			uint32 count = 0;
@@ -89,53 +99,85 @@ namespace danikk_engine_game
 		/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
 		void writeWorldDebugInfo(const void* source, String& text)
 		{
-			formatAppend(text, "Mesh count: %\n", danikk_engine::getActiveMeshCount());
-			formatAppend(text, "Draw calls: %\n", danikk_engine::getLastFrameDrawCallCount());
+			appendLocalizedText(text, LocalizationTextId::debug_mesh_count_label);
+			text << ' ';
+			formatAppend(text, "%\n", danikk_engine::getActiveMeshCount());
+			appendLocalizedText(text, LocalizationTextId::debug_draw_calls_label);
+			text << ' ';
+			formatAppend(text, "%\n", danikk_engine::getLastFrameDrawCallCount());
 			if(source == nullptr)
 			{
-				text << "World: unavailable\n";
+				appendLocalizedText(text, LocalizationTextId::debug_world_unavailable);
+				text << '\n';
 				return;
 			}
 			const World& world = *static_cast<const World*>(source);
 			const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 			const ControllerSystem& controller = world.getControllerSystem();
-			formatAppend(text, "MODE:%\n", controller.mode == PlayerMode::commander
-				? "COMMANDER" : "GOD");
+			appendLocalizedText(text, LocalizationTextId::debug_mode_label);
+			text << ' ';
+			appendLocalizedText(text, controller.mode == PlayerMode::commander
+				? LocalizationTextId::mode_commander : LocalizationTextId::mode_god);
+			text << '\n';
 			float average_mesh_generation_time_ms = 0.0f;
-			text << "MESH GEN AVG (50):";
+			appendLocalizedText(text, LocalizationTextId::debug_mesh_generation_average_label);
+			text << ' ';
 			if(world.getMeshGenerationSystem().getAverageGenerationTimeMilliseconds(
 				average_mesh_generation_time_ms))
 			{
 				appendGuiNumber(text, average_mesh_generation_time_ms);
-				text << " ms\n";
+				text << ' ';
+				appendLocalizedText(text, LocalizationTextId::unit_milliseconds);
+				text << '\n';
 			}
-			else text << " collecting\n";
+			else
+			{
+				appendLocalizedText(text, LocalizationTextId::debug_collecting);
+				text << '\n';
+			}
 
 			const WorldActionDefinition& active_action = controller.getActiveAction();
 			if(active_action.category_id == 2 && active_action.input != nullptr)
 			{
 				const char* size_axis_name = controller.build_part_size_axis == 0 ? "X"
 					: controller.build_part_size_axis == 1 ? "Y" : "Z";
-				text << "BUILD SIZE:";
+				appendLocalizedText(text, LocalizationTextId::debug_build_size_label);
+				text << ' ';
 				appendGuiNumber(text, controller.build_part_size.x);
 				text << " x ";
 				appendGuiNumber(text, controller.build_part_size.y);
 				text << " x ";
 				appendGuiNumber(text, controller.build_part_size.z);
-				text << " m\n";
-				formatAppend(text, "BUILD ROTATION:% deg (Wheel)\n",
-					static_cast<uint32>(controller.build_part_rotation_step) * 90);
-				formatAppend(text, "SIZE AXIS:% (X/Y/Z, Shift+Wheel)\n", size_axis_name);
+				text << ' ';
+				appendLocalizedText(text, LocalizationTextId::unit_meters);
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::debug_build_rotation_label);
+				text << ' ';
+				formatAppend(text, "% ", static_cast<uint32>(controller.build_part_rotation_step) * 90);
+				appendLocalizedText(text, LocalizationTextId::unit_degrees);
+				text << ' ';
+				appendLocalizedText(text, LocalizationTextId::debug_wheel_hint);
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::debug_size_axis_label);
+				text << ' ' << size_axis_name << ' ';
+				appendLocalizedText(text, LocalizationTextId::debug_size_axis_hint);
+				text << '\n';
 			}
 			else if(active_action.category_id == 3)
 			{
-				formatAppend(text, "HUMAN GROUP:% x % (Wheel / Shift+Wheel)\n",
-					controller.human_spawn_columns, controller.human_spawn_rows);
+				appendLocalizedText(text, LocalizationTextId::debug_human_group_label);
+				text << ' ';
+				formatAppend(text, "% x % ", controller.human_spawn_columns, controller.human_spawn_rows);
+				appendLocalizedText(text, LocalizationTextId::debug_human_group_hint);
+				text << '\n';
 			}
 
-			text << "CAMERA SPEED:";
+			appendLocalizedText(text, LocalizationTextId::debug_camera_speed_label);
+			text << ' ';
 			appendGuiNumber(text, controller.camera_movement_speed);
-			text << " m/s\n";
+			text << ' ';
+			appendLocalizedText(text, LocalizationTextId::unit_meters_per_second);
+			text << '\n';
 			double nearest_surface_distance = std::numeric_limits<double>::max();
 			double nearest_planet_height = 0.0;
 			bool nearest_planet_height_available = false;
@@ -152,12 +194,16 @@ namespace danikk_engine_game
 				nearest_planet_height = height;
 				nearest_planet_height_available = true;
 			}
-			text << "PLANET HEIGHT:";
+			appendLocalizedText(text, LocalizationTextId::debug_planet_height_label);
+			text << ' ';
 			if(nearest_planet_height_available) appendGuiNumber(text, nearest_planet_height);
-			else text << " unavailable";
-			text << " m\n";
+			else appendLocalizedText(text, LocalizationTextId::debug_unavailable);
+			text << ' ';
+			appendLocalizedText(text, LocalizationTextId::unit_meters);
+			text << '\n';
 			const glm::dvec3 truncated_camera_position = glm::trunc(camera_position * 100.0) / 100.0;
-			text << "camera pos:";
+			appendLocalizedText(text, LocalizationTextId::debug_camera_position_label);
+			text << ' ';
 			appendGuiPosition(text, truncated_camera_position);
 		}
 
@@ -168,10 +214,14 @@ namespace danikk_engine_game
 			const SelectedUnitsSummary summary = getSelectedUnitsSummary(
 				*static_cast<const World*>(source));
 			if(summary.count == 0) return;
-			formatAppend(text, "UNITS: %\nAVG HP: ", summary.count);
+			appendLocalizedText(text, LocalizationTextId::selected_units_label);
+			text << ' ';
+			formatAppend(text, "%\n", summary.count);
+			appendLocalizedText(text, LocalizationTextId::selected_average_health_label);
+			text << ' ';
 			if(summary.health_samples == 0)
 			{
-				text << "--%";
+				appendLocalizedText(text, LocalizationTextId::selected_health_unavailable);
 				return;
 			}
 			formatAppend(text, "%", static_cast<uint64>(
@@ -249,22 +299,22 @@ namespace danikk_engine_game
 	 * @details Graphics context creation is managed by the framework before this callback. The
 	 * callback sets the window title, attempts to load `settings.cfg`, loads shared assets,
 	 * item/human catalogs and human skins, then loads built-in materials. It next defines and composes the debug
-	 * label, registers localization strings, initializes World and its base scenario, and finally
+	 * label, initializes World and its base scenario, and finally
 	 * selects the base 2D shader for GUI rendering. A missing settings file leaves the defaults in
 	 * use. The return value of `config.load()` is not checked here, so startup continues after a
 	 * configuration read or parse error.
      */
     void begin()
     {
-		setWindowTitle("Danikk Space Engine");
+		getLocalizationSystem().init();
+		setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 		config.load();
 		launchCheckRSSDiff(static_asset_collection.load());
 		loadHumanSkins();
 		loadMaterials();
 		gui.define();
 		gui.compose();
-		gui.addMessage("Привет, мир!");
-		danikk_space_engine::initLocaliztion();
+		gui.addMessage(getLocalizationSystem().getText(LocalizationTextId::notice_hello_world));
 		world.init();
 		gui.bindDebugInfo(&world, writeWorldDebugInfo);
 		gui.bindSelectedUnits(&world, writeSelectedUnits, &world, hasSelectedUnits);

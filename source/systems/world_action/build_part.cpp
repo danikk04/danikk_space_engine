@@ -1,4 +1,5 @@
 #include <danikk_space_engine/systems/world_action/system.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/effects/world_body_preview.h>
 #include <danikk_engine/input.h>
@@ -149,7 +150,8 @@ namespace danikk_space_engine
 			return WorldActionResult();
 		}
 		if(!createBuildPartAtHit(world, hit, BuildPartShape::cube,
-			build_part_size, build_part_rotation_step)) gui.addMessage("Место занято");
+			build_part_size, build_part_rotation_step)) gui.addMessage(
+				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}
 
@@ -161,7 +163,8 @@ namespace danikk_space_engine
 			return WorldActionResult();
 		}
 		if(!createBuildPartAtHit(world, hit, BuildPartShape::slope,
-			build_part_size, build_part_rotation_step)) gui.addMessage("Место занято");
+			build_part_size, build_part_rotation_step)) gui.addMessage(
+				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}
 

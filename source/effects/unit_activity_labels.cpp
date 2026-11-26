@@ -5,6 +5,7 @@
 #include <danikk_space_engine/effects/unit_activity_labels.h>
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/unit/unit.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_engine/mesh.h>
@@ -19,37 +20,44 @@ namespace danikk_space_engine
 	namespace
 	{
 		/** @brief Returns the text shown for one hierarchical unit state. */
-		const char* getStateText(UnitGlobalState global_state, UnitSubstate substate)
+		LocalizationTextId getStateTextId(UnitGlobalState global_state, UnitSubstate substate)
 		{
 			switch(global_state)
 			{
 				case UnitGlobalState::war:
 					switch(substate)
 					{
-						case UnitSubstate::pursuit: return "PURSUIT";
-						case UnitSubstate::attack: return "ATTACK";
-						case UnitSubstate::reconnaissance: return "RECON";
-						default: return "WAR";
+						case UnitSubstate::pursuit: return LocalizationTextId::unit_state_pursuit;
+						case UnitSubstate::attack: return LocalizationTextId::unit_state_attack;
+						case UnitSubstate::reconnaissance: return LocalizationTextId::unit_state_reconnaissance;
+						default: return LocalizationTextId::unit_state_war;
 					}
 				case UnitGlobalState::work:
 					switch(substate)
 					{
-						case UnitSubstate::moving_to_work: return "TO WORK";
-						case UnitSubstate::collecting_corpses: return "CORPSES";
-						default: return "WORK";
+						case UnitSubstate::moving_to_work: return LocalizationTextId::unit_state_to_work;
+						case UnitSubstate::collecting_corpses: return LocalizationTextId::unit_state_corpses;
+						default: return LocalizationTextId::unit_state_work;
 					}
 				case UnitGlobalState::rest:
-					return substate == UnitSubstate::sleep ? "SLEEP" : "IDLE";
+					return substate == UnitSubstate::sleep
+						? LocalizationTextId::unit_state_sleep : LocalizationTextId::unit_state_idle;
 			}
-			return "IDLE";
+			return LocalizationTextId::unit_state_idle;
 		}
 
-		/** @brief Counts bytes in the fixed ASCII activity labels. */
-		size_t getTextLength(const char* text)
+		/** @brief Counts UTF-8 code points in a localized activity label. */
+		size_t getTextCharacterCount(const char* text)
 		{
-			size_t length = 0;
-			while(text[length] != '\0') ++length;
-			return length;
+			size_t character_count = 0;
+			for(const unsigned char* current = reinterpret_cast<const unsigned char*>(text); *current != '\0'; ++current)
+			{
+				if((*current & 0xC0) != 0x80)
+				{
+					++character_count;
+				}
+			}
+			return character_count;
 		}
 
 		/** @brief Adds one camera-facing quad to the shared background mesh. */
@@ -107,8 +115,8 @@ namespace danikk_space_engine
 			UnitGlobalState global_state;
 			UnitSubstate substate;
 			if(!world.getUnitSystem().getState(data.id, data.generation_id, global_state, substate)) continue;
-			const char* label = getStateText(global_state, substate);
-			const size_t character_count = getTextLength(label);
+			const char* label = getLocalizationSystem().getText(getStateTextId(global_state, substate));
+			const size_t character_count = getTextCharacterCount(label);
 			const float text_width = character_count * glyph_size.x
 				+ (character_count - 1) * glyph_spacing;
 			const float panel_width = text_width + panel_padding_x * 2.0f;

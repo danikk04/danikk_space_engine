@@ -1,4 +1,5 @@
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/gui/gui.h>
 
 #include <danikk_framework/format.h>
@@ -58,7 +59,9 @@ namespace danikk_space_engine
 				: &hotbar.slot_border_style;
 		}
 		String text;
-		formatAppend(text, "FPS:%\n", fps_counter.getValue());
+		text.append(getLocalizationSystem().getText(LocalizationTextId::debug_fps_label));
+		text << ' ';
+		formatAppend(text, "%\n", fps_counter.getValue());
 		String world_text;
 		if(debug_overlay.source.writer != nullptr)
 			debug_overlay.source.writer(debug_overlay.source.source, world_text);
@@ -68,12 +71,21 @@ namespace danikk_space_engine
 		const size_t whole_mebibytes = debug_overlay.memory_sample_bytes / mib(1);
 		const size_t hundredths_of_mebibyte = (debug_overlay.memory_sample_bytes % mib(1)) * 100 / mib(1);
 		if(debug_overlay.memory_sample_bytes == 0)
-			text << "RAM: unavailable\n";
+		{
+			text.append(getLocalizationSystem().getText(LocalizationTextId::debug_ram_label));
+			text << ' ';
+			text.append(getLocalizationSystem().getText(LocalizationTextId::debug_ram_unavailable));
+			text << '\n';
+		}
 		else
 		{
-			formatAppend(text, "RAM:%.", whole_mebibytes);
+			text.append(getLocalizationSystem().getText(LocalizationTextId::debug_ram_label));
+			text << ' ';
+			formatAppend(text, "%.", whole_mebibytes);
 			if(hundredths_of_mebibyte < 10) text << '0';
-			formatAppend(text, "% MiB\n", hundredths_of_mebibyte);
+			formatAppend(text, "% ", hundredths_of_mebibyte);
+			text.append(getLocalizationSystem().getText(LocalizationTextId::unit_mebibytes));
+			text << '\n';
 		}
 		if(first_line_end != String::npos)
 			text.append(world_text.data() + first_line_end + 1,

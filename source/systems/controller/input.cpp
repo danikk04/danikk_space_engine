@@ -212,8 +212,8 @@ namespace danikk_space_engine
 		{
 			if constexpr(enable_world_action_logs)
 				danikk_framework::formatLogInfo(
-					"World action used: name=% position=(%,%,%) hit=% terrain=%",
-					active_action.name, hit.position.x, hit.position.y, hit.position.z,
+					"World action used: id=% position=(%,%,%) hit=% terrain=%",
+					active_action_id, hit.position.x, hit.position.y, hit.position.z,
 					hit.hit, hit.hit_terrain);
 			world.getWorldActionSystem().apply(active_action_id, hit, build_part_size, build_part_rotation_step);
 		}
