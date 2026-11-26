@@ -67,11 +67,13 @@ namespace danikk_space_engine
 		const int32 minimum_depth = planet_render_internal::target_terrain_depth_only
 			? current_depth
 			: glm::max(0, current_depth - 5);
-		for(int32 depth = maximum_depth; depth >= minimum_depth; --depth)
+		// Balance queued work across LODs while choosing coarser levels first on ties.
+		size_t best_level_pending_job_count = std::numeric_limits<size_t>::max();
+		for(int32 depth = minimum_depth; depth <= maximum_depth; ++depth)
 		{
 			PlanetTerrainNodeId level_nearest_node_id = PlanetTerrainTree::invalid_node;
 			double level_nearest_distance_squared = std::numeric_limits<double>::infinity();
-			bool level_has_pending_job = false;
+			size_t level_pending_job_count = 0;
 			for(const PlanetTerrainNodeId node_id : render_data.terrain_generation_selection)
 			{
 				if(node_id >= tree.nodes.size())
@@ -98,7 +100,7 @@ namespace danikk_space_engine
 				}
 				if(job_current)
 				{
-					level_has_pending_job = true;
+					level_pending_job_count++;
 					continue;
 				}
 				const glm::dvec3 node_world_position = body.position + body.rotation * node.center;
@@ -112,15 +114,12 @@ namespace danikk_space_engine
 					level_nearest_node_id = node_id;
 				}
 			}
-			if(level_nearest_node_id != PlanetTerrainTree::invalid_node)
+			if(level_nearest_node_id != PlanetTerrainTree::invalid_node
+				&& level_pending_job_count < best_level_pending_job_count)
 			{
 				nearest_node_id = level_nearest_node_id;
 				distance_squared = level_nearest_distance_squared;
-				break;
-			}
-			if(level_has_pending_job)
-			{
-				return false;
+				best_level_pending_job_count = level_pending_job_count;
 			}
 		}
 

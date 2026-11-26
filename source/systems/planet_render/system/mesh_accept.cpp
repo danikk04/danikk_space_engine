@@ -77,6 +77,8 @@ namespace danikk_space_engine
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
 		setMeshGenerationJobPending(job, false);
+		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
+		render_data->updateTerrainRenderSelection(planet_settings);
 		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
 			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);
 	}

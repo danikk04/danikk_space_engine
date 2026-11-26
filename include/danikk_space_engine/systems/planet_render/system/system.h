@@ -33,7 +33,7 @@ namespace danikk_space_engine
 			double surface_height);
 		/** @brief Cancels mesh jobs and releases the runtime record at the given array index. */
 		void removePlanetRenderData(size_t index, MeshDeletionReason reason);
-		/** @brief Selects the nearest missing mesh from a planet's staged generation selection. */
+		/** @brief Selects from the least-busy LOD, preferring coarser levels when pending counts tie. */
 		bool findNextMeshGenerationJobInSelection(const PlanetData& planet,
 			PlanetRenderData& render_data, const glm::dvec3& camera_world_position,
 			MeshGenerationJob& job, double& distance_squared);

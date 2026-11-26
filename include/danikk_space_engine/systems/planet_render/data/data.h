@@ -55,7 +55,7 @@ namespace danikk_space_engine
 			uint8 current_depth, uint8 generation_diameter);
 		/** @brief Selects drawable nodes in the fixed camera-relative coverage region. */
 		void updateTerrainRenderSelection(const PlanetSettings& planet_settings);
-		/** @brief Recursively selects a non-overlapping octree cover, refining toward the camera. */
+		/** @brief Refines the render cover only when all relevant child meshes are current. */
 		void collectTerrainRenderSelectionNode(PlanetTerrainNodeId node_id, uint8 depth,
 			const PlanetSettings& planet_settings, const glm::dvec3& anchor,
 			uint8 finest_render_depth, uint8 coarsest_depth, uint8 render_diameter,

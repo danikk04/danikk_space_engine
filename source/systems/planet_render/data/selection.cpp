@@ -17,6 +17,41 @@ namespace danikk_space_engine
 		constexpr uint8 terrain_render_center_cutout_diameter = 2;
 
 		uint32 terrain_render_selection_log_counter = 0;
+
+		bool areTerrainChildrenReadyForRenderCutout(PlanetTerrainTree& terrain_tree,
+			PlanetTerrainNodeId parent_id, uint64 terrain_revision,
+			PlanetMeshGenerator mesh_generator, const glm::dvec3& render_window_minimum,
+			const glm::dvec3& render_window_maximum,
+			const glm::dvec3& camera_position, double height,
+			const PlanetSettings& planet_settings)
+		{
+			if(!terrain_tree.ensureChildren(parent_id))
+			{
+				return false;
+			}
+			const PlanetTerrainNode& parent = terrain_tree.nodes[parent_id];
+			bool has_renderable_child = false;
+			for(uint8 child_index = 0; child_index < 8; ++child_index)
+			{
+				const PlanetTerrainNodeId child_id = parent.children[child_index];
+				if(child_id >= terrain_tree.nodes.size())
+				{
+					return false;
+				}
+				const PlanetTerrainNode& child = terrain_tree.nodes[child_id];
+				if(!child.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
+					camera_position, height, planet_settings))
+				{
+					continue;
+				}
+				has_renderable_child = true;
+				if(!child.hasCurrentMesh(terrain_revision, mesh_generator))
+				{
+					return false;
+				}
+			}
+			return has_renderable_child;
+		}
 	}
 
 	uint8 PlanetRenderData::getCurrentTerrainDepth() const
@@ -251,23 +286,25 @@ namespace danikk_space_engine
 				+ glm::dvec3(finer_coverage_half_extent);
 			if(node.intersectsBounds(finer_coverage_minimum, finer_coverage_maximum))
 			{
-				if(!terrain_tree.ensureChildren(node_id))
+				if(areTerrainChildrenReadyForRenderCutout(terrain_tree, node_id,
+					terrain_tree_revision,
+					settings.planet_mesh_generator, render_window_minimum, render_window_maximum,
+					streaming_camera_position, streaming_height, planet_settings))
 				{
+					PlanetTerrainNodeId child_ids[8];
+					for(uint8 child_index = 0; child_index < 8; ++child_index)
+					{
+						child_ids[child_index] = terrain_tree.nodes[node_id].children[child_index];
+					}
+					for(uint8 child_index = 0; child_index < 8; ++child_index)
+					{
+						collectTerrainRenderSelectionNode(child_ids[child_index],
+							static_cast<uint8>(depth + 1), planet_settings, anchor,
+							finest_render_depth, coarsest_depth, render_diameter,
+							center_cutout_diameter);
+					}
 					return;
 				}
-				PlanetTerrainNodeId child_ids[8];
-				for(uint8 child_index = 0; child_index < 8; ++child_index)
-				{
-					child_ids[child_index] = terrain_tree.nodes[node_id].children[child_index];
-				}
-				for(uint8 child_index = 0; child_index < 8; ++child_index)
-				{
-					collectTerrainRenderSelectionNode(child_ids[child_index],
-						static_cast<uint8>(depth + 1), planet_settings, anchor,
-						finest_render_depth, coarsest_depth, render_diameter,
-						center_cutout_diameter);
-				}
-				return;
 			}
 		}
 
