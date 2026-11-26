@@ -36,7 +36,7 @@ namespace danikk_space_engine
 			bool control_pressed = false;
 			bool shift_pressed = false;
 			bool left_mouse_down = false;
-			bool adjusting_build_part_size = false;
+			bool action_consumed_scroll = false;
 			float mouse_scroll_delta = 0.0f;
 			vec2 cursor_delta = vec2(0.0f);
 		};
@@ -53,8 +53,8 @@ namespace danikk_space_engine
 		void handleModeInput();
 		/** @brief Samples keyboard modifiers and mouse values for the current tick. */
 		InputState readInputState() const;
-		/** @brief Processes BuildPart axis, size, and rotation controls. */
-		void handleBuildPartInput(InputState& input);
+		/** @brief Routes scroll input to the selected action. */
+		void handleWorldActionInput(InputState& input);
 		/** @brief Selects the hotbar command matching a pressed number key. */
 		void handleHotbarInput(const InputState& input);
 		/** @brief Applies camera rotation, roll, movement, and speed controls from sampled input. */
@@ -81,6 +81,10 @@ namespace danikk_space_engine
 		bool world_action_catalog_open = false;
 		/** @brief Current placement dimensions for BuildPart, in metres. */
 		vec3 build_part_size = vec3(1.0f);
+		/** @brief Number of humans placed across one row by the selected human action. */
+		uint8 human_spawn_columns = 1;
+		/** @brief Number of rows used by the selected human action. */
+		uint8 human_spawn_rows = 1;
 		/** @brief BuildPart dimension axis adjusted by Shift plus mouse wheel. */
 		uint8 build_part_size_axis = 2;
 		/** @brief Fractional wheel delta retained for dimension adjustments. */

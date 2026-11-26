@@ -66,17 +66,4 @@ namespace danikk_space_engine
 		/** @brief Hit BuildPart used as the local grid reference; not a structural parent. */
 		BuildPartId reference_build_part_id = static_cast<BuildPartId>(-1);
 	};
-
-	/** @brief Body-local placement data shared by event execution and its visual preview. */
-	struct EventSpawnPlacement
-	{
-		/** @brief WorldBody receiving this human. */
-		WorldBodyId body_id = static_cast<WorldBodyId>(-1);
-		/** @brief Feet position relative to the owning WorldBody. */
-		glm::dvec3 feet_position = glm::dvec3(0.0);
-		/** @brief Body-local surface normal. */
-		vec3 up = vec3(0.0f, 0.0f, 1.0f);
-		/** @brief Body-local initial facing direction. */
-		vec3 forward = vec3(0.0f, 1.0f, 0.0f);
-	};
 }

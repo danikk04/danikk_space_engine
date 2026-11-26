@@ -23,16 +23,12 @@ namespace danikk_space_engine
 		static WorldActionResult applyCreateReimu(World&, const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateMarisa(World&, const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateTsumiBukuro(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applySpawnAllies(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applySpawnPirates(World&, const RaycastHit&, const vec3&, uint8);
 		static void drawCubeEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawSlopeEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawHumanEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawReimuEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawMarisaEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static void drawTsumiBukuroEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawAlliesEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawPiratesEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static bool handleBuildPartInput(ControllerSystem&, bool, bool, bool, float);
 		static void tickDragAction(World&, ControllerSystem&, const RaycastHit&, bool,
 			int, float, bool, const vec2&);
@@ -42,7 +38,13 @@ namespace danikk_space_engine
 		static void tickHumanDrag(World&, ControllerSystem&, const RaycastHit&, bool,
 			int, float, bool);
 		static void drawHumanPlacementEffect(World&, const RaycastHit&, HumanSkinId);
-		static WorldActionResult spawnEventColumn(World&, const RaycastHit&, FactionId);
+		static bool handleHumanSpawnInput(ControllerSystem&, bool, bool, bool, float);
+		static bool getHumanSpawnHit(World&, const RaycastHit&, const ControllerSystem&,
+			uint8, uint8, RaycastHit&);
+		static void spawnHumanGroup(World&, const ControllerSystem&, const RaycastHit&,
+			HumanSkinId, FactionId);
+		static void drawHumanGroupPlacementEffect(World&, const ControllerSystem&,
+			const RaycastHit&, HumanSkinId);
 
 	public:
 		/** @brief Binds action dispatch to the owning World. */
@@ -80,8 +82,5 @@ namespace danikk_space_engine
 		/** @brief Computes the transform shared by BuildPart placement and its preview. */
 		BuildPartPlacement getBuildPartPlacement(const RaycastHit& hit,
 			BuildPartShape shape, const vec3& size, uint8 rotation_step) const;
-		/** @brief Finds supported positions for the selected five-person event action. */
-		uint8 collectEventSpawnPlacements(const RaycastHit& hit, FactionId faction_id,
-			EventSpawnPlacement (&placements)[5]) const;
 	};
 }

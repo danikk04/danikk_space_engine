@@ -111,7 +111,8 @@ namespace danikk_engine_game
 			}
 			else text << " collecting\n";
 
-			if(controller.getActiveAction().input != nullptr)
+			const WorldActionDefinition& active_action = controller.getActiveAction();
+			if(active_action.category_id == 2 && active_action.input != nullptr)
 			{
 				const char* size_axis_name = controller.build_part_size_axis == 0 ? "X"
 					: controller.build_part_size_axis == 1 ? "Y" : "Z";
@@ -125,6 +126,11 @@ namespace danikk_engine_game
 				formatAppend(text, "BUILD ROTATION:% deg (Wheel)\n",
 					static_cast<uint32>(controller.build_part_rotation_step) * 90);
 				formatAppend(text, "SIZE AXIS:% (X/Y/Z, Shift+Wheel)\n", size_axis_name);
+			}
+			else if(active_action.category_id == 3)
+			{
+				formatAppend(text, "HUMAN GROUP:% x % (Wheel / Shift+Wheel)\n",
+					controller.human_spawn_columns, controller.human_spawn_rows);
 			}
 
 			text << "CAMERA SPEED:";

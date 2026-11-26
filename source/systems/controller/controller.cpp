@@ -7,7 +7,6 @@
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/effects/world_body_preview.h>
-#include <danikk_space_engine/effects/event_spawn_preview.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_engine/texture_methods.h>
@@ -42,6 +41,8 @@ namespace danikk_space_engine
 		}
 		world_action_catalog_open = false;
 		build_part_size = vec3(1.0f);
+		human_spawn_columns = 1;
+		human_spawn_rows = 1;
 		build_part_size_axis = 2;
 		build_part_size_scroll_accumulator = 0.0f;
 		build_part_rotation_step = 0;

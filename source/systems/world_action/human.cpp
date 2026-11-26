@@ -89,32 +89,123 @@ namespace danikk_space_engine
 		}
 	}
 
+	bool WorldActionSystem::handleHumanSpawnInput(ControllerSystem& controller, bool alt_pressed,
+		bool control_pressed, bool shift_pressed, float scroll_delta)
+	{
+		if(alt_pressed || control_pressed || scroll_delta == 0.0f)
+		{
+			return false;
+		}
+		int32 wheel_steps = static_cast<int32>(std::round(scroll_delta));
+		wheel_steps = glm::clamp(wheel_steps, -5, 5);
+		if(wheel_steps == 0)
+		{
+			return false;
+		}
+		uint8& count = shift_pressed ? controller.human_spawn_rows : controller.human_spawn_columns;
+		count = static_cast<uint8>(glm::clamp(static_cast<int32>(count) + wheel_steps, 1, 5));
+		return true;
+	}
+
+	bool WorldActionSystem::getHumanSpawnHit(World& world, const RaycastHit& center_hit,
+		const ControllerSystem& controller, uint8 column, uint8 row, RaycastHit& placement_hit)
+	{
+		if(!center_hit.hit || !world.getWorldBodySystem().isWorldBodyActive(center_hit.body_id)
+			|| glm::length(center_hit.normal) <= 1e-6f)
+		{
+			return false;
+		}
+		const vec3 surface_up = glm::normalize(center_hit.normal);
+		const vec3 camera_front = world.getCameraSystem().getFront();
+		vec3 row_axis = camera_front - surface_up * glm::dot(camera_front, surface_up);
+		vec3 right_axis = world.getCameraSystem().getRight()
+			- surface_up * glm::dot(world.getCameraSystem().getRight(), surface_up);
+		if(glm::length(right_axis) <= 1e-6f)
+		{
+			if(glm::length(row_axis) <= 1e-6f)
+			{
+				return false;
+			}
+			right_axis = glm::cross(glm::normalize(row_axis), surface_up);
+		}
+		right_axis = glm::normalize(right_axis);
+		row_axis -= right_axis * glm::dot(row_axis, right_axis);
+		if(glm::length(row_axis) <= 1e-6f)
+		{
+			row_axis = glm::cross(surface_up, right_axis);
+		}
+		row_axis = glm::normalize(row_axis);
+		constexpr double spacing = 1.5;
+		const double column_offset = (static_cast<double>(column)
+			- static_cast<double>(controller.human_spawn_columns - 1) * 0.5) * spacing;
+		const double row_offset = (static_cast<double>(row)
+			- static_cast<double>(controller.human_spawn_rows - 1) * 0.5) * spacing;
+		const glm::dvec3 approximate_position = center_hit.position
+			+ glm::dvec3(right_axis) * column_offset + glm::dvec3(row_axis) * row_offset;
+		constexpr float probe_height = 8.0f;
+		placement_hit = world.getRaycastSystem().castBody(center_hit.body_id,
+			approximate_position + glm::dvec3(surface_up * probe_height), -surface_up, probe_height * 2.0f);
+		return placement_hit.hit && placement_hit.body_id == center_hit.body_id;
+	}
+
+	void WorldActionSystem::spawnHumanGroup(World& world, const ControllerSystem& controller,
+		const RaycastHit& center_hit, HumanSkinId skin_id, FactionId faction_id)
+	{
+		for(uint8 row = 0; row < controller.human_spawn_rows; ++row)
+		{
+			for(uint8 column = 0; column < controller.human_spawn_columns; ++column)
+			{
+				RaycastHit placement_hit;
+				if(getHumanSpawnHit(world, center_hit, controller, column, row, placement_hit))
+				{
+					spawnHumanAtHit(world, placement_hit, skin_id, faction_id);
+				}
+			}
+		}
+	}
+
+	void WorldActionSystem::drawHumanGroupPlacementEffect(World& world, const ControllerSystem& controller,
+		const RaycastHit& center_hit, HumanSkinId skin_id)
+	{
+		for(uint8 row = 0; row < controller.human_spawn_rows; ++row)
+		{
+			for(uint8 column = 0; column < controller.human_spawn_columns; ++column)
+			{
+				RaycastHit placement_hit;
+				if(getHumanSpawnHit(world, center_hit, controller, column, row, placement_hit))
+				{
+					drawHumanPlacementEffect(world, placement_hit, skin_id);
+				}
+			}
+		}
+	}
+
 	WorldActionResult WorldActionSystem::applyCreateHuman(World& world, const RaycastHit& hit, const vec3&, uint8)
 	{
-		if(hit.hit) spawnHumanAtHit(world, hit, human_skin_ids::usmc_marpat_woodland,
-			base_faction_ids::player);
+		spawnHumanGroup(world, world.getControllerSystem(), hit,
+			human_skin_ids::usmc_marpat_woodland, base_faction_ids::player);
 		return WorldActionResult();
 	}
 
 	WorldActionResult WorldActionSystem::applyCreateReimu(World& world, const RaycastHit& hit, const vec3&, uint8)
 	{
-		if(hit.hit) spawnHumanAtHit(world, hit, human_skin_ids::reimu_hakurei,
-			base_faction_ids::player);
+		spawnHumanGroup(world, world.getControllerSystem(), hit,
+			human_skin_ids::reimu_hakurei, base_faction_ids::player);
 		return WorldActionResult();
 	}
 
 	WorldActionResult WorldActionSystem::applyCreateMarisa(World& world, const RaycastHit& hit, const vec3&, uint8)
 	{
-		if(hit.hit) spawnHumanAtHit(world, hit, human_skin_ids::marisa_kirisame,
-			base_faction_ids::player);
+		spawnHumanGroup(world, world.getControllerSystem(), hit,
+			human_skin_ids::marisa_kirisame, base_faction_ids::player);
 		return WorldActionResult();
 	}
 
 	WorldActionResult WorldActionSystem::applyCreateTsumiBukuro(World& world, const RaycastHit& hit,
 		const vec3&, uint8)
 	{
-		if(hit.hit) spawnHumanAtHit(world, hit, human_skin_ids::tsumi_bukuro,
-			base_faction_ids::pirates);
+		spawnHumanGroup(world, world.getControllerSystem(), hit,
+			human_skin_ids::tsumi_bukuro, base_faction_ids::pirates);
 		return WorldActionResult();
 	}
 
@@ -263,23 +354,23 @@ namespace danikk_space_engine
 		drawHumanAppearance(preview_human, feet_matrix, vec4(0.08f, 0.35f, 1.0f, 0.55f));
 	}
 
-	void WorldActionSystem::drawHumanEffect(World& world, const ControllerSystem&, const RaycastHit& hit)
+	void WorldActionSystem::drawHumanEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanPlacementEffect(world, hit, human_skin_ids::usmc_marpat_woodland);
+		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::usmc_marpat_woodland);
 	}
 
-	void WorldActionSystem::drawReimuEffect(World& world, const ControllerSystem&, const RaycastHit& hit)
+	void WorldActionSystem::drawReimuEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanPlacementEffect(world, hit, human_skin_ids::reimu_hakurei);
+		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::reimu_hakurei);
 	}
 
-	void WorldActionSystem::drawMarisaEffect(World& world, const ControllerSystem&, const RaycastHit& hit)
+	void WorldActionSystem::drawMarisaEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanPlacementEffect(world, hit, human_skin_ids::marisa_kirisame);
+		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::marisa_kirisame);
 	}
 
-	void WorldActionSystem::drawTsumiBukuroEffect(World& world, const ControllerSystem&, const RaycastHit& hit)
+	void WorldActionSystem::drawTsumiBukuroEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanPlacementEffect(world, hit, human_skin_ids::tsumi_bukuro);
+		drawHumanGroupPlacementEffect(world, controller, hit, human_skin_ids::tsumi_bukuro);
 	}
 }

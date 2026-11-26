@@ -10,7 +10,6 @@ namespace danikk_space_engine
 		constexpr WorldActionCategoryId tools_category_id = 1;
 		constexpr WorldActionCategoryId parts_category_id = 2;
 		constexpr WorldActionCategoryId human_category_id = 3;
-		constexpr WorldActionCategoryId event_category_id = 4;
 	}
 
 	const WorldActionDefinition* WorldActionSystem::getDefinitions(size_t& count)
@@ -25,12 +24,14 @@ namespace danikk_space_engine
 				handleBuildPartInput},
 			{parts_category_id, "Slope", "SLOPE", applyCreateSlope, drawSlopeEffect,
 				handleBuildPartInput},
-			{human_category_id, "Create human", "HUMAN", applyCreateHuman, drawHumanEffect},
-			{human_category_id, "Reimu Hakurei", "REIMU", applyCreateReimu, drawReimuEffect},
-			{human_category_id, "Marisa Kirisame", "MARISA", applyCreateMarisa, drawMarisaEffect},
-			{human_category_id, "Tsumi-bukuro", "TSUMI", applyCreateTsumiBukuro, drawTsumiBukuroEffect},
-			{event_category_id, "Spawn 5 allies", "5ALL", applySpawnAllies, drawAlliesEffect},
-			{event_category_id, "Spawn 5 pirates", "5PIR", applySpawnPirates, drawPiratesEffect}
+			{human_category_id, "Create human", "HUMAN", applyCreateHuman, drawHumanEffect,
+				handleHumanSpawnInput},
+			{human_category_id, "Reimu Hakurei", "REIMU", applyCreateReimu, drawReimuEffect,
+				handleHumanSpawnInput},
+			{human_category_id, "Marisa Kirisame", "MARISA", applyCreateMarisa, drawMarisaEffect,
+				handleHumanSpawnInput},
+			{human_category_id, "Tsumi-bukuro", "TSUMI", applyCreateTsumiBukuro, drawTsumiBukuroEffect,
+				handleHumanSpawnInput}
 		};
 		count = sizeof(definitions) / sizeof(definitions[0]);
 		return definitions;
@@ -39,7 +40,7 @@ namespace danikk_space_engine
 	const WorldActionCategoryDefinition* WorldActionSystem::getCategories(size_t& count)
 	{
 		static const WorldActionCategoryDefinition categories[] = {
-			{"All"}, {"Tools"}, {"Parts"}, {"Human"}, {"Event"}};
+			{"All"}, {"Tools"}, {"Parts"}, {"Human"}};
 		count = sizeof(categories) / sizeof(categories[0]);
 		return categories;
 	}

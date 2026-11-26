@@ -57,10 +57,10 @@ namespace danikk_space_engine
 		return input;
 	}
 
-	void ControllerSystem::handleBuildPartInput(InputState& input)
+	void ControllerSystem::handleWorldActionInput(InputState& input)
 	{
 		DSE_PROFILE_CONTROLLER()
-		input.adjusting_build_part_size = world.getWorldActionSystem().handleInput(active_action_id, *this,
+		input.action_consumed_scroll = world.getWorldActionSystem().handleInput(active_action_id, *this,
 			input.alt_pressed, input.control_pressed, input.shift_pressed, input.mouse_scroll_delta);
 	}
 
@@ -194,7 +194,7 @@ namespace danikk_space_engine
 	void ControllerSystem::handleWorldInteraction(const InputState& input)
 	{
 		DSE_PROFILE_CONTROLLER()
-		const float action_mouse_scroll_delta = input.control_pressed || input.adjusting_build_part_size
+		const float action_mouse_scroll_delta = input.control_pressed || input.action_consumed_scroll
 			? 0.0f : input.mouse_scroll_delta;
 		const WorldActionDefinition& active_action = getActiveAction();
 		const bool has_continuous_behavior = active_action.tick != nullptr;
@@ -222,9 +222,10 @@ namespace danikk_space_engine
 	/**
 	 * @brief Polls local input, updates controller settings, and dispatches world action actions.
 	 *
-	 * Ctrl-wheel changes camera speed; Shift-wheel resizes the selected BuildPart axis; the
-	 * unmodified wheel rotates the placement. Number keys select hotbar slots, while mouse input
-	 * drives selection, tools, and drag actions.
+	 * Ctrl-wheel changes camera speed. For BuildPart actions, Shift-wheel selects the dimension
+	 * axis and the unmodified wheel rotates placement; for human actions, the wheel changes group
+	 * columns and Shift-wheel changes rows. Number keys select hotbar slots, while mouse input
+	 * drives selection, world actions, and drag actions.
 	 */
 	void ControllerSystem::tick()
 	{
@@ -246,7 +247,7 @@ namespace danikk_space_engine
 		}
 		validateSelectedUnits();
 		handleModeInput();
-		handleBuildPartInput(input);
+		handleWorldActionInput(input);
 		handleHotbarInput(input);
 		handleCameraInput(input);
 		handleWorldInteraction(input);
