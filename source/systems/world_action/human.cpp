@@ -79,9 +79,12 @@ namespace danikk_space_engine
 			{
 				return;
 			}
-			const vec3 forward = vec3(inverse_rotation * (world.getCameraSystem().getWorldPosition() - hit.position));
+			const glm::dvec3 forward_local = inverse_rotation
+				* (world.getCameraSystem().getWorldPosition() - hit.position);
+			const vec3 forward = glm::length(forward_local) > 1e-12
+				? vec3(glm::normalize(forward_local)) : vec3(0.0f);
 			const HumanId human_id = world.getHumanSystem().createNpc(body_id,
-				local_position + glm::dvec3(up * 0.02f), up, forward, faction_id);
+				local_position + glm::dvec3(up) * 0.02, up, forward, faction_id);
 			if(HumanData* human = world.getHumanSystem().findHuman(human_id))
 			{
 				human->appearance.skin_id = skin_id;
@@ -323,16 +326,18 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		const vec3 forward = vec3(inverse_rotation
-			* (world.getCameraSystem().getWorldPosition() - hit.position));
+		const glm::dvec3 forward_local = inverse_rotation
+			* (world.getCameraSystem().getWorldPosition() - hit.position);
+		const vec3 forward = glm::length(forward_local) > 1e-12
+			? vec3(glm::normalize(forward_local)) : vec3(0.0f);
 		HumanState preview_human;
 		preview_human.up = up;
 		preview_human.setInitialForward(forward);
 		preview_human.appearance.skin_id = skin_id;
 		const float height = preview_human.getHeight();
-		const glm::dvec3 feet_position = local_position + glm::dvec3(up * 0.02f);
+		const glm::dvec3 feet_position = local_position + glm::dvec3(up) * 0.02;
 		const glm::dvec3 center_world = body.position
-			+ body.rotation * (feet_position + glm::dvec3(up * (height * 0.5f)));
+			+ body.rotation * (feet_position + glm::dvec3(up) * (static_cast<double>(height) * 0.5));
 		const glm::dvec3 world_up = body.rotation * glm::dvec3(up);
 		glm::dvec3 world_forward = body.rotation * glm::dvec3(preview_human.getForward());
 		world_forward -= world_up * glm::dot(world_forward, world_up);

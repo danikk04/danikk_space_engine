@@ -39,7 +39,7 @@ namespace danikk_space_engine::human_internal
 			DSE_WATCH();
 			const double capsule_radius = human_height * 0.14;
 			const double half_axis = human_height * 0.5 - capsule_radius;
-			const glm::dvec3 bottom_center = proposed - glm::dvec3(up * static_cast<float>(half_axis));
+			const glm::dvec3 bottom_center = proposed - glm::dvec3(up) * half_axis;
 			const auto densityAtOffset = [&](double offset)
 			{
 				return world.getPlanetSystem().getPlanetDensity(planet_id,
@@ -82,7 +82,7 @@ namespace danikk_space_engine::human_internal
 				< minimum_ground_normal_dot) return false;
 			surface_normal = vec3(-gradient / gradient_length);
 			const glm::dvec3 supported_bottom = contact_position + glm::dvec3(up) * 0.02;
-			supported = supported_bottom + glm::dvec3(up * static_cast<float>(half_axis));
+			supported = supported_bottom + glm::dvec3(up) * half_axis;
 			return true;
 		}
 
@@ -110,7 +110,8 @@ namespace danikk_space_engine::human_internal
 				return findPlanetGroundPosition(world, planet->id, up, human_height,
 					proposed, supported, surface_normal, step_height, maximum_drop);
 
-			const glm::dvec3 proposed_foot = proposed - glm::dvec3(up * (human_height * 0.5f));
+			const glm::dvec3 proposed_foot = proposed - glm::dvec3(up)
+				* (static_cast<double>(human_height) * 0.5);
 			const glm::dvec3 foot = body.position
 				+ body.rotation * proposed_foot;
 			const vec3 world_up = vec3(body.rotation * glm::dvec3(up));
@@ -120,8 +121,8 @@ namespace danikk_space_engine::human_internal
 			if(!hit.hit || glm::dot(hit.normal, world_up) < minimum_ground_normal_dot) return false;
 			surface_normal = vec3(glm::normalize(glm::conjugate(body.rotation) * glm::dvec3(hit.normal)));
 			const glm::dvec3 supported_foot = glm::conjugate(body.rotation)
-				* (hit.position - body.position) + glm::dvec3(up * 0.02f);
-			supported = supported_foot + glm::dvec3(up * (human_height * 0.5f));
+				* (hit.position - body.position) + glm::dvec3(up) * 0.02;
+			supported = supported_foot + glm::dvec3(up) * (static_cast<double>(human_height) * 0.5);
 			return true;
 		}
 
@@ -163,7 +164,7 @@ namespace danikk_space_engine::human_internal
 
 			if(cached_support && position + step == position) return;
 
-			const auto setGrounded = [&](const vec3& supported_position, const vec3& surface_normal)
+			const auto setGrounded = [&](const glm::dvec3& supported_position, const vec3& surface_normal)
 			{
 				position = supported_position;
 				human.ground_normal = glm::length(surface_normal) > 1e-6f
@@ -211,7 +212,7 @@ namespace danikk_space_engine::human_internal
 			}
 			else
 			{
-				position += glm::dvec3(human.up * vertical_displacement);
+				position += glm::dvec3(human.up) * static_cast<double>(vertical_displacement);
 			}
 		}
 

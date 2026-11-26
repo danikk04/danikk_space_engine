@@ -28,7 +28,7 @@ namespace danikk_space_engine
 		initial_state.up = glm::length(up) > 1e-6f ? glm::normalize(up) : vec3(0, 0, 1);
 		initial_state.setInitialForward(forward);
 		const glm::dvec3 body_local_position = feet_position
-			+ glm::dvec3(initial_state.up * (initial_state.getHeight() * 0.5f));
+			+ glm::dvec3(initial_state.up) * (static_cast<double>(initial_state.getHeight()) * 0.5);
 		HumanData& human = createHuman(body_id, body_local_position, initial_state);
 		human.damageable.setHealth(getDamageableDefinition(
 			human.damageable.definition_id).max_health);
