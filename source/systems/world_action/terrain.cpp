@@ -1,4 +1,4 @@
-#include <danikk_space_engine/tool.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -20,7 +20,7 @@ namespace danikk_space_engine
 	 * @param hit Raycast result defining the triangle-centered edit.
 	 * @return Empty selection result; misses, non-planet bodies, and unsupported actions do nothing.
 	 */
-	static ToolApplyResult applyTerrainTool(World& world, const RaycastHit& hit,
+	static WorldActionResult applyTerrainTool(World& world, const RaycastHit& hit,
 		MaterialId material_id, const char* action_name)
 	{
 		if(!hit.hit || hit.hit_build_part)
@@ -29,7 +29,7 @@ namespace danikk_space_engine
 				danikk_framework::formatLogInfo(
 				"Terrain tool ignored hit: hit=% terrain=% build_part=% action=%",
 				hit.hit, hit.hit_terrain, hit.hit_build_part, action_name);
-			return ToolApplyResult();
+			return WorldActionResult();
 		}
 		const PlanetId planet_id = hit.planet_id;
 		if(!world.getPlanetSystem().isPlanet(planet_id))
@@ -38,7 +38,7 @@ namespace danikk_space_engine
 				danikk_framework::formatLogWarning(
 				"Terrain tool hit has no valid planet: action=% planet=% body=% terrain=%",
 				action_name, planet_id, hit.body_id, hit.hit_terrain);
-			return ToolApplyResult();
+			return WorldActionResult();
 		}
 		const bool applied = world.getPlanetSystem().editPlanetGround(
 			planet_id, hit.position, 6.0, material_id, 0.5f);
@@ -47,16 +47,16 @@ namespace danikk_space_engine
 				"Terrain edit result: action=% applied=% planet=% position=(%,%,%)",
 				action_name, applied, planet_id,
 				hit.position.x, hit.position.y, hit.position.z);
-		return ToolApplyResult();
+		return WorldActionResult();
 	}
 
-	ToolApplyResult applyTerrainExtrudeTool(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyTerrainExtrude(World& world, const RaycastHit& hit,
 		const vec3&, uint8)
 	{
 		return applyTerrainTool(world, hit, default_materials::stone, "extrude");
 	}
 
-	ToolApplyResult applyTerrainEraseTool(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyTerrainErase(World& world, const RaycastHit& hit,
 		const vec3&, uint8)
 	{
 		return applyTerrainTool(world, hit, default_materials::void_material, "erase");

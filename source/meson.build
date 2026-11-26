@@ -1,5 +1,4 @@
 sources = files(
-	'tool_catalog.cpp',
 	'config.cpp',
 	'localization.cpp', 
 	'main.cpp', 
@@ -18,5 +17,4 @@ subdir('geometry')
 subdir('component')
 subdir('scenario')
 subdir('point')
-subdir('tool')
 subdir('systems')

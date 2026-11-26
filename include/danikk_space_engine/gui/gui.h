@@ -5,12 +5,12 @@
 #include <danikk_engine/style.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/data.h>
-#include <danikk_space_engine/tool_catalog.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 
 namespace danikk_space_engine
 {
 	/**
-	 * @brief Owns the debug overlay, selected-unit summary, message list, hotbar, and tool catalog.
+	 * @brief Owns the debug overlay, selected-unit summary, message list, hotbar, and world-action catalog.
 	 *
 	 * The GUI text reports FPS, process memory, BuildPart size when applicable, camera speed,
 	 * signed height above the nearest planet, and camera position. Process memory is sampled at roughly one-second
@@ -22,32 +22,32 @@ namespace danikk_space_engine
 		gui_detail::DebugOverlay debug_overlay;
 		gui_detail::Hotbar hotbar;
 		gui_detail::SelectedUnitsPanel selected_units;
-		gui_detail::ToolCatalogWindow tool_catalog;
+		gui_detail::WorldActionCatalogWindow world_action_catalog;
 		gui_detail::SharedStyles shared_styles;
 		/** @brief GUI input requests waiting for the app/controller to process. */
 		DynamicArray<GUIAction> pending_actions;
 
-		/** @brief Refreshes visible commands and category highlighting in the tool menu. */
-		void refreshToolCatalog();
+		/** @brief Refreshes visible actions and category highlighting in the world-action menu. */
+		void refreshWorldActionCatalog();
 		/** @brief Adds an application-facing action to the pending queue. */
-		void queueAction(GUIActionType type, ToolCatalogEntryId entry_id = no_tool_catalog_entry,
+		void queueAction(GUIActionType type, WorldActionId entry_id = no_world_action,
 			uint32 hotbar_slot = 0);
 		/** @brief Ages messages, removes expired entries, and refreshes the visible list. */
 		void updateMessages(float dt);
 	public:
 
 		/**
-		 * @brief Configures the debug label and positions the empty three-row tool hotbar.
+		 * @brief Configures the debug label and positions the empty three-row action hotbar.
 		 *
 		 * The debug label uses the shared bitmap font and 0.014 screen-relative character dimensions.
 		 * The hotbar contains twelve columns and three rows of gray slots, centered near the bottom
 		 * edge. Its bottom row shows number symbols, middle row shows Shift shortcuts, and top row
-		 * shows Ctrl shortcuts. The tool catalog uses All, Tools, Parts, and Human categories.
+		 * shows Ctrl shortcuts. The world-action catalog uses All, Tools, Parts, and Human categories.
 		 */
 		void define();
 
 		/**
-		 * @brief Adds the debug overlay, hotbar, and tool catalog hierarchy to the engine GUI root.
+		 * @brief Adds the debug overlay, hotbar, and world-action catalog hierarchy to the engine GUI root.
 		 * Call after define() so parent/child relationships and callbacks are registered.
 		 */
 		void compose();
@@ -70,9 +70,9 @@ namespace danikk_space_engine
 		void bindSelectedUnits(const void* source, GUIElement::TextWriter writer,
 			const void* visibility_source, bool (*visibility_reader)(const void*));
 		/** @brief Binds controller-owned hotbar contents and live selection/catalog state. */
-		void bindHotbar(const ToolCatalogEntryId* entries, const uint32* selected_slot,
+		void bindHotbar(const WorldActionId* entries, const uint32* selected_slot,
 			const bool* catalog_open);
-		/** @brief Binds the camera reader used by tool-catalog preview drawing. */
+		/** @brief Binds the camera reader used by world-action catalog preview drawing. */
 		void bindPreviewCamera(const void* source,
 			void (*reader)(const void*, vec3&, vec3&, float&));
 

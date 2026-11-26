@@ -1,4 +1,4 @@
-#include <danikk_space_engine/tool.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -23,14 +23,20 @@ namespace danikk_space_engine
 		 */
 		bool canDragWorldBody(const World& world, WorldBodyId body_id)
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return false;
+			if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
+			{
+				return false;
+			}
 
 			if(world.getCameraSystem().isActive() && world.getCameraSystem().getWorldBodyId() == body_id)
 			{
 				return false;
 			}
 
-			if(world.getPlanetSystem().isPlanetWorldBody(body_id)) return false;
+			if(world.getPlanetSystem().isPlanetWorldBody(body_id))
+			{
+				return false;
+			}
 			return true;
 		}
 
@@ -46,11 +52,11 @@ namespace danikk_space_engine
 	}
 
 	/**
-	 * @brief Updates capture, distance, and rotation when the unified Drag tool targets a WorldBody.
+	 * @brief Updates capture, distance, and rotation when the unified Drag action targets a WorldBody.
 	 * @param world World providing camera transforms and target body resources.
 	 * @param controller Local controller storing the captured body and local hit offset.
 	 * @param hit Current raycast hit used to begin capture on a mouse press.
-	 * @param enabled Whether the unified Drag tool should process a WorldBody capture.
+	 * @param enabled Whether the unified Drag action should process a WorldBody capture.
 	 * @param mouse_state Current left mouse button state; release or disable clears capture.
 	 * @param scroll_delta Wheel movement supplied while the mouse button is held.
 	 * @param alt_pressed Changes wheel input from rotation to grab-distance adjustment.
@@ -63,7 +69,7 @@ namespace danikk_space_engine
 	 * Normal wheel input rotates the body; Alt-wheel changes grab distance, and mouse movement
 	 * rotates around camera-relative axes.
 	 */
-	void tickDragTool(
+	void WorldActionSystem::tickWorldBodyDrag(
 		World& world,
 		ControllerSystem& controller,
 		const RaycastHit& hit,
@@ -97,7 +103,10 @@ namespace danikk_space_engine
 		}
 
 		const WorldBodyId body_id = controller.dragged_world_body_id;
-		if(body_id == no_dragged_body) return;
+		if(body_id == no_dragged_body)
+		{
+			return;
+		}
 
 		if(!canDragWorldBody(world, body_id))
 		{
@@ -142,5 +151,21 @@ namespace danikk_space_engine
 		const glm::dvec3 target = world.getCameraSystem().getWorldPosition()
 			+ glm::dvec3(world.getCameraSystem().getFront()) * controller.dragged_body_distance;
 		body.position = target - body.rotation * controller.dragged_hit_offset;
+	}
+
+	void WorldActionSystem::tickDragAction(World& world, ControllerSystem& controller,
+		const RaycastHit& hit, bool enabled, int mouse_state, float scroll_delta,
+		bool alt_pressed, const vec2& cursor_delta)
+	{
+		tickHumanDrag(world, controller, hit, enabled, mouse_state,
+			alt_pressed ? scroll_delta : 0.0f, alt_pressed);
+		const bool dragging_human = controller.dragged_human_id != static_cast<HumanId>(-1);
+		tickWorldBodyDrag(world, controller, hit, enabled && !dragging_human,
+			mouse_state, scroll_delta, alt_pressed, cursor_delta);
+	}
+
+	bool WorldActionSystem::dragActionOwnsCamera(const ControllerSystem&, bool left_mouse_down, bool alt_pressed)
+	{
+		return left_mouse_down && alt_pressed;
 	}
 }

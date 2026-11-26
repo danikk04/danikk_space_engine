@@ -32,7 +32,7 @@ namespace danikk_space_engine
 		Shader bullet_tracer_shader;
 		/** @brief Shared bitmap font used by the default GUI style. */
 		Font base_font;
-		/** @brief Cube mesh resource slot; current tool previews use the world cube-mesh helper. */
+		/** @brief Cube mesh resource slot; placement previews use the shared world-cube helper. */
 		Mesh cube_mesh;
 		/** @brief Shared human part geometry; character instances store only pose and appearance IDs. */
 		HumanDefinition human_definition;

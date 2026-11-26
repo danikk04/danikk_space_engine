@@ -23,7 +23,7 @@ namespace danikk_space_engine
 		  mesh_generation(world), environment(world),
 		  physics(world), controller(world), camera(world), components(world), planets(world),
 		  planet_render(world),
-		  raycasts(world), saves(world), factions(), unit_system(world), humans(world)
+		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), world_actions(world)
 	{
 	}
 
@@ -70,6 +70,8 @@ namespace danikk_space_engine
 	const UnitSystem& World::getUnitSystem() const { return system_container->unit_system; }
 	HumanSystem& World::getHumanSystem() { return system_container->humans; }
 	const HumanSystem& World::getHumanSystem() const { return system_container->humans; }
+	WorldActionSystem& World::getWorldActionSystem() { return system_container->world_actions; }
+	const WorldActionSystem& World::getWorldActionSystem() const { return system_container->world_actions; }
 
 	/**
 	 * @brief Starts the shared mesh generator, invalidates older results, resets queues, and creates the base scenario.

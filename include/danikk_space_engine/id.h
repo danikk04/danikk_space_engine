@@ -32,10 +32,10 @@ namespace danikk_space_engine
 	using ItemDefinitionId = uint32;
 	/** @brief Index of a projectile definition. */
 	using ProjectileDefinitionId = uint32;
-	/** @brief 32-bit index into the selectable tool-command catalog. */
-	using ToolCatalogEntryId = uint32;
-	/** @brief 32-bit index identifying a category in the tool-command catalog. */
-	using ToolCategoryId = uint32;
+	/** @brief Index of a selectable world-action catalog entry. */
+	using WorldActionId = uint32;
+	/** @brief 32-bit index identifying a category in the world-action catalog. */
+	using WorldActionCategoryId = uint32;
 	/** @brief Index of a faction in the current world. */
 	using FactionId = uint32;
 	/** @brief Index of a built-in faction template. */

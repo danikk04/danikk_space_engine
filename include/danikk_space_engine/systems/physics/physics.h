@@ -25,7 +25,7 @@ namespace danikk_space_engine
 		 * @brief Applies gravity and integrates position and orientation of loaded, non-planet bodies.
 		 *
 		 * Uses the engine's target frame delay. Bodies without points or BuildParts,
-		 * planet bodies, and the body currently held by the Drag tool are skipped.
+		 * planet bodies, and the body currently held by the Drag action are skipped.
 		 * Gravity is sampled from EnvironmentSystem before linear position is
 		 * advanced; angular velocity is integrated as an axis-angle rotation.
 		 */

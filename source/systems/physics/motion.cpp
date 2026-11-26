@@ -19,7 +19,7 @@ namespace danikk_space_engine
 	{
 
 		/**
-		 * @brief Reads the body currently controlled by the active local Drag tool.
+		 * @brief Reads the body currently controlled by the active local Drag action.
 		 * @param world World controlled by the singleton ControllerSystem.
 		 * @return Dragged body ID, or the invalid WorldBodyId sentinel when the
 		 *         no ControllerSystem is bound to this world.

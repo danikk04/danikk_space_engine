@@ -18,6 +18,7 @@
 #include <danikk_space_engine/systems/save/system.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/unit/unit.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 
 namespace danikk_space_engine
 {
@@ -44,6 +45,7 @@ namespace danikk_space_engine
 		FactionSystem factions;
 		UnitSystem unit_system;
 		HumanSystem humans;
+		WorldActionSystem world_actions;
 
 		explicit WorldSystemContainer(World& world);
 	};

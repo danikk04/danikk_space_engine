@@ -76,6 +76,9 @@ namespace danikk_space_engine
 		/** @brief Returns the human entity system. */
 		HumanSystem& getHumanSystem();
 		const HumanSystem& getHumanSystem() const;
+		/** @brief Returns the system that registers and dispatches player world actions. */
+		WorldActionSystem& getWorldActionSystem();
+		const WorldActionSystem& getWorldActionSystem() const;
 
 		/**
 		 * @brief Executes current unit orders, updates UnitGroup decisions, then runs world physics.

@@ -3,7 +3,7 @@
 #include <danikk_engine/gui.h>
 #include <danikk_engine/style.h>
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/tool_catalog.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 
 namespace danikk_space_engine::gui_detail
 {
@@ -51,7 +51,7 @@ namespace danikk_space_engine::gui_detail
 		GUIElement slots[column_count * row_count];
 		/** @brief Keyboard shortcut labels layered over the slot backgrounds. */
 		GUIElement slot_labels[column_count * row_count];
-		/** @brief Bound tool names layered inside the slots. */
+		/** @brief Bound action names layered inside the slots. */
 		GUIElement item_labels[column_count * row_count];
 		/** @brief Background fill shared by all slots. */
 		DrawStyle slot_fill_style;
@@ -61,10 +61,10 @@ namespace danikk_space_engine::gui_detail
 		BorderDrawStyle selected_slot_border_style;
 		/** @brief Font style for shortcut labels. */
 		TextStyle slot_text_style;
-		/** @brief Font style for assigned tool names. */
+		/** @brief Font style for assigned action names. */
 		TextStyle item_text_style;
 		/** @brief Stable controller-owned slot assignments. */
-		const ToolCatalogEntryId* entry_ids_source = nullptr;
+		const WorldActionId* entry_ids_source = nullptr;
 		/** @brief Controller-owned active slot. */
 		const uint32* selected_slot_source = nullptr;
 		/** @brief Controller-owned catalog visibility state. */
@@ -81,8 +81,8 @@ namespace danikk_space_engine::gui_detail
 		const void* visibility_source = nullptr;
 	};
 
-	/** @brief Tool catalog window, category tabs, item cells, and preview camera binding. */
-	struct ToolCatalogWindow
+	/** @brief World-action catalog window, category tabs, item cells, and preview camera binding. */
+	struct WorldActionCatalogWindow
 	{
 		static constexpr uint32 category_capacity = 16;
 		static constexpr uint32 item_capacity = 64;
@@ -94,13 +94,13 @@ namespace danikk_space_engine::gui_detail
 		/** @brief Category selector widgets. */
 		Array<GUIElement, category_capacity> category_buttons;
 		Array<GUIElement, category_capacity> category_labels;
-		/** @brief Tool entry cells and their labels/previews. */
+		/** @brief World-action entry cells and their labels/previews. */
 		Array<GUIElement, item_capacity> item_buttons;
 		Array<GUIElement, item_capacity> item_labels;
 		/** @brief Typography shared by category and close labels. */
 		TextStyle text_style;
 		/** @brief Category currently shown by the catalog. */
-		ToolCategoryId selected_category = 0;
+		WorldActionCategoryId selected_category = 0;
 		/** @brief Camera input used by cell preview callbacks. */
 		const void* preview_camera_source = nullptr;
 		void (*read_preview_camera)(const void*, vec3&, vec3&, float&) = nullptr;
@@ -125,17 +125,17 @@ namespace danikk_space_engine
 	/** @brief An input requested by the GUI for the application/controller to apply. */
 	enum class GUIActionType : uint8
 	{
-		toggle_tool_catalog,
-		close_tool_catalog,
-		select_tool_catalog_entry,
+		toggle_world_action_catalog,
+		close_world_action_catalog,
+		select_world_action,
 		select_hotbar_slot
 	};
 
 	/** @brief A GUI action and its optional catalog-entry or hotbar-slot value. */
 	struct GUIAction
 	{
-		GUIActionType type = GUIActionType::toggle_tool_catalog;
-		ToolCatalogEntryId catalog_entry_id = no_tool_catalog_entry;
+		GUIActionType type = GUIActionType::toggle_world_action_catalog;
+		WorldActionId world_action_id = no_world_action;
 		uint32 hotbar_slot = 0;
 	};
 }

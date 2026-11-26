@@ -2,6 +2,7 @@
 
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/controller/controller.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/world.h>
 
@@ -16,7 +17,7 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		constexpr bool enable_tool_use_logs = true;
+		constexpr bool enable_world_action_logs = true;
 	}
 
 	void ControllerSystem::handleModeInput()
@@ -56,81 +57,20 @@ namespace danikk_space_engine
 		return input;
 	}
 
-	bool updateBuildPartToolInput(ControllerSystem& controller, bool alt_pressed,
-		bool control_pressed, bool shift_pressed, float mouse_scroll_delta)
-	{
-		DSE_PROFILE_CONTROLLER()
-		if(!alt_pressed && !control_pressed && !shift_pressed)
-		{
-			if(getKeyboardState(keyboard_buttons::x) == button_states::press) controller.build_part_size_axis = 0;
-			if(getKeyboardState(keyboard_buttons::y) == button_states::press) controller.build_part_size_axis = 1;
-			if(getKeyboardState(keyboard_buttons::z) == button_states::press) controller.build_part_size_axis = 2;
-			controller.build_part_size_scroll_accumulator = 0.0f;
-		}
-		const bool adjusting = shift_pressed && !control_pressed && !alt_pressed;
-		const bool rotating = !shift_pressed && !control_pressed && !alt_pressed;
-		if(adjusting)
-		{
-			controller.build_part_size_scroll_accumulator += mouse_scroll_delta;
-			while(controller.build_part_size_scroll_accumulator >= 1.0f)
-			{
-				controller.build_part_size[controller.build_part_size_axis] = glm::min(
-					controller.build_part_size[controller.build_part_size_axis] + 0.25f, 100.0f);
-				controller.build_part_size_scroll_accumulator -= 1.0f;
-			}
-			while(controller.build_part_size_scroll_accumulator <= -1.0f)
-			{
-				controller.build_part_size[controller.build_part_size_axis] = glm::max(
-					controller.build_part_size[controller.build_part_size_axis] - 0.25f, 0.25f);
-				controller.build_part_size_scroll_accumulator += 1.0f;
-			}
-		}
-		if(rotating)
-		{
-			controller.build_part_rotation_scroll_accumulator += mouse_scroll_delta;
-			while(controller.build_part_rotation_scroll_accumulator >= 1.0f)
-			{
-				controller.build_part_rotation_step = (controller.build_part_rotation_step + 1) % 4;
-				controller.build_part_rotation_scroll_accumulator -= 1.0f;
-			}
-			while(controller.build_part_rotation_scroll_accumulator <= -1.0f)
-			{
-				controller.build_part_rotation_step = (controller.build_part_rotation_step + 3) % 4;
-				controller.build_part_rotation_scroll_accumulator += 1.0f;
-			}
-		}
-		return adjusting;
-	}
-
 	void ControllerSystem::handleBuildPartInput(InputState& input)
 	{
 		DSE_PROFILE_CONTROLLER()
-		const ToolInputHandler handler = getActiveTool().input;
-		input.adjusting_build_part_size = handler != nullptr
-			&& handler(*this, input.alt_pressed, input.control_pressed,
-				input.shift_pressed, input.mouse_scroll_delta);
-	}
-
-	void updateDragTool(World& world, ControllerSystem& controller, const RaycastHit& hit,
-		bool enabled, int mouse_state, float scroll_delta, bool alt_pressed,
-		const vec2& cursor_delta)
-	{
-		tickHumanDragTool(world, controller, hit, enabled, mouse_state,
-			alt_pressed ? scroll_delta : 0.0f, alt_pressed);
-		const bool dragging_human = controller.dragged_human_id != static_cast<HumanId>(-1);
-		tickDragTool(world, controller, hit, enabled && !dragging_human,
-			mouse_state, scroll_delta, alt_pressed, cursor_delta);
-	}
-
-	bool dragToolOwnsCamera(const ControllerSystem&, bool left_mouse_down, bool alt_pressed)
-	{
-		return left_mouse_down && alt_pressed;
+		input.adjusting_build_part_size = world.getWorldActionSystem().handleInput(active_action_id, *this,
+			input.alt_pressed, input.control_pressed, input.shift_pressed, input.mouse_scroll_delta);
 	}
 
 	void ControllerSystem::handleHotbarInput(const InputState& input)
 	{
 		DSE_PROFILE_CONTROLLER()
-		if(input.alt_pressed || (input.control_pressed && input.shift_pressed)) return;
+		if(input.alt_pressed || (input.control_pressed && input.shift_pressed))
+		{
+			return;
+		}
 		constexpr int hotbar_key_codes[12] =
 		{
 			keyboard_buttons::number1, keyboard_buttons::number2, keyboard_buttons::number3,
@@ -151,16 +91,19 @@ namespace danikk_space_engine
 	{
 		DSE_PROFILE_CONTROLLER()
 		CameraSystem& camera = world.getCameraSystem();
-		if(!camera.isActive()) return;
+		if(!camera.isActive())
+		{
+			return;
+		}
 		const bool has_controller = controls();
 		if(has_controller && input.control_pressed && input.mouse_scroll_delta != 0.0f)
 			camera_movement_speed = glm::clamp(
 				camera_movement_speed * std::pow(1.25f, input.mouse_scroll_delta), 0.01f, 1000000.0f);
 
 		updateCameraSurfaceFrame();
-		const ToolCameraHandler camera_handler = has_controller ? getActiveTool().camera : nullptr;
-		const bool drag_rotation_mode = camera_handler != nullptr
-			&& camera_handler(*this, input.left_mouse_down, input.alt_pressed);
+		const bool drag_rotation_mode = has_controller
+			&& world.getWorldActionSystem().ownsCameraInput(active_action_id, *this,
+				input.left_mouse_down, input.alt_pressed);
 		if(!drag_rotation_mode)
 		{
 			const float roll_cos = cos(camera.rotation.z);
@@ -182,10 +125,22 @@ namespace danikk_space_engine
 
 		const float speed = (has_controller ? camera_movement_speed : 1.0f) * frame_delay;
 		vec3 direction(0.0f);
-		if(getKeyboardState(keyboard_buttons::w)) direction += camera.getFront();
-		if(getKeyboardState(keyboard_buttons::s)) direction -= camera.getFront();
-		if(getKeyboardState(keyboard_buttons::a)) direction -= camera.getRight();
-		if(getKeyboardState(keyboard_buttons::d)) direction += camera.getRight();
+		if(getKeyboardState(keyboard_buttons::w))
+		{
+			direction += camera.getFront();
+		}
+		if(getKeyboardState(keyboard_buttons::s))
+		{
+			direction -= camera.getFront();
+		}
+		if(getKeyboardState(keyboard_buttons::a))
+		{
+			direction -= camera.getRight();
+		}
+		if(getKeyboardState(keyboard_buttons::d))
+		{
+			direction += camera.getRight();
+		}
 		camera.moveBodyLocal(glm::dvec3(direction * speed));
 		updateCameraSurfaceFrame();
 	}
@@ -194,11 +149,17 @@ namespace danikk_space_engine
 	void ControllerSystem::updateCameraSurfaceFrame()
 	{
 		CameraSystem& camera = world.getCameraSystem();
-		if(!world.getWorldBodySystem().isWorldBodyActive(camera.getWorldBodyId())) return;
+		if(!world.getWorldBodySystem().isWorldBodyActive(camera.getWorldBodyId()))
+		{
+			return;
+		}
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(camera.getWorldBodyId());
 		const glm::dvec3 radial = camera.getWorldPosition() - body.position;
 		const double radial_length = glm::length(radial);
-		if(radial_length <= 0.000001) return;
+		if(radial_length <= 0.000001)
+		{
+			return;
+		}
 
 		const vec3 new_up = vec3(radial / radial_length);
 		const vec3 old_up = glm::normalize(camera.surface_up);
@@ -211,7 +172,10 @@ namespace danikk_space_engine
 			const mat4 transport = glm::rotate(mat4(1.0f), angle, transport_axis / sine);
 			camera.yaw_reference_forward = vec3(transport * vec4(camera.yaw_reference_forward, 0.0f));
 		}
-		else if(cosine < 0.0f) camera.yaw_reference_forward = -camera.yaw_reference_forward;
+		else if(cosine < 0.0f)
+		{
+			camera.yaw_reference_forward = -camera.yaw_reference_forward;
+		}
 
 		camera.surface_up = new_up;
 		camera.yaw_reference_forward -= camera.surface_up
@@ -230,40 +194,33 @@ namespace danikk_space_engine
 	void ControllerSystem::handleWorldInteraction(const InputState& input)
 	{
 		DSE_PROFILE_CONTROLLER()
-		const float tool_mouse_scroll_delta = input.control_pressed || input.adjusting_build_part_size
+		const float action_mouse_scroll_delta = input.control_pressed || input.adjusting_build_part_size
 			? 0.0f : input.mouse_scroll_delta;
-		const ToolCatalogEntry& active_tool = getActiveTool();
-		const bool has_continuous_behavior = active_tool.tick != nullptr;
+		const WorldActionDefinition& active_action = getActiveAction();
+		const bool has_continuous_behavior = active_action.tick != nullptr;
 		RaycastHit hit;
 		if(input.left_mouse_state == button_states::press)
 			hit = world.getRaycastSystem().castFromCamera();
 		const bool unit_selection_click = input.left_mouse_state == button_states::press
 			&& !(mode == PlayerMode::god && has_continuous_behavior)
 			&& selectOwnHumanUnderCursor(hit, input.shift_pressed);
-		if(active_tool.tick != nullptr)
-			active_tool.tick(world, *this, hit, mode == PlayerMode::god && input.left_mouse_down,
-				input.left_mouse_state, tool_mouse_scroll_delta, input.alt_pressed,
-				input.cursor_delta);
-		else
-		{
-			tickDragTool(world, *this, hit, false, input.left_mouse_state,
-				0.0f, false, vec2(0.0f));
-			tickHumanDragTool(world, *this, hit, false, input.left_mouse_state, 0.0f, false);
-		}
+		world.getWorldActionSystem().tick(active_action_id, *this, hit,
+			mode == PlayerMode::god && input.left_mouse_down, input.left_mouse_state,
+			action_mouse_scroll_delta, input.alt_pressed, input.cursor_delta);
 		if(mode == PlayerMode::god && !unit_selection_click
-			&& active_tool.handler != nullptr && input.left_mouse_state == button_states::press)
+			&& active_action.handler != nullptr && input.left_mouse_state == button_states::press)
 		{
-			if constexpr(enable_tool_use_logs)
+			if constexpr(enable_world_action_logs)
 				danikk_framework::formatLogInfo(
-					"Tool used: name=% position=(%,%,%) hit=% terrain=%",
-					active_tool.name, hit.position.x, hit.position.y, hit.position.z,
+					"World action used: name=% position=(%,%,%) hit=% terrain=%",
+					active_action.name, hit.position.x, hit.position.y, hit.position.z,
 					hit.hit, hit.hit_terrain);
-			applyTool(active_tool_id, world, hit, build_part_size, build_part_rotation_step);
+			world.getWorldActionSystem().apply(active_action_id, hit, build_part_size, build_part_rotation_step);
 		}
 	}
 
 	/**
-	 * @brief Polls local input, updates controller settings, and dispatches current tool actions.
+	 * @brief Polls local input, updates controller settings, and dispatches world action actions.
 	 *
 	 * Ctrl-wheel changes camera speed; Shift-wheel resizes the selected BuildPart axis; the
 	 * unmodified wheel rotates the placement. Number keys select hotbar slots, while mouse input
@@ -273,11 +230,20 @@ namespace danikk_space_engine
 	{
 		DSE_WATCH();
 		const bool has_controller = controls();
-		if(!world.getCameraSystem().isActive()) return;
-		if(has_controller && tool_catalog_open) return;
+		if(!world.getCameraSystem().isActive())
+		{
+			return;
+		}
+		if(has_controller && world_action_catalog_open)
+		{
+			return;
+		}
 		InputState input = readInputState();
 		handleCameraInput(input);
-		if(!has_controller) return;
+		if(!has_controller)
+		{
+			return;
+		}
 		validateSelectedUnits();
 		handleModeInput();
 		handleBuildPartInput(input);

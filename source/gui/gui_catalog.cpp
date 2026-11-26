@@ -6,6 +6,7 @@
 #include <danikk_engine/texture_methods.h>
 
 #include <danikk_space_engine/gui/gui_internal.h>
+#include <cstring>
 
 namespace danikk_space_engine
 {
@@ -17,7 +18,10 @@ namespace danikk_space_engine
 	/** @brief Builds cached GPU meshes used by the catalog's cube and slope thumbnails. */
 	void initializeBuildPartPreviewMeshes()
 	{
-		if(build_part_preview_meshes_initialized) return;
+		if(build_part_preview_meshes_initialized)
+		{
+			return;
+		}
 		for(uint32 shape_index = 0; shape_index < static_cast<uint32>(BuildPartShape::count); ++shape_index)
 		{
 			const BuildPartGeometry& geometry = getBuildPartGeometry(static_cast<BuildPartShape>(shape_index));
@@ -99,39 +103,47 @@ namespace danikk_space_engine
 	 * the projection or view uniforms used for the next world frame. BuildPart meshes
 	 * use shared primitive geometry.
 	 */
-	void drawToolCatalogPreview(const vec3& camera_front, const vec3& camera_up,
-		float vertical_fov_degrees, ToolCatalogEntryId entry_id,
+	void drawWorldActionCatalogPreview(const vec3& camera_front, const vec3& camera_up,
+		float vertical_fov_degrees, WorldActionId entry_id,
 		const vec2& cell_position, const vec2& cell_size)
 	{
-		const ToolCatalogEntry& entry = getToolCatalogEntry(entry_id);
-		if(entry.catalog_effect != nullptr)
-			entry.catalog_effect(camera_front, camera_up, vertical_fov_degrees,
-				cell_position, cell_size);
+		const WorldActionDefinition& action = WorldActionSystem::getAction(entry_id);
+		if(std::strcmp(action.short_name, "CUBE") == 0)
+		{
+			drawCubeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
+		}
+		else if(std::strcmp(action.short_name, "SLOPE") == 0)
+		{
+			drawSlopeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
+		}
 	}
 
-	/** @brief Refreshes visible tool commands and category highlighting. */
-	void GUI::refreshToolCatalog()
+	/** @brief Refreshes visible world actions and category highlighting. */
+	void GUI::refreshWorldActionCatalog()
 	{
-		for(uint32 index = 0; index < tool_catalog.category_buttons.size(); ++index)
+		for(uint32 index = 0; index < world_action_catalog.category_buttons.size(); ++index)
 		{
-			tool_catalog.category_buttons[index].draw_style =
-				index == tool_catalog.selected_category
+			world_action_catalog.category_buttons[index].draw_style =
+				index == world_action_catalog.selected_category
 					? &shared_styles.selected_button_fill : &shared_styles.button_fill;
 		}
-		const uint32 item_count = getToolCatalogEntryCount(tool_catalog.selected_category);
+		const uint32 item_count = WorldActionSystem::getActionCount(world_action_catalog.selected_category);
 		const uint32 selected_slot = hotbar.selected_slot_source == nullptr
 			? 0 : *hotbar.selected_slot_source;
-		const ToolCatalogEntryId selected_entry_id = hotbar.entry_ids_source == nullptr
+		const WorldActionId selected_entry_id = hotbar.entry_ids_source == nullptr
 			|| selected_slot >= gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count
-			? no_tool_catalog_entry : hotbar.entry_ids_source[selected_slot];
-		for(uint32 index = 0; index < tool_catalog.item_buttons.size(); ++index)
+			? no_world_action : hotbar.entry_ids_source[selected_slot];
+		for(uint32 index = 0; index < world_action_catalog.item_buttons.size(); ++index)
 		{
 			const bool has_item = index < item_count;
-			tool_catalog.item_buttons[index].flags.set(GUIElementFlags::visible, has_item);
-			if(!has_item) continue;
-			const ToolCatalogEntryId entry_id = getToolCatalogEntryId(tool_catalog.selected_category, index);
-			tool_catalog.item_labels[index].text = getToolCatalogEntry(entry_id).short_name;
-			tool_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
+			world_action_catalog.item_buttons[index].flags.set(GUIElementFlags::visible, has_item);
+			if(!has_item)
+			{
+				continue;
+			}
+			const WorldActionId entry_id = WorldActionSystem::getActionId(world_action_catalog.selected_category, index);
+			world_action_catalog.item_labels[index].text = WorldActionSystem::getAction(entry_id).short_name;
+			world_action_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
 				? &shared_styles.selected_button_fill : &shared_styles.button_fill;
 		}
 	}

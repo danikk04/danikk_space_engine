@@ -18,9 +18,9 @@ namespace danikk_space_engine
 		void writeHotbarEntryName(const void* source, String& text)
 		{
 			if(source == nullptr) return;
-			const ToolCatalogEntryId entry_id = *static_cast<const ToolCatalogEntryId*>(source);
-			if(entry_id == no_tool_catalog_entry) return;
-			text.append(getToolCatalogEntry(entry_id).short_name);
+			const WorldActionId entry_id = *static_cast<const WorldActionId*>(source);
+			if(entry_id == no_world_action) return;
+			text.append(WorldActionSystem::getAction(entry_id).short_name);
 		}
 	}
 
@@ -89,26 +89,26 @@ namespace danikk_space_engine
 		shared_styles.border.shader = static_asset_collection.base2d_shader;
 		shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		shared_styles.border.width = getPixelSize() * 2.0f;
-		tool_catalog.text_style.shader = static_asset_collection.base2d_shader;
-		tool_catalog.text_style.font = static_asset_collection.base_font;
-		tool_catalog.text_style.anchor = TextAnchor::center;
-		tool_catalog.text_style.absolute_char_width = 0.009f;
-		tool_catalog.text_style.absolute_char_height = 0.016f;
-		tool_catalog.text_style.color = vec4(0.84f, 0.85f, 0.86f, 1.0f);
-		tool_catalog.panel.anchor = GUIAnchor::down_left;
-		tool_catalog.panel.pos = vec2(0.0f);
-		tool_catalog.panel.relative_size = vec2(1.0f);
-		tool_catalog.panel.name = "tool_catalog_panel";
-		tool_catalog.panel.flags.set(GUIElementFlags::visible, false);
-		if(getToolCategoryCount() > gui_detail::ToolCatalogWindow::category_capacity
-			|| getToolCatalogEntryTotalCount() > gui_detail::ToolCatalogWindow::item_capacity)
+		world_action_catalog.text_style.shader = static_asset_collection.base2d_shader;
+		world_action_catalog.text_style.font = static_asset_collection.base_font;
+		world_action_catalog.text_style.anchor = TextAnchor::center;
+		world_action_catalog.text_style.absolute_char_width = 0.009f;
+		world_action_catalog.text_style.absolute_char_height = 0.016f;
+		world_action_catalog.text_style.color = vec4(0.84f, 0.85f, 0.86f, 1.0f);
+		world_action_catalog.panel.anchor = GUIAnchor::down_left;
+		world_action_catalog.panel.pos = vec2(0.0f);
+		world_action_catalog.panel.relative_size = vec2(1.0f);
+		world_action_catalog.panel.name = "world_action_catalog_panel";
+		world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
+		if(WorldActionSystem::getCategoryCount() > gui_detail::WorldActionCatalogWindow::category_capacity
+			|| WorldActionSystem::getActionCount() > gui_detail::WorldActionCatalogWindow::item_capacity)
 		{
-			danikk_engine::formatFatalError("Tool catalog exceeds GUI widget capacity");
+			danikk_engine::formatFatalError("World-action catalog exceeds GUI widget capacity");
 		}
-		tool_catalog.category_buttons.resize(getToolCategoryCount());
-		tool_catalog.category_labels.resize(getToolCategoryCount());
-		tool_catalog.item_buttons.resize(getToolCatalogEntryTotalCount());
-		tool_catalog.item_labels.resize(getToolCatalogEntryTotalCount());
+		world_action_catalog.category_buttons.resize(WorldActionSystem::getCategoryCount());
+		world_action_catalog.category_labels.resize(WorldActionSystem::getCategoryCount());
+		world_action_catalog.item_buttons.resize(WorldActionSystem::getActionCount());
+		world_action_catalog.item_labels.resize(WorldActionSystem::getActionCount());
 		const float hotbar_slot_width = hotbar_slot_height * getPixelSize().x / getPixelSize().y;
 		const float horizontal_step = hotbar_slot_width + hotbar_slot_gap;
 		constexpr float vertical_step = hotbar_slot_height + hotbar_slot_gap;
@@ -128,32 +128,32 @@ namespace danikk_space_engine
 		selected_units.label.text_style = &selected_units.text_style;
 		selected_units.label.name = "selected_units_summary";
 		selected_units.panel.addChild(selected_units.label);
-		const uint32 catalog_rows = (getToolCatalogEntryTotalCount() + gui_detail::Hotbar::column_count - 1)
+		const uint32 catalog_rows = (WorldActionSystem::getActionCount() + gui_detail::Hotbar::column_count - 1)
 			/ gui_detail::Hotbar::column_count;
 		const float catalog_bottom = hotbar_bottom_margin + gui_detail::Hotbar::row_count * vertical_step;
 		const float tabs_bottom = catalog_bottom + catalog_rows * vertical_step;
 
-		tool_catalog.close_button.anchor = GUIAnchor::down;
-		tool_catalog.close_button.pos = vec2((gui_detail::Hotbar::column_count - 1) * 0.5f * horizontal_step, tabs_bottom);
-		tool_catalog.close_button.relative_size = vec2(hotbar_slot_width, hotbar_slot_height * 0.5f);
-		tool_catalog.close_button.draw_style = &shared_styles.button_fill;
-		tool_catalog.close_button.border_draw_style = &shared_styles.border;
-		tool_catalog.close_button.name = "tool_catalog_close";
-		tool_catalog.close_label.anchor = GUIAnchor::center;
-		tool_catalog.close_label.relative_size = vec2(1.0f);
-		tool_catalog.close_label.text = "X";
-		tool_catalog.close_label.text_style = &tool_catalog.text_style;
-		tool_catalog.close_button.on_click = [this]()
+		world_action_catalog.close_button.anchor = GUIAnchor::down;
+		world_action_catalog.close_button.pos = vec2((gui_detail::Hotbar::column_count - 1) * 0.5f * horizontal_step, tabs_bottom);
+		world_action_catalog.close_button.relative_size = vec2(hotbar_slot_width, hotbar_slot_height * 0.5f);
+		world_action_catalog.close_button.draw_style = &shared_styles.button_fill;
+		world_action_catalog.close_button.border_draw_style = &shared_styles.border;
+		world_action_catalog.close_button.name = "world_action_catalog_close";
+		world_action_catalog.close_label.anchor = GUIAnchor::center;
+		world_action_catalog.close_label.relative_size = vec2(1.0f);
+		world_action_catalog.close_label.text = "X";
+		world_action_catalog.close_label.text_style = &world_action_catalog.text_style;
+		world_action_catalog.close_button.on_click = [this]()
 		{
-			queueAction(GUIActionType::close_tool_catalog);
-			tool_catalog.panel.flags.set(GUIElementFlags::visible, false);
+			queueAction(GUIActionType::close_world_action_catalog);
+			world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
 			setCursorCaptured(true);
 		};
 
-		for(uint32 index = 0; index < getToolCategoryCount(); ++index)
+		for(uint32 index = 0; index < WorldActionSystem::getCategoryCount(); ++index)
 		{
-			GUIElement& button = tool_catalog.category_buttons[index];
-			GUIElement& label = tool_catalog.category_labels[index];
+			GUIElement& button = world_action_catalog.category_buttons[index];
+			GUIElement& label = world_action_catalog.category_labels[index];
 			button.anchor = GUIAnchor::down;
 			const float tab_width = hotbar_slot_width * 2.0f + hotbar_slot_gap;
 			button.pos = vec2((static_cast<float>(index) * 2.0f
@@ -161,23 +161,23 @@ namespace danikk_space_engine
 			button.relative_size = vec2(tab_width, hotbar_slot_height * 0.5f);
 			button.draw_style = &shared_styles.button_fill;
 			button.border_draw_style = &shared_styles.border;
-			button.name = "tool_catalog_category";
+			button.name = "world_action_catalog_category";
 			label.anchor = GUIAnchor::center;
 			label.relative_size = vec2(1.0f);
-			label.text = getToolCategory(index).name;
-			label.text_style = &tool_catalog.text_style;
-			label.name = "tool_catalog_category_label";
+			label.text = WorldActionSystem::getCategory(index).name;
+			label.text_style = &world_action_catalog.text_style;
+			label.name = "world_action_catalog_category_label";
 			button.on_click = [this, index]()
 			{
-				tool_catalog.selected_category = index;
-				refreshToolCatalog();
+				world_action_catalog.selected_category = index;
+				refreshWorldActionCatalog();
 			};
 		}
 
-		for(uint32 index = 0; index < tool_catalog.item_buttons.size(); ++index)
+		for(uint32 index = 0; index < world_action_catalog.item_buttons.size(); ++index)
 		{
-			GUIElement& button = tool_catalog.item_buttons[index];
-			GUIElement& label = tool_catalog.item_labels[index];
+			GUIElement& button = world_action_catalog.item_buttons[index];
+			GUIElement& label = world_action_catalog.item_labels[index];
 			button.anchor = GUIAnchor::down;
 			button.pos = vec2(
 				(static_cast<float>(index % gui_detail::Hotbar::column_count) - (gui_detail::Hotbar::column_count - 1) * 0.5f)
@@ -186,27 +186,27 @@ namespace danikk_space_engine
 			button.relative_size = vec2(hotbar_slot_width, hotbar_slot_height);
 			button.draw_style = &shared_styles.button_fill;
 			button.border_draw_style = &shared_styles.border;
-			button.name = "tool_catalog_item";
+			button.name = "world_action_catalog_item";
 			label.anchor = GUIAnchor::down;
 			label.pos = vec2(0.0f, 0.04f);
 			label.relative_size = vec2(1.0f, 0.36f);
 			label.text_style = &hotbar.item_text_style;
-			label.name = "tool_catalog_item_label";
+			label.name = "world_action_catalog_item_label";
 			button.on_click = [this, index]()
 			{
-				if(index >= getToolCatalogEntryCount(tool_catalog.selected_category)) return;
-				queueAction(GUIActionType::select_tool_catalog_entry,
-					getToolCatalogEntryId(tool_catalog.selected_category, index));
-				tool_catalog.panel.flags.set(GUIElementFlags::visible, false);
+				if(index >= WorldActionSystem::getActionCount(world_action_catalog.selected_category)) return;
+				queueAction(GUIActionType::select_world_action,
+					WorldActionSystem::getActionId(world_action_catalog.selected_category, index));
+				world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
 				setCursorCaptured(true);
-				refreshToolCatalog();
+				refreshWorldActionCatalog();
 			};
 			button.draw_callback = [this, index](vec2 position, vec2 size)
 			{
-				if(index >= getToolCatalogEntryCount(tool_catalog.selected_category)) return;
-				drawToolCatalogPreview(
-					tool_catalog.preview_camera_front, tool_catalog.preview_camera_up, tool_catalog.preview_vertical_fov_degrees,
-					getToolCatalogEntryId(tool_catalog.selected_category, index), position, size);
+				if(index >= WorldActionSystem::getActionCount(world_action_catalog.selected_category)) return;
+				drawWorldActionCatalogPreview(
+					world_action_catalog.preview_camera_front, world_action_catalog.preview_camera_up, world_action_catalog.preview_vertical_fov_degrees,
+					WorldActionSystem::getActionId(world_action_catalog.selected_category, index), position, size);
 			};
 		}
 
@@ -250,8 +250,8 @@ namespace danikk_space_engine
 				{
 					if(hotbar.catalog_open_source != nullptr && *hotbar.catalog_open_source)
 					{
-						queueAction(GUIActionType::select_hotbar_slot, no_tool_catalog_entry, index);
-						refreshToolCatalog();
+						queueAction(GUIActionType::select_hotbar_slot, no_world_action, index);
+						refreshWorldActionCatalog();
 					}
 				};
 			}
@@ -275,7 +275,7 @@ namespace danikk_space_engine
 		selected_units.label.bind(source, writer);
 	}
 
-	void GUI::bindHotbar(const ToolCatalogEntryId* entries, const uint32* selected_slot,
+	void GUI::bindHotbar(const WorldActionId* entries, const uint32* selected_slot,
 		const bool* catalog_open)
 	{
 		hotbar.entry_ids_source = entries;
@@ -289,15 +289,15 @@ namespace danikk_space_engine
 	void GUI::bindPreviewCamera(const void* source,
 		void (*reader)(const void*, vec3&, vec3&, float&))
 	{
-		tool_catalog.preview_camera_source = source;
-		tool_catalog.read_preview_camera = reader;
-		if(tool_catalog.read_preview_camera != nullptr)
-			tool_catalog.read_preview_camera(tool_catalog.preview_camera_source, tool_catalog.preview_camera_front, tool_catalog.preview_camera_up,
-				tool_catalog.preview_vertical_fov_degrees);
+		world_action_catalog.preview_camera_source = source;
+		world_action_catalog.read_preview_camera = reader;
+		if(world_action_catalog.read_preview_camera != nullptr)
+			world_action_catalog.read_preview_camera(world_action_catalog.preview_camera_source, world_action_catalog.preview_camera_front, world_action_catalog.preview_camera_up,
+				world_action_catalog.preview_vertical_fov_degrees);
 	}
 
 	/** @copydoc GUI::queueAction */
-	void GUI::queueAction(GUIActionType type, ToolCatalogEntryId entry_id, uint32 hotbar_slot)
+	void GUI::queueAction(GUIActionType type, WorldActionId entry_id, uint32 hotbar_slot)
 	{
 		pending_actions.push(GUIAction{type, entry_id, hotbar_slot});
 	}
@@ -316,18 +316,18 @@ namespace danikk_space_engine
 			hotbar.slots[index].addChild(hotbar.slot_labels[index]);
 			hotbar.slots[index].addChild(hotbar.item_labels[index]);
 		}
-		gui_root.addChild(tool_catalog.panel);
-		tool_catalog.panel.addChild(tool_catalog.close_button);
-		tool_catalog.close_button.addChild(tool_catalog.close_label);
-		for(uint32 index = 0; index < tool_catalog.category_buttons.size(); ++index)
+		gui_root.addChild(world_action_catalog.panel);
+		world_action_catalog.panel.addChild(world_action_catalog.close_button);
+		world_action_catalog.close_button.addChild(world_action_catalog.close_label);
+		for(uint32 index = 0; index < world_action_catalog.category_buttons.size(); ++index)
 		{
-			tool_catalog.panel.addChild(tool_catalog.category_buttons[index]);
-			tool_catalog.category_buttons[index].addChild(tool_catalog.category_labels[index]);
+			world_action_catalog.panel.addChild(world_action_catalog.category_buttons[index]);
+			world_action_catalog.category_buttons[index].addChild(world_action_catalog.category_labels[index]);
 		}
-		for(uint32 index = 0; index < tool_catalog.item_buttons.size(); ++index)
+		for(uint32 index = 0; index < world_action_catalog.item_buttons.size(); ++index)
 		{
-			tool_catalog.panel.addChild(tool_catalog.item_buttons[index]);
-			tool_catalog.item_buttons[index].addChild(tool_catalog.item_labels[index]);
+			world_action_catalog.panel.addChild(world_action_catalog.item_buttons[index]);
+			world_action_catalog.item_buttons[index].addChild(world_action_catalog.item_labels[index]);
 		}
 		gui_root.addChild(message_log.label);
 	}

@@ -1,4 +1,7 @@
-#include <danikk_space_engine/tool.h>
+#include <danikk_space_engine/systems/world_action/system.h>
+#include <danikk_space_engine/systems/controller/controller.h>
+#include <danikk_space_engine/effects/world_body_preview.h>
+#include <danikk_engine/input.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -17,6 +20,60 @@
 
 namespace danikk_space_engine
 {
+	bool WorldActionSystem::handleBuildPartInput(ControllerSystem& controller, bool alt_pressed,
+		bool control_pressed, bool shift_pressed, float mouse_scroll_delta)
+	{
+		if(!alt_pressed && !control_pressed && !shift_pressed)
+		{
+			if(getKeyboardState(keyboard_buttons::x) == button_states::press)
+			{
+				controller.build_part_size_axis = 0;
+			}
+			if(getKeyboardState(keyboard_buttons::y) == button_states::press)
+			{
+				controller.build_part_size_axis = 1;
+			}
+			if(getKeyboardState(keyboard_buttons::z) == button_states::press)
+			{
+				controller.build_part_size_axis = 2;
+			}
+			controller.build_part_size_scroll_accumulator = 0.0f;
+		}
+		const bool adjusting = shift_pressed && !control_pressed && !alt_pressed;
+		const bool rotating = !shift_pressed && !control_pressed && !alt_pressed;
+		if(adjusting)
+		{
+			controller.build_part_size_scroll_accumulator += mouse_scroll_delta;
+			while(controller.build_part_size_scroll_accumulator >= 1.0f)
+			{
+				controller.build_part_size[controller.build_part_size_axis] = glm::min(
+					controller.build_part_size[controller.build_part_size_axis] + 0.25f, 100.0f);
+				controller.build_part_size_scroll_accumulator -= 1.0f;
+			}
+			while(controller.build_part_size_scroll_accumulator <= -1.0f)
+			{
+				controller.build_part_size[controller.build_part_size_axis] = glm::max(
+					controller.build_part_size[controller.build_part_size_axis] - 0.25f, 0.25f);
+				controller.build_part_size_scroll_accumulator += 1.0f;
+			}
+		}
+		if(rotating)
+		{
+			controller.build_part_rotation_scroll_accumulator += mouse_scroll_delta;
+			while(controller.build_part_rotation_scroll_accumulator >= 1.0f)
+			{
+				controller.build_part_rotation_step = (controller.build_part_rotation_step + 1) % 4;
+				controller.build_part_rotation_scroll_accumulator -= 1.0f;
+			}
+			while(controller.build_part_rotation_scroll_accumulator <= -1.0f)
+			{
+				controller.build_part_rotation_step = (controller.build_part_rotation_step + 3) % 4;
+				controller.build_part_rotation_scroll_accumulator += 1.0f;
+			}
+		}
+		return adjusting;
+	}
+
 	namespace
 	{
 
@@ -33,7 +90,8 @@ namespace danikk_space_engine
 			World& world, const RaycastHit& hit, BuildPartShape shape, const vec3& size,
 			uint8 rotation_step)
 		{
-			const BuildPartPlacement placement = getBuildPartPlacement(world, hit, shape, size, rotation_step);
+			const BuildPartPlacement placement = world.getWorldActionSystem().getBuildPartPlacement(
+				hit, shape, size, rotation_step);
 			if(placement.body_id != static_cast<WorldBodyId>(-1)
 				&& !world.getPhysicsSystem().isBuildPartPlacementClear(placement.body_id, shape,
 					placement.world_position, placement.body_local_rotation, size))
@@ -55,7 +113,10 @@ namespace danikk_space_engine
 			}
 
 			WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
-			if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id)) return false;
+			if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
+			{
+				return false;
+			}
 			const glm::dquat inverse_body_rotation = glm::conjugate(body.rotation);
 			const glm::dvec3 body_local_position = inverse_body_rotation
 				* (anchor_world_position - body.position);
@@ -71,27 +132,50 @@ namespace danikk_space_engine
 			}
 			body.collision_radius = glm::max(body.collision_radius,
 				glm::length(body_local_position) + shape_radius);
-			if(placement.reference_build_part_id != static_cast<BuildPartId>(-1)) body.mass += 1.0;
+			if(placement.reference_build_part_id != static_cast<BuildPartId>(-1))
+			{
+				body.mass += 1.0;
+			}
 			return true;
 		}
 
 	}
 
-	ToolApplyResult applyCreateBodyTool(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyCreateBody(World& world, const RaycastHit& hit,
 		const vec3& build_part_size, uint8 build_part_rotation_step)
 	{
-		if(!hit.hit) return ToolApplyResult();
+		if(!hit.hit)
+		{
+			return WorldActionResult();
+		}
 		if(!createBuildPartAtHit(world, hit, BuildPartShape::cube,
 			build_part_size, build_part_rotation_step)) gui.addMessage("Место занято");
-		return ToolApplyResult();
+		return WorldActionResult();
 	}
 
-	ToolApplyResult applyCreateSlopeTool(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyCreateSlope(World& world, const RaycastHit& hit,
 		const vec3& build_part_size, uint8 build_part_rotation_step)
 	{
-		if(!hit.hit) return ToolApplyResult();
+		if(!hit.hit)
+		{
+			return WorldActionResult();
+		}
 		if(!createBuildPartAtHit(world, hit, BuildPartShape::slope,
 			build_part_size, build_part_rotation_step)) gui.addMessage("Место занято");
-		return ToolApplyResult();
+		return WorldActionResult();
+	}
+
+	void WorldActionSystem::drawCubeEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
+	{
+		drawWorldBodyPlacementPreview(world, hit, BuildPartShape::cube,
+			controller.build_part_size, controller.build_part_size_axis,
+			controller.build_part_rotation_step);
+	}
+
+	void WorldActionSystem::drawSlopeEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
+	{
+		drawWorldBodyPlacementPreview(world, hit, BuildPartShape::slope,
+			controller.build_part_size, controller.build_part_size_axis,
+			controller.build_part_rotation_step);
 	}
 }

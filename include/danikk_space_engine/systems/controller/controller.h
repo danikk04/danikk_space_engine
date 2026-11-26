@@ -1,8 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/tool.h>
-#include <danikk_space_engine/tool_catalog.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_framework/dynamic_array.h>
 
 namespace danikk_space_engine
@@ -62,7 +61,7 @@ namespace danikk_space_engine
 		void handleCameraInput(const InputState& input);
 		/** @brief Keeps camera radial up and tangent heading aligned with its owning WorldBody. */
 		void updateCameraSurfaceFrame();
-		/** @brief Performs raycast selection, drag handling, and active tool execution. */
+		/** @brief Performs raycast selection, drag handling, and active world action execution. */
 		void handleWorldInteraction(const InputState& input);
 
 	public:
@@ -72,14 +71,14 @@ namespace danikk_space_engine
 		void shutdown();
 		/** @brief Current interaction mode. */
 		PlayerMode mode = PlayerMode::god;
-		/** @brief Index of the active tool-registry entry; zero is the inert entry. */
-		ToolCatalogEntryId active_tool_id = no_tool_catalog_entry;
+		/** @brief Index of the active world-action entry; zero is the inert entry. */
+		WorldActionId active_action_id = no_world_action;
 		/** @brief Selected hotbar slot in row-major order, starting at the bottom-left. */
 		uint32 selected_hotbar_slot = 0;
-		/** @brief Tool-menu command assigned to each of the 36 hotbar slots. */
-		ToolCatalogEntryId hotbar_entry_ids[36]{};
-		/** @brief Whether the modal tool catalog is open. */
-		bool tool_catalog_open = false;
+		/** @brief World action assigned to each of the 36 hotbar slots. */
+		WorldActionId hotbar_action_ids[36]{};
+		/** @brief Whether the modal world-action catalog is open. */
+		bool world_action_catalog_open = false;
 		/** @brief Current placement dimensions for BuildPart, in metres. */
 		vec3 build_part_size = vec3(1.0f);
 		/** @brief BuildPart dimension axis adjusted by Shift plus mouse wheel. */
@@ -109,15 +108,15 @@ namespace danikk_space_engine
 
 		/** @brief Enables local control for the active camera and resets transient input state. */
 		void reset();
-		/** @brief Returns the active tool-registry entry. */
-		const ToolCatalogEntry& getActiveTool() const;
+		/** @brief Returns the active world-action definition. */
+		const WorldActionDefinition& getActiveAction() const;
 		/** @brief Returns whether this controller and its camera are bound. */
 		bool controls() const;
 		/** @brief Releases controller state and transient selections. */
 		void unbind();
 		/** @brief Processes local input and applies the selected command to the world. */
 		void tick();
-		/** @brief Draws the placement or unit-spawn preview selected by the active tool. */
+		/** @brief Draws the placement or unit-spawn preview selected by the active world action. */
 		void renderPreview() const;
 
 		/** @brief Binds this controller to its owning World. */
@@ -125,7 +124,7 @@ namespace danikk_space_engine
 		/** @brief Selects a hotbar slot and activates its assigned command. */
 		void selectHotbarSlot(uint32 slot_index);
 		/** @brief Assigns a catalog command to the selected hotbar slot and activates it. */
-		void selectToolCatalogEntry(ToolCatalogEntryId entry_id);
+		void selectWorldAction(WorldActionId entry_id);
 	};
 
 }

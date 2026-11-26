@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/tool.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 
 namespace danikk_space_engine
 {

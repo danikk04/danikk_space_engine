@@ -27,9 +27,9 @@ namespace danikk_space_engine
 			debug_overlay.memory_sample_bytes = getProcessMemoryUsageBytes();
 			debug_overlay.memory_sample_timer = 0.0f;
 		}
-		if(tool_catalog.read_preview_camera != nullptr)
-			tool_catalog.read_preview_camera(tool_catalog.preview_camera_source, tool_catalog.preview_camera_front, tool_catalog.preview_camera_up,
-				tool_catalog.preview_vertical_fov_degrees);
+		if(world_action_catalog.read_preview_camera != nullptr)
+			world_action_catalog.read_preview_camera(world_action_catalog.preview_camera_source, world_action_catalog.preview_camera_front, world_action_catalog.preview_camera_up,
+				world_action_catalog.preview_vertical_fov_degrees);
 
 		const bool has_selection = selected_units.has_units != nullptr
 			&& selected_units.has_units(selected_units.visibility_source);
@@ -38,17 +38,17 @@ namespace danikk_space_engine
 		if(getKeyboardState(keyboard_buttons::g) == button_states::press)
 		{
 			catalog_open = !catalog_open;
-			queueAction(GUIActionType::toggle_tool_catalog);
-			tool_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
+			queueAction(GUIActionType::toggle_world_action_catalog);
+			world_action_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
 			setCursorCaptured(!catalog_open);
-			refreshToolCatalog();
+			refreshWorldActionCatalog();
 		}
 		else
 		{
 			setCursorCaptured(!catalog_open);
-			tool_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
+			world_action_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
 		}
-		refreshToolCatalog();
+		refreshWorldActionCatalog();
 		const uint32 selected_slot = hotbar.selected_slot_source == nullptr
 			? 0 : *hotbar.selected_slot_source;
 		for(uint32 index = 0; index < gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count; ++index)

@@ -111,7 +111,7 @@ namespace danikk_engine_game
 			}
 			else text << " collecting\n";
 
-			if(controller.getActiveTool().input != nullptr)
+			if(controller.getActiveAction().input != nullptr)
 			{
 				const char* size_axis_name = controller.build_part_size_axis == 0 ? "X"
 					: controller.build_part_size_axis == 1 ? "Y" : "Z";
@@ -198,15 +198,15 @@ namespace danikk_engine_game
 		{
 			switch(action.type)
 			{
-				case GUIActionType::toggle_tool_catalog:
-					world.getControllerSystem().tool_catalog_open = !world.getControllerSystem().tool_catalog_open;
+				case GUIActionType::toggle_world_action_catalog:
+					world.getControllerSystem().world_action_catalog_open = !world.getControllerSystem().world_action_catalog_open;
 					break;
-				case GUIActionType::close_tool_catalog:
-					world.getControllerSystem().tool_catalog_open = false;
+				case GUIActionType::close_world_action_catalog:
+					world.getControllerSystem().world_action_catalog_open = false;
 					break;
-				case GUIActionType::select_tool_catalog_entry:
-					world.getControllerSystem().selectToolCatalogEntry(action.catalog_entry_id);
-					world.getControllerSystem().tool_catalog_open = false;
+				case GUIActionType::select_world_action:
+					world.getControllerSystem().selectWorldAction(action.world_action_id);
+					world.getControllerSystem().world_action_catalog_open = false;
 					break;
 				case GUIActionType::select_hotbar_slot:
 					world.getControllerSystem().selectHotbarSlot(action.hotbar_slot);
@@ -262,8 +262,8 @@ namespace danikk_engine_game
 		world.init();
 		gui.bindDebugInfo(&world, writeWorldDebugInfo);
 		gui.bindSelectedUnits(&world, writeSelectedUnits, &world, hasSelectedUnits);
-		gui.bindHotbar(world.getControllerSystem().hotbar_entry_ids,
-			&world.getControllerSystem().selected_hotbar_slot, &world.getControllerSystem().tool_catalog_open);
+		gui.bindHotbar(world.getControllerSystem().hotbar_action_ids,
+			&world.getControllerSystem().selected_hotbar_slot, &world.getControllerSystem().world_action_catalog_open);
 		gui.bindPreviewCamera(&world.getCameraSystem(), readPreviewCamera);
     	static_asset_collection.base2d_shader.use();
     }

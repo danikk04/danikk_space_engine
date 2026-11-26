@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/tool.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/geometry/build_part.h>
 
@@ -14,42 +14,57 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc getBuildPartPlacement */
-	BuildPartPlacement getBuildPartPlacement(
-		World& world, const RaycastHit& hit, BuildPartShape shape,
-		const vec3& size, uint8 rotation_step)
+	namespace
+	{
+		double getBuildPartSupportExtent(const BuildPartGeometry& geometry, const vec3& size,
+			const vec3& local_normal)
+		{
+			float extent = 0.0f;
+			for(const vec3& vertex : geometry.positions)
+			{
+				extent = glm::max(extent, glm::dot(vertex * size, local_normal));
+			}
+			return static_cast<double>(extent);
+		}
+	}
+
+	/** @copydoc WorldActionSystem::getBuildPartPlacement */
+	BuildPartPlacement WorldActionSystem::getBuildPartPlacement(
+		const RaycastHit& hit, BuildPartShape shape,
+		const vec3& size, uint8 rotation_step) const
 	{
 		constexpr double surface_offset = 0.03;
 		constexpr double grid_step = 0.5;
 		BuildPartPlacement placement;
 		vec3 hit_normal = hit.normal;
-		if(glm::length(hit_normal) <= 0.0001f) hit_normal = vec3(0.0f, 0.0f, 1.0f);
+		if(glm::length(hit_normal) <= 0.0001f)
+		{
+			hit_normal = vec3(0.0f, 0.0f, 1.0f);
+		}
 		else hit_normal = glm::normalize(hit_normal);
 
 		const mat4 local_quarter_turn = glm::rotate(
 			mat4(1.0f), glm::radians(90.0f * static_cast<float>(rotation_step % 4)), vec3(0.0f, 0.0f, 1.0f));
 		const BuildPartGeometry& geometry = getBuildPartGeometry(shape);
-		const auto getSupportExtent = [&geometry, &size](const vec3& local_normal)
-		{
-			float extent = 0.0f;
-			for(const vec3& vertex : geometry.positions)
-				extent = glm::max(extent, glm::dot(vertex * size, local_normal));
-			return static_cast<double>(extent);
-		};
-
 		placement.body_local_rotation = createBuildPartRotation(hit_normal) * local_quarter_turn;
 		const vec3 terrain_local_normal = vec3(
 			glm::transpose(mat3(placement.body_local_rotation)) * hit_normal);
 		placement.world_position = hit.position + glm::dvec3(hit_normal)
-			* (getSupportExtent(terrain_local_normal) + surface_offset);
+			* (getBuildPartSupportExtent(geometry, size, terrain_local_normal) + surface_offset);
 		placement.world_rotation = placement.body_local_rotation;
 
 		if(!hit.hit_build_part || !world.getBuildPartSystem().isBuildPartActive(hit.build_part_id))
 			return placement;
 		const BuildPart& reference_part = world.getBuildPartSystem().getBuildPart(hit.build_part_id);
-		if(!world.getBuildObjectSystem().isBuildObjectActive(reference_part.build_object_id)) return placement;
+		if(!world.getBuildObjectSystem().isBuildObjectActive(reference_part.build_object_id))
+		{
+			return placement;
+		}
 		const BuildObject& object = world.getBuildObjectSystem().getBuildObject(reference_part.build_object_id);
-		if(!world.getWorldBodySystem().isWorldBodyActive(object.world_body_id)) return placement;
+		if(!world.getWorldBodySystem().isWorldBodyActive(object.world_body_id))
+		{
+			return placement;
+		}
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(object.world_body_id);
 		const glm::dquat inverse_body_rotation = glm::conjugate(body.rotation);
 		const glm::dvec3 reference_center = reference_part.body_local_position;
@@ -72,7 +87,7 @@ namespace danikk_space_engine
 		const double surface_distance = glm::dot(relative_hit, glm::dvec3(body_normal));
 		const vec3 child_local_normal = vec3(
 			glm::transpose(mat3(placement.body_local_rotation)) * body_normal);
-		const double support_extent = getSupportExtent(child_local_normal);
+		const double support_extent = getBuildPartSupportExtent(geometry, size, child_local_normal);
 		const glm::dvec3 snapped_center = reference_center
 			+ glm::dvec3(tangent_right) * snapped_right
 			+ glm::dvec3(tangent_forward) * snapped_forward

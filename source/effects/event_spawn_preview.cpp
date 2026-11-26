@@ -1,4 +1,5 @@
 #include <danikk_space_engine/effects/event_spawn_preview.h>
+#include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 
 #include <danikk_space_engine/systems/human/human.h>
@@ -15,8 +16,11 @@ namespace danikk_space_engine
 	void drawEventSpawnPreview(World& world, const RaycastHit& hit, FactionId faction_id)
 	{
 		EventSpawnPlacement placements[5];
-		const uint8 placement_count = collectEventSpawnPlacements(world, hit, faction_id, placements);
-		if(!world.getWorldBodySystem().isWorldBodyActive(hit.body_id)) return;
+		const uint8 placement_count = world.getWorldActionSystem().collectEventSpawnPlacements(hit, faction_id, placements);
+		if(!world.getWorldBodySystem().isWorldBodyActive(hit.body_id))
+		{
+			return;
+		}
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(hit.body_id);
 		const vec4 preview_color(0.08f, 0.35f, 1.0f, 0.55f);
 		for(uint8 index = 0; index < placement_count; ++index)
