@@ -37,7 +37,7 @@ namespace danikk_space_engine
 	{
 		DSE_WATCH();
 		PlanetTerrainTree& tree = terrain_tree;
-		if(tree.root_id == PlanetTerrainTree::invalid_node)
+		if(tree.root_index == PlanetTerrainTree::invalid_node_index)
 		{
 			tree.createRoot();
 		}

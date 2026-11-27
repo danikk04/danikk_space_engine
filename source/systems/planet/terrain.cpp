@@ -75,7 +75,7 @@ namespace danikk_space_engine
 			}
 			if(includesEdits(mode))
 			{
-				const double maximum_distance = edits.root_id < edits.nodes.size()
+				const double maximum_distance = edits.nodes.isOccupied(edits.root_index)
 					? glm::length(edits.root_center)
 						+ edits.root_half_extent * 1.7320508075688772
 					: radius * 2.0;

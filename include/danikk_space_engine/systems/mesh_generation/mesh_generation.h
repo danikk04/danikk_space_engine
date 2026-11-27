@@ -43,7 +43,7 @@ namespace danikk_space_engine
 		/** @brief Runtime-cache incarnation token for safely rejecting unloaded terrain work. */
 		uint64 planet_render_generation_id = 0;
 		uint64 terrain_revision = 0;
-		PlanetTerrainNodeId terrain_node_id = static_cast<PlanetTerrainNodeId>(-1);
+		PlanetTerrainNodeIndex terrain_node_index = static_cast<PlanetTerrainNodeIndex>(-1);
 		/** @brief Octree depth used for per-level mesh-generation telemetry. */
 		uint8 terrain_node_depth = 0;
 		uint64 terrain_node_generation_id = 0;

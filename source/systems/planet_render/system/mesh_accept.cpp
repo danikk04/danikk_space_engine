@@ -36,12 +36,12 @@ namespace danikk_space_engine
 			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_node);
 			return;
 		}
-		if(job.terrain_node_id >= render_data->terrain_tree.nodes.size())
+		if(!render_data->terrain_tree.nodes.isOccupied(job.terrain_node_index))
 		{
 			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::invalid_node);
 			return;
 		}
-		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_id];
+		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
 		if(node.generation_id != job.terrain_node_generation_id)
 		{
 			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_node);

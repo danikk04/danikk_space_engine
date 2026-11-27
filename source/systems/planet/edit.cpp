@@ -19,16 +19,16 @@ namespace danikk_space_engine
 		PlanetTerrainEditPointRange range;
 		range.owner = this;
 		range.position = position;
-		if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size())
+		if(root_index == static_cast<uint32>(-1) || !nodes.isOccupied(root_index))
 		{
 			return range;
 		}
 		for(PlanetTerrainEdits::Iterator iterator = begin(); iterator != end()
 			&& range.sources.size() < range.sources.capacity();)
 		{
-			const uint32 node_id = *iterator;
+			const uint32 node_index = *iterator;
 			const glm::dvec3 node_center = iterator.center();
-			const PlanetTerrainEditNode& node = nodes[node_id];
+			const PlanetTerrainEditNode& node = nodes[node_index];
 			if(node.edits.size() > 0)
 			{
 				range.sources.push(&node.edits);
@@ -53,7 +53,7 @@ namespace danikk_space_engine
 		range.origin = origin;
 		range.direction = direction;
 		range.maximum_distance = maximum_distance;
-		if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size())
+		if(root_index == static_cast<uint32>(-1) || !nodes.isOccupied(root_index))
 		{
 			return range;
 		}
@@ -277,7 +277,7 @@ namespace danikk_space_engine
 
 	namespace
 	{
-		constexpr uint32 invalid_node_id = static_cast<uint32>(-1);
+		constexpr uint32 invalid_node_index = static_cast<uint32>(-1);
 		constexpr size_t max_edits_per_leaf = PlanetTerrainEdits::split_edit_threshold;
 
 		uint8 findContainingChild(const glm::dvec3& node_center, const PlanetTerrainEdit& edit)
@@ -294,23 +294,38 @@ namespace danikk_space_engine
 			return child_index;
 		}
 
-		void recordReferenceLocation(PlanetTerrainEdits& tree, uint32 node_id,
+		void recordReferenceLocation(PlanetTerrainEdits& tree, uint32 node_index,
 			const PlanetTerrainEditReference& reference)
 		{
 			if(tree.locations.size() <= reference.edit_id)
 				tree.locations.resize(static_cast<size_t>(reference.edit_id) + 1);
 			PlanetTerrainEditLocation& location = tree.locations[reference.edit_id];
-			location.node_id = node_id;
-			location.entry_index = tree.nodes[node_id].edits.size() - 1;
+			location.node_index = node_index;
+			location.entry_index = tree.nodes[node_index].edits.size() - 1;
 			location.order = reference.order;
 		}
 
-		bool rollbackRootExpansion(PlanetTerrainEdits& tree, size_t original_node_count,
-			uint32 original_root_id, const glm::dvec3& original_root_center,
+		bool rollbackRootExpansion(PlanetTerrainEdits& tree, uint32 original_root_index,
+			const glm::dvec3& original_root_center,
 			double original_root_half_extent)
 		{
-			tree.nodes.resize(original_node_count);
-			tree.root_id = original_root_id;
+			while(tree.root_index != original_root_index && tree.root_index != invalid_node_index)
+			{
+				const uint32 expanded_root_index = tree.root_index;
+				uint32 previous_root_index = invalid_node_index;
+				for(uint8 child_index = 0; child_index < 8; ++child_index)
+				{
+					const uint32 child_node_index = tree.nodes[expanded_root_index].child_indices[child_index];
+					if(child_node_index != invalid_node_index && tree.nodes.isOccupied(child_node_index))
+					{
+						previous_root_index = child_node_index;
+						break;
+					}
+				}
+				tree.nodes.erase(expanded_root_index);
+				tree.root_index = previous_root_index;
+			}
+			tree.root_index = original_root_index;
 			tree.root_center = original_root_center;
 			tree.root_half_extent = original_root_half_extent;
 			return false;
@@ -321,8 +336,8 @@ namespace danikk_space_engine
 			double root_half_extent)
 		{
 			if(iterator == tree.end()) return;
-			const uint32 node_id = *iterator;
-			PlanetTerrainEditNode& node = tree.nodes[node_id];
+			const uint32 node_index = *iterator;
+			PlanetTerrainEditNode& node = tree.nodes[node_index];
 			const glm::dvec3 node_center = iterator.center();
 			const double node_half_extent = std::ldexp(root_half_extent,
 				-static_cast<int>(iterator.depth()));
@@ -338,34 +353,33 @@ namespace danikk_space_engine
 						return;
 					}
 				}
-				tree.nodes[node_id].edits.push(reference);
-				recordReferenceLocation(tree, node_id, reference);
+				tree.nodes[node_index].edits.push(reference);
+				recordReferenceLocation(tree, node_index, reference);
 				return;
 			}
 			if(node.edits.size() >= max_edits_per_leaf
 				&& node_half_extent > PlanetTerrainEdits::minimum_cell_size * 0.5)
 			{
-				if(!tree.splitNode(node_id))
+				if(!tree.splitNode(node_index))
 				{
-					tree.nodes[node_id].edits.push(reference);
-					recordReferenceLocation(tree, node_id, reference);
+					tree.nodes[node_index].edits.push(reference);
+					recordReferenceLocation(tree, node_index, reference);
 					return;
 				}
 				DynamicArray<PlanetTerrainEditReference> previous_edits =
-					static_cast<DynamicArray<PlanetTerrainEditReference>&&>(tree.nodes[node_id].edits);
+					static_cast<DynamicArray<PlanetTerrainEditReference>&&>(tree.nodes[node_index].edits);
 				for(const PlanetTerrainEditReference& previous : previous_edits)
 					insertReference(tree, iterator, previous, (*tree.pool)[previous.edit_id], root_half_extent);
 				insertReference(tree, iterator, reference, edit, root_half_extent);
 				return;
 			}
-			tree.nodes[node_id].edits.push(reference);
-			recordReferenceLocation(tree, node_id, reference);
+			tree.nodes[node_index].edits.push(reference);
+			recordReferenceLocation(tree, node_index, reference);
 		}
 
 		bool expandRootToContain(PlanetTerrainEdits& tree, const PlanetTerrainEdit& edit)
 		{
-			const size_t original_node_count = tree.nodes.size();
-			const uint32 original_root_id = tree.root_id;
+			const uint32 original_root_index = tree.root_index;
 			const glm::dvec3 original_root_center = tree.root_center;
 			const double original_root_half_extent = tree.root_half_extent;
 			const glm::dvec3 minimum = edit.getCenter() - glm::dvec3(edit.getRadius());
@@ -373,9 +387,9 @@ namespace danikk_space_engine
 			if(!std::isfinite(minimum.x) || !std::isfinite(minimum.y) || !std::isfinite(minimum.z)
 				|| !std::isfinite(maximum.x) || !std::isfinite(maximum.y) || !std::isfinite(maximum.z))
 				return false;
-			if(tree.root_id == invalid_node_id
-				&& tree.createRoot(glm::dvec3(0.0), PlanetTerrainEdits::initial_root_half_extent) == invalid_node_id)
-				return rollbackRootExpansion(tree, original_node_count, original_root_id,
+			if(tree.root_index == invalid_node_index
+				&& tree.createRoot(glm::dvec3(0.0), PlanetTerrainEdits::initial_root_half_extent) == invalid_node_index)
+				return rollbackRootExpansion(tree, original_root_index,
 					original_root_center, original_root_half_extent);
 			constexpr uint32 maximum_root_expansions = 64;
 			for(uint32 expansion = 0; expansion <= maximum_root_expansions; ++expansion)
@@ -389,7 +403,7 @@ namespace danikk_space_engine
 				const glm::dvec3 old_center = tree.root_center;
 				const double new_half_extent = old_half_extent * 2.0;
 				if(!std::isfinite(new_half_extent) || new_half_extent <= old_half_extent)
-					return rollbackRootExpansion(tree, original_node_count, original_root_id,
+					return rollbackRootExpansion(tree, original_root_index,
 						original_root_center, original_root_half_extent);
 				glm::dvec3 shift(0.0);
 				for(uint8 axis = 0; axis < 3; ++axis)
@@ -397,17 +411,17 @@ namespace danikk_space_engine
 				const glm::dvec3 new_center = old_center + shift;
 				if(!std::isfinite(new_center.x) || !std::isfinite(new_center.y)
 					|| !std::isfinite(new_center.z))
-					return rollbackRootExpansion(tree, original_node_count, original_root_id,
+					return rollbackRootExpansion(tree, original_root_index,
 						original_root_center, original_root_half_extent);
 				uint8 old_child_index = 0;
 				for(uint8 axis = 0; axis < 3; ++axis)
 					if(old_center[axis] >= new_center[axis])
 						old_child_index |= static_cast<uint8>(1u << axis);
-				if(tree.wrapRoot(new_center, new_half_extent, old_child_index) == invalid_node_id)
-					return rollbackRootExpansion(tree, original_node_count, original_root_id,
+				if(tree.wrapRoot(new_center, new_half_extent, old_child_index) == invalid_node_index)
+					return rollbackRootExpansion(tree, original_root_index,
 						original_root_center, original_root_half_extent);
 			}
-			return rollbackRootExpansion(tree, original_node_count, original_root_id,
+			return rollbackRootExpansion(tree, original_root_index,
 				original_root_center, original_root_half_extent);
 		}
 	}
@@ -428,9 +442,9 @@ namespace danikk_space_engine
 	{
 		if(!pool->isActive(edit_id) || edit_id >= locations.size()) return false;
 		const PlanetTerrainEditLocation location = locations[edit_id];
-		if(location.node_id >= nodes.size() || location.entry_index >= nodes[location.node_id].edits.size())
+		if(!nodes.isOccupied(location.node_index) || location.entry_index >= nodes[location.node_index].edits.size())
 			return false;
-		DynamicArray<PlanetTerrainEditReference>& entries = nodes[location.node_id].edits;
+		DynamicArray<PlanetTerrainEditReference>& entries = nodes[location.node_index].edits;
 		for(size_t index = location.entry_index + 1; index < entries.size(); ++index)
 		{
 			entries[index - 1] = entries[index];

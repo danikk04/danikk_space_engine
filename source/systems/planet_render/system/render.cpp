@@ -66,7 +66,7 @@ namespace danikk_space_engine
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet_data->world_body_id);
 			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet_data->settings_id);
 			PlanetTerrainTree& tree = planet.terrain_tree;
-			if(tree.root_id >= tree.nodes.size())
+			if(!tree.nodes.isOccupied(tree.root_index))
 			{
 				continue;
 			}
@@ -80,9 +80,9 @@ namespace danikk_space_engine
 			const glm::dvec3 anchor = planet.getTerrainCoverageAnchor();
 			for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end();)
 			{
-				const PlanetTerrainNodeId node_id = *iterator;
+				const PlanetTerrainNodeIndex node_index = *iterator;
 				const uint8 depth = static_cast<uint8>(iterator.depth());
-				PlanetTerrainNode& node = tree.nodes[node_id];
+				PlanetTerrainNode& node = tree.nodes[node_index];
 				const double node_half_extent = tree.getNodeHalfExtent(depth);
 				const glm::dvec3 node_center = iterator.center();
 				if(depth > finest_render_depth || !node.isInTerrainRenderRegion(
@@ -145,7 +145,7 @@ namespace danikk_space_engine
 					++iterator;
 					continue;
 				}
-				PlanetTerrainNode& draw_node = tree.nodes[node_id];
+				PlanetTerrainNode& draw_node = tree.nodes[node_index];
 				const MeshRenderData& mesh = draw_node.mesh;
 				if(mesh.mesh != nullptr && mesh.material_ranges.size() > 0)
 				{

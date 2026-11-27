@@ -48,7 +48,7 @@ namespace danikk_space_engine
 	size_t PlanetRenderData::ensureTerrainCoverageNodes(const PlanetSettings& planet_settings)
 	{
 		DSE_WATCH();
-		if(terrain_tree.root_id >= terrain_tree.nodes.size())
+		if(!terrain_tree.nodes.isOccupied(terrain_tree.root_index))
 		{
 			return 0;
 		}
@@ -58,9 +58,9 @@ namespace danikk_space_engine
 		size_t target_node_count = 0;
 		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end();)
 		{
-			const PlanetTerrainNodeId node_id = *iterator;
+			const PlanetTerrainNodeIndex node_index = *iterator;
 			const uint8 depth = static_cast<uint8>(iterator.depth());
-			PlanetTerrainNode& node = terrain_tree.nodes[node_id];
+			PlanetTerrainNode& node = terrain_tree.nodes[node_index];
 			const double node_half_extent = terrain_tree.getNodeHalfExtent(depth);
 			const glm::dvec3 node_center = iterator.center();
 			if(depth > current_depth || !node.isInTerrainRenderRegion(render_window_minimum,

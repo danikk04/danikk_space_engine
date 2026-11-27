@@ -107,12 +107,12 @@ namespace danikk_space_engine
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 		constexpr size_t maximum_depth_slots = 256;
 		uint32 level_pending_job_counts[maximum_depth_slots] = {};
-		PlanetTerrainNodeId level_nearest_node_ids[maximum_depth_slots] = {};
+		PlanetTerrainNodeIndex level_nearest_node_indices[maximum_depth_slots] = {};
 		glm::dvec3 level_nearest_centers[maximum_depth_slots] = {};
 		double level_nearest_distances[maximum_depth_slots];
 		for(size_t depth = 0; depth < maximum_depth_slots; ++depth)
 		{
-			level_nearest_node_ids[depth] = PlanetTerrainTree::invalid_node;
+			level_nearest_node_indices[depth] = PlanetTerrainTree::invalid_node_index;
 			level_nearest_distances[depth] = std::numeric_limits<double>::infinity();
 		}
 		const int32 current_depth = render_data.getCurrentTerrainDepth();
@@ -126,8 +126,8 @@ namespace danikk_space_engine
 		// Balance queued work across LODs while choosing coarser levels first on ties.
 		for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end();)
 		{
-			const PlanetTerrainNodeId node_id = *iterator;
-			PlanetTerrainNode& node = tree.nodes[node_id];
+			const PlanetTerrainNodeIndex node_index = *iterator;
+			PlanetTerrainNode& node = tree.nodes[node_index];
 			const uint8 depth = static_cast<uint8>(iterator.depth());
 			if(depth > maximum_depth || depth >= maximum_depth_slots)
 			{
@@ -180,7 +180,7 @@ namespace danikk_space_engine
 					if(node_distance_squared < level_nearest_distances[depth])
 					{
 						level_nearest_distances[depth] = node_distance_squared;
-						level_nearest_node_ids[depth] = node_id;
+						level_nearest_node_indices[depth] = node_index;
 						level_nearest_centers[depth] = node_center;
 					}
 				}
@@ -216,32 +216,32 @@ namespace danikk_space_engine
 		}
 
 		size_t best_level_pending_job_count = std::numeric_limits<size_t>::max();
-		PlanetTerrainNodeId nearest_node_id = PlanetTerrainTree::invalid_node;
+		PlanetTerrainNodeIndex nearest_node_index = PlanetTerrainTree::invalid_node_index;
 		uint8 nearest_depth = 0;
 		for(int32 depth = minimum_depth; depth <= maximum_depth; ++depth)
 		{
-			if(level_nearest_node_ids[depth] != PlanetTerrainTree::invalid_node
+			if(level_nearest_node_indices[depth] != PlanetTerrainTree::invalid_node_index
 				&& level_pending_job_counts[depth] < best_level_pending_job_count)
 			{
-				nearest_node_id = level_nearest_node_ids[depth];
+				nearest_node_index = level_nearest_node_indices[depth];
 				nearest_depth = static_cast<uint8>(depth);
 				distance_squared = level_nearest_distances[depth];
 				best_level_pending_job_count = level_pending_job_counts[depth];
 			}
 		}
 
-		if(nearest_node_id == PlanetTerrainTree::invalid_node)
+		if(nearest_node_index == PlanetTerrainTree::invalid_node_index)
 		{
 			return false;
 		}
-		const PlanetTerrainNode& node = tree.nodes[nearest_node_id];
+		const PlanetTerrainNode& node = tree.nodes[nearest_node_index];
 		const double node_half_extent = tree.getNodeHalfExtent(node.depth);
 		job = MeshGenerationJob();
 		job.source = MeshGenerationSource::planet_terrain_node;
 		job.planet_id = planet.id;
 		job.planet_render_generation_id = render_data.runtime_generation_id;
 		job.terrain_revision = planet.terrain_revision;
-		job.terrain_node_id = nearest_node_id;
+		job.terrain_node_index = nearest_node_index;
 		job.terrain_node_depth = node.depth;
 		job.terrain_node_generation_id = node.generation_id;
 		job.planet_mesh_generator = settings.planet_mesh_generator;
@@ -264,11 +264,11 @@ namespace danikk_space_engine
 			|| render_data->runtime_generation_id != job.planet_render_generation_id
 			|| planet->terrain_revision != job.terrain_revision
 			|| job.planet_mesh_generator != settings.planet_mesh_generator
-			|| job.terrain_node_id >= render_data->terrain_tree.nodes.size())
+			|| !render_data->terrain_tree.nodes.isOccupied(job.terrain_node_index))
 		{
 			return false;
 		}
-		const PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_id];
+		const PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
 		if(node.generation_id != job.terrain_node_generation_id)
 		{
 			return false;
@@ -290,11 +290,11 @@ namespace danikk_space_engine
 		PlanetRenderData* render_data = findPlanetRenderData(job.planet_id);
 		if(planet == nullptr || render_data == nullptr
 			|| render_data->runtime_generation_id != job.planet_render_generation_id
-			|| job.terrain_node_id >= render_data->terrain_tree.nodes.size())
+			|| !render_data->terrain_tree.nodes.isOccupied(job.terrain_node_index))
 		{
 			return;
 		}
-		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_id];
+		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
 		if(node.generation_id != job.terrain_node_generation_id)
 		{
 			return;

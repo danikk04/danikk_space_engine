@@ -7,28 +7,28 @@
 #include <type_traits>
 
 #include <danikk_framework/array.h>
-#include <danikk_framework/dynamic_array.h>
+#include <danikk_framework/dynamic_sparse_array.h>
 #include <danikk_framework/glm.h>
 
 namespace danikk_space_engine
 {
 	/** @brief Child links for one cell in a 3D octree. */
-	template<typename node_id_t = std::uint32_t>
+	template<typename node_index_t = std::uint32_t>
 	struct OctreeNode
 	{
-		/** @brief Sentinel used for missing child and root IDs. */
-		static constexpr node_id_t invalid_node_id = static_cast<node_id_t>(-1);
+		/** @brief Sentinel used for missing child and root indices. */
+		static constexpr node_index_t invalid_node_index = static_cast<node_index_t>(-1);
 
-		/** @brief IDs of the eight octants, or invalid_node_id for an absent child. */
-		node_id_t children[8] = {
-			invalid_node_id, invalid_node_id, invalid_node_id, invalid_node_id,
-			invalid_node_id, invalid_node_id, invalid_node_id, invalid_node_id};
+		/** @brief Indices of the eight child nodes, or invalid_node_index for an absent child. */
+		node_index_t child_indices[8] = {
+			invalid_node_index, invalid_node_index, invalid_node_index, invalid_node_index,
+			invalid_node_index, invalid_node_index, invalid_node_index, invalid_node_index};
 		/** @brief Whether any child octant has been allocated. */
 		bool hasChildren() const
 		{
-			for(node_id_t child_id : children)
+			for(node_index_t child_node_index : child_indices)
 			{
-				if(child_id != invalid_node_id)
+				if(child_node_index != invalid_node_index)
 				{
 					return true;
 				}
@@ -37,17 +37,17 @@ namespace danikk_space_engine
 		}
 	};
 
-	/** @brief Contiguous, index-addressed storage and topology operations for a 3D octree. */
-	template<typename node_t, typename node_id_t = std::uint32_t>
+	/** @brief Sparse node storage and topology addressed by node indices. */
+	template<typename node_t, typename node_index_t = std::uint32_t>
 	class Octree
 	{
-		static_assert(std::is_base_of_v<OctreeNode<node_id_t>, node_t>,
-			"Octree node types must derive from OctreeNode<node_id_t>");
+		static_assert(std::is_base_of_v<OctreeNode<node_index_t>, node_t>,
+			"Octree node types must derive from OctreeNode<node_index_t>");
 
 	public:
 		using Node = node_t;
-		using NodeId = node_id_t;
-		static constexpr NodeId invalid_node_id = OctreeNode<NodeId>::invalid_node_id;
+		using NodeIndex = node_index_t;
+		static constexpr NodeIndex invalid_node_index = OctreeNode<NodeIndex>::invalid_node_index;
 		static constexpr std::size_t maximum_iterator_depth = 128;
 
 		/** @brief Depth-first iterator over allocated nodes, carrying depth in its traversal stack. */
@@ -55,7 +55,7 @@ namespace danikk_space_engine
 		{
 			struct Frame
 			{
-				NodeId node_id = invalid_node_id;
+				NodeIndex node_index = invalid_node_index;
 				std::uint32_t depth = 0;
 				std::uint8_t next_child_index = 0;
 			};
@@ -68,16 +68,16 @@ namespace danikk_space_engine
 				while(frames.size() > 0)
 				{
 					Frame& frame = frames.last();
-					const Node& node = tree->nodes[frame.node_id];
+					const Node& node = tree->nodes[frame.node_index];
 					while(frame.next_child_index < 8)
 					{
-						const NodeId child_id = node.children[frame.next_child_index++];
-						if(child_id == invalid_node_id || child_id >= tree->nodes.size())
+						const NodeIndex child_node_index = node.child_indices[frame.next_child_index++];
+						if(child_node_index == invalid_node_index || !tree->nodes.isOccupied(child_node_index))
 						{
 							continue;
 						}
 						Frame child_frame;
-						child_frame.node_id = child_id;
+						child_frame.node_index = child_node_index;
 						child_frame.depth = frame.depth + 1;
 						if(frames.size() >= frames.capacity())
 						{
@@ -96,23 +96,23 @@ namespace danikk_space_engine
 
 			explicit Iterator(const Octree* tree, bool is_end) : tree(tree)
 			{
-				if(!is_end && tree != nullptr && tree->root_id != invalid_node_id
-					&& tree->root_id < tree->nodes.size())
+				if(!is_end && tree != nullptr && tree->root_index != invalid_node_index
+					&& tree->nodes.isOccupied(tree->root_index))
 				{
 					Frame root_frame;
-					root_frame.node_id = tree->root_id;
+					root_frame.node_index = tree->root_index;
 					frames.push(root_frame);
 				}
 			}
 
-			NodeId operator*() const
+			NodeIndex operator*() const
 			{
 				const std::size_t frame_count = frames.size();
 				if(frame_count == 0)
 				{
-					return invalid_node_id;
+					return invalid_node_index;
 				}
-				return frames.data()[frame_count - 1].node_id;
+				return frames.data()[frame_count - 1].node_index;
 			}
 
 			std::uint32_t depth() const
@@ -137,12 +137,12 @@ namespace danikk_space_engine
 				for(std::size_t frame_index = 1; frame_index < frame_count; ++frame_index)
 				{
 					const Frame& parent_frame = frames.data()[frame_index - 1];
-					const Node& parent_node = tree->nodes[parent_frame.node_id];
-					const NodeId child_id = frames.data()[frame_index].node_id;
+					const Node& parent_node = tree->nodes[parent_frame.node_index];
+					const NodeIndex child_node_index = frames.data()[frame_index].node_index;
 					std::uint8_t child_index = 0;
 					for(std::uint8_t candidate_index = 0; candidate_index < 8; ++candidate_index)
 					{
-						if(parent_node.children[candidate_index] == child_id)
+						if(parent_node.child_indices[candidate_index] == child_node_index)
 						{
 							child_index = candidate_index;
 							break;
@@ -161,7 +161,7 @@ namespace danikk_space_engine
 			{
 				const std::size_t frame_count = frames.size();
 				assert(frame_count > 0);
-				return tree->nodes[frames.data()[frame_count - 1].node_id];
+				return tree->nodes[frames.data()[frame_count - 1].node_index];
 			}
 
 			Iterator& operator++()
@@ -173,7 +173,7 @@ namespace danikk_space_engine
 			bool operator==(const Iterator& other) const
 			{
 				return tree == other.tree && frames.size() == other.frames.size()
-					&& (frames.isEmpty() || (frames.last().node_id == other.frames.last().node_id
+					&& (frames.isEmpty() || (frames.last().node_index == other.frames.last().node_index
 						&& frames.last().depth == other.frames.last().depth
 						&& frames.last().next_child_index == other.frames.last().next_child_index));
 			}
@@ -201,14 +201,14 @@ namespace danikk_space_engine
 				{
 					return false;
 				}
-				const NodeId child_id = node().children[child_index];
-				if(child_id == invalid_node_id || child_id >= tree->nodes.size())
+				const NodeIndex child_node_index = node().child_indices[child_index];
+				if(child_node_index == invalid_node_index || !tree->nodes.isOccupied(child_node_index))
 				{
 					return false;
 				}
 				frames.last().next_child_index = 8;
 				Frame child_frame;
-				child_frame.node_id = child_id;
+				child_frame.node_index = child_node_index;
 				child_frame.depth = frames.last().depth + 1;
 				if(frames.size() >= frames.capacity())
 				{
@@ -219,10 +219,10 @@ namespace danikk_space_engine
 			}
 		};
 
-		/** @brief All node payloads and topology, stored contiguously and referenced by index. */
-		danikk_framework::DynamicArray<Node> nodes;
-		/** @brief Root node ID, or invalid_node_id when the tree has no root. */
-		NodeId root_id = invalid_node_id;
+		/** @brief Sparse node slots and topology, addressed by stable indices. */
+		danikk_framework::DynamicSparseArray<Node> nodes;
+		/** @brief Root node index, or invalid_node_index when the tree has no root. */
+		NodeIndex root_index = invalid_node_index;
 		/** @brief Center of the current root cell, used to reconstruct all node centers. */
 		glm::dvec3 root_center = glm::dvec3(0.0);
 		/** @brief Half extent of the current root cell, used to reconstruct all node bounds. */
@@ -240,94 +240,97 @@ namespace danikk_space_engine
 			return Iterator(this, true);
 		}
 
-		/** @brief Appends a leaf node to contiguous storage. */
-		NodeId appendNode()
+		/** @brief Allocates an unoccupied node slot and returns its stable index. */
+		NodeIndex allocateNode()
 		{
-			if(nodes.size() >= static_cast<std::size_t>(invalid_node_id))
+			const std::size_t node_index = nodes.emplace();
+			if(node_index == danikk_framework::DynamicSparseArray<Node>::invalid_index
+				|| node_index >= static_cast<std::size_t>(invalid_node_index))
 			{
-				return invalid_node_id;
+				if(node_index != danikk_framework::DynamicSparseArray<Node>::invalid_index)
+				{
+					nodes.erase(node_index);
+				}
+				return invalid_node_index;
 			}
-			const NodeId node_id = static_cast<NodeId>(nodes.size());
-			nodes.pushCtor();
-			return node_id;
+			return static_cast<NodeIndex>(node_index);
 		}
 
 		/** @brief Creates a root node if the tree is currently empty. */
-		NodeId createRoot(const glm::dvec3& center, double half_extent)
+		NodeIndex createRoot(const glm::dvec3& center, double half_extent)
 		{
-			if(root_id != invalid_node_id)
+			if(root_index != invalid_node_index)
 			{
-				return root_id;
+				return root_index;
 			}
-			root_id = appendNode();
-			if(root_id != invalid_node_id)
+			root_index = allocateNode();
+			if(root_index != invalid_node_index)
 			{
 				root_center = center;
 				root_half_extent = half_extent;
 			}
-			return root_id;
+			return root_index;
 		}
 
 		/** @brief Creates all eight half-size children of a leaf node. */
-		bool splitNode(NodeId parent_id)
+		bool splitNode(NodeIndex parent_index)
 		{
-			if(parent_id >= nodes.size())
+			if(!nodes.isOccupied(parent_index))
 			{
 				return false;
 			}
-			if(nodes[parent_id].hasChildren())
+			if(nodes[parent_index].hasChildren())
 			{
 				return true;
 			}
-			if(nodes.size() > static_cast<std::size_t>(invalid_node_id) - 8)
-			{
-				return false;
-			}
-
-			const std::size_t original_node_count = nodes.size();
-			NodeId child_ids[8];
+			NodeIndex child_indices[8];
+			std::uint8_t allocated_child_count = 0;
 			for(std::uint8_t index = 0; index < 8; ++index)
 			{
-				child_ids[index] = appendNode();
-				if(child_ids[index] == invalid_node_id)
+				child_indices[index] = allocateNode();
+				if(child_indices[index] == invalid_node_index)
 				{
-					nodes.resize(original_node_count);
+					for(std::uint8_t allocated_index = 0; allocated_index < allocated_child_count; ++allocated_index)
+					{
+						nodes.erase(child_indices[allocated_index]);
+					}
 					return false;
 				}
+				allocated_child_count++;
 			}
 			for(std::uint8_t index = 0; index < 8; ++index)
 			{
-				nodes[parent_id].children[index] = child_ids[index];
+				nodes[parent_index].child_indices[index] = child_indices[index];
 			}
 			return true;
 		}
 
 		/** @brief Wraps the current root in a sparse parent, preserving its octant. */
-		NodeId wrapRoot(const glm::dvec3& center, double half_extent,
+		NodeIndex wrapRoot(const glm::dvec3& center, double half_extent,
 			std::uint8_t old_root_child_index)
 		{
-			if(old_root_child_index >= 8 || root_id == invalid_node_id)
+			if(old_root_child_index >= 8 || root_index == invalid_node_index)
 			{
-				return invalid_node_id;
+				return invalid_node_index;
 			}
-			const NodeId old_root_id = root_id;
-			const NodeId new_root_id = appendNode();
-			if(new_root_id == invalid_node_id)
+			const NodeIndex old_root_index = root_index;
+			const NodeIndex new_root_index = allocateNode();
+			if(new_root_index == invalid_node_index)
 			{
-				return invalid_node_id;
+				return invalid_node_index;
 			}
-			nodes[new_root_id].children[old_root_child_index] = old_root_id;
-			root_id = new_root_id;
+			nodes[new_root_index].child_indices[old_root_child_index] = old_root_index;
+			root_index = new_root_index;
 			root_center = center;
 			root_half_extent = half_extent;
-			return new_root_id;
+			return new_root_index;
 		}
 
 		/** @brief Clears node storage and resets the root while retaining array capacity. */
 		void clear()
 		{
 			nodes.clear();
-			root_id = invalid_node_id;
+			root_index = invalid_node_index;
 		}
 	};
 }

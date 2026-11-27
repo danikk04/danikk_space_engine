@@ -51,49 +51,49 @@ namespace danikk_space_engine
 			&& mesh_generated;
 	}
 
-	PlanetTerrainNodeId PlanetTerrainTree::createRoot()
+	PlanetTerrainNodeIndex PlanetTerrainTree::createRoot()
 	{
-		if(root_id != invalid_node)
+		if(root_index != invalid_node_index)
 		{
-			return root_id;
+			return root_index;
 		}
-		const PlanetTerrainNodeId root_id = Octree<
-			PlanetTerrainNode, PlanetTerrainNodeId>::createRoot(
+		const PlanetTerrainNodeIndex root_index = Octree<
+			PlanetTerrainNode, PlanetTerrainNodeIndex>::createRoot(
 				glm::dvec3(0.0), root_half_extent);
-		if(root_id == invalid_node)
+		if(root_index == invalid_node_index)
 		{
-			return invalid_node;
+			return invalid_node_index;
 		}
-		nodes[root_id].depth = 0;
-		nodes[root_id].generation_id = next_node_generation_id++;
+		nodes[root_index].depth = 0;
+		nodes[root_index].generation_id = next_node_generation_id++;
 		if(next_node_generation_id == 0)
 		{
 			next_node_generation_id++;
 		}
-		return root_id;
+		return root_index;
 	}
 
 	bool PlanetTerrainTree::ensureChildren(const Iterator& parent_iterator)
 	{
-		const PlanetTerrainNodeId parent_id = *parent_iterator;
-		if(parent_id >= nodes.size())
+		const PlanetTerrainNodeIndex parent_index = *parent_iterator;
+		if(!nodes.isOccupied(parent_index))
 		{
 			return false;
 		}
-		if(nodes[parent_id].hasChildren())
+		if(nodes[parent_index].hasChildren())
 		{
 			return true;
 		}
 		const uint8 child_depth = static_cast<uint8>(parent_iterator.depth() + 1);
-		if(nodes.size() + 8 > maximum_node_count || !splitNode(parent_id))
+		if(nodes.size() + 8 > maximum_node_count || !splitNode(parent_index))
 		{
 			return false;
 		}
 		for(uint8 child_index = 0; child_index < 8; ++child_index)
 		{
-			const PlanetTerrainNodeId child_id = nodes[parent_id].children[child_index];
-			nodes[child_id].depth = child_depth;
-			nodes[child_id].generation_id = next_node_generation_id++;
+			const PlanetTerrainNodeIndex child_node_index = nodes[parent_index].child_indices[child_index];
+			nodes[child_node_index].depth = child_depth;
+			nodes[child_node_index].generation_id = next_node_generation_id++;
 			if(next_node_generation_id == 0)
 			{
 				next_node_generation_id++;

@@ -52,7 +52,7 @@ namespace danikk_space_engine
 	/** @brief Spatial node of the planet's terrain-edit octree. */
 	struct PlanetTerrainEditLocation
 	{
-		uint32 node_id = static_cast<uint32>(-1);
+		uint32 node_index = static_cast<uint32>(-1);
 		size_t entry_index = static_cast<size_t>(-1);
 		uint64 order = 0;
 	};

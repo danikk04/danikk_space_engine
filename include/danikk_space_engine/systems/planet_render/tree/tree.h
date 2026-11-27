@@ -10,7 +10,7 @@ namespace danikk_space_engine
 	struct PlanetSettings;
 
 	/** @brief One adaptive spatial cell in a planet's render/streaming octree. */
-	struct PlanetTerrainNode : public OctreeNode<PlanetTerrainNodeId>
+	struct PlanetTerrainNode : public OctreeNode<PlanetTerrainNodeIndex>
 	{
 		/** @brief Octree subdivision depth: zero at the coarse root, increasing toward detail. */
 		uint8 depth = 0;
@@ -53,9 +53,9 @@ namespace danikk_space_engine
 	};
 
 	/** @brief Adaptive spatial partition and render-node pool for a planet. */
-	struct PlanetTerrainTree : public Octree<PlanetTerrainNode, PlanetTerrainNodeId>
+	struct PlanetTerrainTree : public Octree<PlanetTerrainNode, PlanetTerrainNodeIndex>
 	{
-		static constexpr PlanetTerrainNodeId invalid_node = static_cast<PlanetTerrainNodeId>(-1);
+		static constexpr PlanetTerrainNodeIndex invalid_node_index = static_cast<PlanetTerrainNodeIndex>(-1);
 		/** @brief Exponent used to derive this planet's power-of-two root side length. */
 		uint32 root_side_exponent = 0;
 		/** @brief Half the per-planet root side length, including terrain height margin. */
@@ -75,7 +75,7 @@ namespace danikk_space_engine
 		 * @brief Creates the canonical root and assigns it a fresh generation ID.
 		 * @details Called by PlanetRenderData::applyTerrainChangesToTree() when the tree is empty.
 		 */
-		PlanetTerrainNodeId createRoot();
+		PlanetTerrainNodeIndex createRoot();
 		/**
 		 * @brief Splits a leaf and assigns fresh generation IDs to its children.
 		 * @details Called by PlanetRenderData's tree iterators while they expand required coverage.
