@@ -49,13 +49,11 @@ namespace danikk_space_engine
 		}
 		if(planet->terrain_revision != job.terrain_revision)
 		{
-			setMeshGenerationJobPending(job, false);
 			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_terrain);
 			return;
 		}
 		if(job.planet_mesh_generator != settings.planet_mesh_generator)
 		{
-			setMeshGenerationJobPending(job, false);
 			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_generator);
 			return;
 		}
@@ -80,7 +78,6 @@ namespace danikk_space_engine
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
 		node.last_rendered_timestamp_ms = 0;
-		setMeshGenerationJobPending(job, false);
 		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
 			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);
 	}

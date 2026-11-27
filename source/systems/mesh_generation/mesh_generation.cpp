@@ -267,13 +267,18 @@ namespace danikk_space_engine
 	{
 		DSE_WATCH();
 		MeshGenerationJob generated;
-		if(tryTakeCompletedJob(generated) && generated.generation_id == generation_id)
+		if(tryTakeCompletedJob(generated))
 		{
 			if(generated.source == MeshGenerationSource::planet_terrain_node)
 			{
-				world.getPlanetRenderSystem().acceptGeneratedTerrainNodeMesh(generated);
+				if(generated.generation_id == generation_id)
+				{
+					world.getPlanetRenderSystem().acceptGeneratedTerrainNodeMesh(generated);
+				}
+				world.getPlanetRenderSystem().setMeshGenerationJobPending(generated, false);
 			}
-			else if(generated.source == MeshGenerationSource::build_parts
+			else if(generated.generation_id == generation_id
+				&& generated.source == MeshGenerationSource::build_parts
 				&& world.getWorldBodySystem().isWorldBodyActive(generated.world_body_id)
 				&& world.getBuildObjectSystem().isBuildObjectActive(generated.build_object_id))
 			{

@@ -174,10 +174,6 @@ namespace danikk_space_engine
 		{
 			static_asset_collection.base3d_shader.use();
 			setDepthRange(0.0f, 1.0f);
-			for(PlanetRenderData& render_data : planet_render_data)
-			{
-				evictCachedMeshes(render_data);
-			}
 			return;
 		}
 
@@ -220,9 +216,5 @@ namespace danikk_space_engine
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		camera.applyProjection();
 		setViewMatrix(mat4(view));
-		for(PlanetRenderData& render_data : planet_render_data)
-		{
-			evictCachedMeshes(render_data);
-		}
 	}
 }

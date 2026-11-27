@@ -1,5 +1,4 @@
 sources += files(
-	'data/diagnostics.cpp',
 	'data/selection.cpp',
 	'data/streaming.cpp',
 	'system/cache.cpp',

@@ -114,10 +114,37 @@ namespace danikk_space_engine
 			for(const PlanetData& planet : planets)
 			{
 				double surface_height = 0.0;
-				if(!isPlanetRenderRelevant(planet, camera_position,
-					camera_front, camera.vertical_fov_degrees, surface_height)) continue;
-				PlanetRenderData& render_data = ensurePlanetRenderData(planet);
-				updatePlanet(planet, render_data, surface_height);
+				const bool relevant = isPlanetRenderRelevant(planet, camera_position,
+					camera_front, camera.vertical_fov_degrees, surface_height);
+				PlanetRenderData* render_data = findPlanetRenderData(planet.id);
+				if(relevant)
+				{
+					if(render_data == nullptr)
+					{
+						render_data = &ensurePlanetRenderData(planet);
+					}
+					updatePlanet(planet, *render_data, surface_height);
+				}
+				else if(render_data != nullptr)
+				{
+					const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
+					render_data->maintainTerrainCache(planet, planet_settings,
+						world.getTelemetrySystem().mesh_generation_telemetry);
+				}
+			}
+		}
+		else
+		{
+			for(PlanetRenderData& render_data : planet_render_data)
+			{
+				const PlanetData* planet = world.getPlanetSystem().findPlanet(render_data.planet_id);
+				if(planet == nullptr)
+				{
+					continue;
+				}
+				const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
+				render_data.maintainTerrainCache(*planet, planet_settings,
+					world.getTelemetrySystem().mesh_generation_telemetry);
 			}
 		}
 	}

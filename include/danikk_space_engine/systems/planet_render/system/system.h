@@ -37,8 +37,6 @@ namespace danikk_space_engine
 		bool findNextMeshGenerationJobInTree(const PlanetData& planet,
 			PlanetRenderData& render_data, const glm::dvec3& camera_world_position,
 			MeshGenerationJob& job, double& distance_squared);
-		/** @brief Evicts meshes that have not been drawn for longer than the cache timeout. */
-		void evictCachedMeshes(PlanetRenderData& render_data);
 		/** @brief Draws the active terrain meshes with the current shader matrices. */
 		void drawTerrainMeshes(const glm::dvec3& camera_position);
 

@@ -162,13 +162,16 @@ namespace danikk_space_engine
 			{
 				const bool mesh_current = node.hasCurrentMesh(planet.terrain_revision,
 					settings.planet_mesh_generator);
-				const bool job_current = node.generation_pending
+				const bool job_current = node.generation_job_pending
 					&& node.pending_terrain_revision == planet.terrain_revision
 					&& node.pending_node_generation_id == node.generation_id
 					&& node.pending_mesh_generator == settings.planet_mesh_generator;
-				if(!mesh_current && job_current)
+				if(!mesh_current && node.generation_job_pending)
 				{
-					level_pending_job_counts[depth]++;
+					if(job_current)
+					{
+						level_pending_job_counts[depth]++;
+					}
 				}
 				else if(!mesh_current)
 				{
@@ -295,26 +298,26 @@ namespace danikk_space_engine
 			return;
 		}
 		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
-		if(node.generation_id != job.terrain_node_generation_id)
-		{
-			return;
-		}
 		if(pending)
 		{
-			node.generation_pending = true;
+			if(node.generation_id != job.terrain_node_generation_id)
+			{
+				return;
+			}
+			node.generation_job_pending = true;
 			node.pending_terrain_revision = job.terrain_revision;
 			node.pending_node_generation_id = job.terrain_node_generation_id;
 			node.pending_mesh_generator = job.planet_mesh_generator;
 			return;
 		}
-		if(!node.generation_pending
+		if(!node.generation_job_pending
 			|| node.pending_terrain_revision != job.terrain_revision
 			|| node.pending_node_generation_id != job.terrain_node_generation_id
 			|| node.pending_mesh_generator != job.planet_mesh_generator)
 		{
 			return;
 		}
-		node.generation_pending = false;
+		node.generation_job_pending = false;
 		node.pending_terrain_revision = 0;
 		node.pending_node_generation_id = 0;
 	}

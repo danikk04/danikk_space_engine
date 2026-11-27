@@ -26,8 +26,8 @@ namespace danikk_space_engine
 		bool mesh_generated = false;
 		/** @brief Generator algorithm used to create the stored mesh. */
 		PlanetMeshGenerator mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Whether a mesh generation job is queued, processing, or awaiting completion. */
-		bool generation_pending = false;
+		/** @brief Whether a node's queued, processing, or completed generation job is still outstanding. */
+		bool generation_job_pending = false;
 		/** @brief Terrain revision captured by the pending generation job. */
 		uint64 pending_terrain_revision = 0;
 		/** @brief Node incarnation captured by the pending generation job. */
@@ -73,7 +73,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates the canonical root and assigns it a fresh generation ID.
-		 * @details Called by PlanetRenderData::applyTerrainChangesToTree() when the tree is empty.
+		 * @details Called by PlanetRenderData::updateTerrainStreaming() when the tree is empty.
 		 */
 		PlanetTerrainNodeIndex createRoot();
 		/**

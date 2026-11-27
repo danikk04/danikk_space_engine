@@ -115,6 +115,35 @@ namespace danikk_space_engine
 				return frames.data()[frame_count - 1].node_index;
 			}
 
+			/** @brief Returns the parent slot index, or the invalid index for the root. */
+			NodeIndex parentIndex() const
+			{
+				if(frames.size() < 2)
+				{
+					return invalid_node_index;
+				}
+				return frames.data()[frames.size() - 2].node_index;
+			}
+
+			/** @brief Returns the current node's octant in its parent, or 8 for the root. */
+			std::uint8_t childOctantIndex() const
+			{
+				if(frames.size() < 2)
+				{
+					return 8;
+				}
+				const Node& parent_node = tree->nodes[parentIndex()];
+				const NodeIndex current_node_index = operator*();
+				for(std::uint8_t child_index = 0; child_index < 8; ++child_index)
+				{
+					if(parent_node.child_indices[child_index] == current_node_index)
+					{
+						return child_index;
+					}
+				}
+				return 8;
+			}
+
 			std::uint32_t depth() const
 			{
 				const std::size_t frame_count = frames.size();
@@ -303,6 +332,31 @@ namespace danikk_space_engine
 				nodes[parent_index].child_indices[index] = child_indices[index];
 			}
 			return true;
+		}
+
+		/** @brief Unlinks and frees a leaf node using its parent path from the iterator. */
+		bool eraseLeaf(NodeIndex node_index, NodeIndex parent_index, std::uint8_t child_octant_index)
+		{
+			if(!nodes.isOccupied(node_index) || nodes[node_index].hasChildren())
+			{
+				return false;
+			}
+			if(node_index == root_index)
+			{
+				if(parent_index != invalid_node_index || child_octant_index != 8)
+				{
+					return false;
+				}
+				root_index = invalid_node_index;
+				return nodes.erase(node_index);
+			}
+			if(!nodes.isOccupied(parent_index) || child_octant_index >= 8
+				|| nodes[parent_index].child_indices[child_octant_index] != node_index)
+			{
+				return false;
+			}
+			nodes[parent_index].child_indices[child_octant_index] = invalid_node_index;
+			return nodes.erase(node_index);
 		}
 
 		/** @brief Wraps the current root in a sparse parent, preserving its octant. */
