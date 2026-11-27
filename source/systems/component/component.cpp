@@ -56,8 +56,8 @@ namespace danikk_space_engine
 		deferred_point_destruction_ids.clear();
 	}
 
-	/** @copydoc ComponentSystem::tickPointComponents */
-	void ComponentSystem::tickPointComponents()
+	/** @copydoc ComponentSystem::tick */
+	void ComponentSystem::tick()
 	{
 		DSE_WATCH();
 		point_component_traversal_ids.clear();
@@ -81,8 +81,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc ComponentSystem::renderPointComponents */
-	void ComponentSystem::renderPointComponents()
+	/** @copydoc ComponentSystem::render */
+	void ComponentSystem::render()
 	{
 		DSE_WATCH();
 		point_component_traversal_ids.clear();
@@ -99,7 +99,7 @@ namespace danikk_space_engine
 			if(slot.uses_external_data && slot.external_data == nullptr)
 				danikk_engine::formatFatalError("Point component slot % has no external data", slot_id);
 			const PointComponentType& type = getPointComponentType(slot.type_id);
-			if(type.frame != nullptr) type.frame(slot, world);
+			if(type.render != nullptr) type.render(slot, world);
 		}
 	}
 }

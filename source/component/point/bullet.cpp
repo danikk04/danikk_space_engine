@@ -98,9 +98,6 @@ namespace danikk_space_engine
 	 */
 	void tickBulletComponent(PointComponentSlot& slot, World& world)
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
 
 		if(slot.getData() == nullptr)
@@ -197,7 +194,7 @@ namespace danikk_space_engine
 	 * perpendicular to both the segment and the view direction, with a fallback axis
 	 * for near-parallel vectors. A shared dynamic mesh is updated and drawn immediately.
 	 */
-	void frameBulletComponent(PointComponentSlot& slot, World& world)
+	void renderBulletComponent(PointComponentSlot& slot, World& world)
 	{
 		DSE_WATCH();
 

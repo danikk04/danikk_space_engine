@@ -29,7 +29,7 @@ namespace danikk_space_engine
 		/** @brief Creates a runtime record or returns the existing record for a planet. */
 		PlanetRenderData& ensurePlanetRenderData(const PlanetData& planet);
 		/** @brief Updates one active planet's terrain streaming and mesh cache. */
-		void updatePlanet(const PlanetData& planet, PlanetRenderData& render_data,
+		void tickPlanet(const PlanetData& planet, PlanetRenderData& render_data,
 			double surface_height);
 		/** @brief Cancels mesh jobs and releases the runtime record for one planet ID. */
 		void removePlanetRenderData(PlanetId planet_id, MeshDeletionReason reason);
@@ -46,7 +46,7 @@ namespace danikk_space_engine
 		/** @brief Releases runtime trees and GPU meshes while the graphics context is still alive. */
 		void shutdown();
 		/** @brief Updates relevance, lazily creates runtimes, and streams active planet terrain. */
-		void update();
+		void tick();
 		/** @brief Removes one planet's cached render runtime before canonical planet data is deleted. */
 		void destroyPlanet(PlanetId planet_id);
 		/** @brief Adds an edit region to an existing runtime for precise mesh invalidation. */

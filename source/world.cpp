@@ -3,9 +3,6 @@
 #include <danikk_engine/danikk_engine.h>
 
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/effects/unit_activity_labels.h>
-#include <danikk_space_engine/effects/unit_order_indicators.h>
-#include <danikk_space_engine/effects/unit_selection.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -131,50 +128,44 @@ namespace danikk_space_engine
 	 * @brief Ticks point components, drains deferred point deletion, then advances physics.
 	 * Point component IDs are snapshotted before callbacks can mutate ownership lists.
 	 * Deferred cleanup completes before UnitSystem updates faction intelligence and orders. PhysicsSystem
-	 * then advances motion and resolves contacts.
+	 * then advances motion and resolves contacts. PlanetRenderSystem updates terrain coverage and cache state,
+	 * then MeshGenerationSystem accepts completed meshes and schedules available generation work.
 	 */
 	void World::tick()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
-		getComponentSystem().tickPointComponents();
+		getComponentSystem().tick();
 		getControllerSystem().tick();
 		getComponentSystem().flushDeferredPointDestruction();
 		getHumanSystem().tick();
 		getUnitSystem().tick(glm::max(getTargetFrameDelay(), 0.0f));
 		getPhysicsSystem().tick();
+		getPlanetRenderSystem().tick();
+		getMeshGenerationSystem().tick();
 	}
 
 	/**
-	 * @brief Accepts generated work, updates point/component render state, and draws the world frame.
-	 *
-		 * Generated meshes are accepted only when world, body, planet generation,
-		 * and terrain revision still match. Dirty meshes are rebuilt on
-	 * the main thread; rendering uses camera-relative transforms and optional
-	 * debug effects are controlled by Settings.
+	 * @brief Draws world meshes and render-only overlays.
 	 */
-	void World::frame()
+	void World::render()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
-		setClearColor(getCameraSystem().isActive()
-			? getPlanetSystem().getAtmosphereBackgroundColor(getCameraSystem().getWorldPosition()) : glm::vec3(0.0f));
-		getPlanetRenderSystem().update();
-		getMeshGenerationSystem().frame();
+		const bool camera_is_active = getCameraSystem().isActive();
+		glm::vec3 atmosphere_color(0.0f);
+		if(camera_is_active)
+		{
+			atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(getCameraSystem().getWorldPosition());
+		}
+		const glm::vec3 clear_color = camera_is_active ? atmosphere_color : glm::vec3(0.0f);
+		setClearColor(clear_color);
 		getPlanetRenderSystem().renderPlanetTerrainMeshes();
 		getBuildObjectSystem().renderMeshes();
-		// Draw dynamic point components after the world meshes so transparent overlays
-		// do not allow later terrain draws to pass through the base mesh depth.
-		getComponentSystem().renderPointComponents();
-		getHumanSystem().frame();
-		drawUnitSelectionIndicators(*this);
-		drawUnitOrderIndicators(*this);
+		getComponentSystem().render();
+		getHumanSystem().render();
+		getUnitSystem().renderSelectionIndicators();
+		getUnitSystem().renderOrderIndicators();
 		getControllerSystem().renderPreview();
-		drawUnitActivityLabels(*this);
+		getUnitSystem().renderActivityLabels();
 		setDepthRange(0.0f, 1.0f);
 	}
 

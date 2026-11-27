@@ -7,7 +7,7 @@
 namespace danikk_space_engine
 {
 	/**
-	 * @brief Dispatches tick and frame callbacks for components in a World.
+	 * @brief Dispatches tick and render callbacks for components in a World.
 	 *
 	 * In addition to dispatching callbacks, the system queues point destruction until active
 	 * component traversals finish. It snapshots mutable membership lists before callbacks that can
@@ -31,10 +31,10 @@ namespace danikk_space_engine
 		explicit ComponentSystem(World& world) : world(world) {}
 
 		/** @brief Ticks all active point components from a stable PointData slot snapshot. */
-		void tickPointComponents();
+		void tick();
 
-		/** @brief Runs frame callbacks for active point components from a stable slot snapshot. */
-		void renderPointComponents();
+		/** @brief Renders active point components from a stable PointData slot snapshot. */
+		void render();
 		/** @brief Attaches a point component and its point to the owning body's frame. */
 		void attachPointComponentToBody(WorldBodyId body_id, PointId point_id,
 			PointComponentSlotId slot_id, const glm::dvec3& body_local_position);

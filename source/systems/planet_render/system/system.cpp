@@ -91,7 +91,7 @@ namespace danikk_space_engine
 		return *render_data;
 	}
 
-	void PlanetRenderSystem::updatePlanet(const PlanetData& planet,
+	void PlanetRenderSystem::tickPlanet(const PlanetData& planet,
 		PlanetRenderData& render_data, double surface_height)
 	{
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
@@ -102,7 +102,7 @@ namespace danikk_space_engine
 			planet_settings, world.getTelemetrySystem().mesh_generation_telemetry);
 	}
 
-	void PlanetRenderSystem::update()
+	void PlanetRenderSystem::tick()
 	{
 		DSE_WATCH();
 		const CameraSystem& camera = world.getCameraSystem();
@@ -123,7 +123,7 @@ namespace danikk_space_engine
 					{
 						render_data = &ensurePlanetRenderData(planet);
 					}
-					updatePlanet(planet, *render_data, surface_height);
+					tickPlanet(planet, *render_data, surface_height);
 				}
 				else if(render_data != nullptr)
 				{

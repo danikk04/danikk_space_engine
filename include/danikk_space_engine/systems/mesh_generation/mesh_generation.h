@@ -108,8 +108,8 @@ namespace danikk_space_engine
 		void init();
 		/** @brief Stops the task pool, invalidates outstanding work, and clears pending jobs. */
 		void shutdown();
-		/** @brief Updates worker slots and accepts at most one completed mesh per frame. */
-		void frame();
+		/** @brief Advances worker slots and accepts at most one completed mesh. */
+		void tick();
 		/** @brief Cancels queued and active jobs for one planet. */
 		void cancelPlanetJobs(PlanetId planet_id);
 		/** @brief Marks a BuildObject's combined BuildPart mesh stale. */

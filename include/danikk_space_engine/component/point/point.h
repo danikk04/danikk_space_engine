@@ -32,7 +32,7 @@ namespace danikk_space_engine
 		 * @brief Describes payload layout and callbacks registered for one point-component type.
 		 *
 		 * The table entry controls how PointData allocates and relocates the payload, and which
-			 * callbacks ComponentSystem invokes during simulation ticks and rendered frames. A null callback
+		 * callbacks ComponentSystem invokes during simulation ticks and rendering. A null callback
 		 * means that the type has no behavior for that lifecycle stage.
 		 */
 	struct PointComponentType
@@ -49,10 +49,10 @@ namespace danikk_space_engine
 		PointComponentMoveFunction move = nullptr;
 		/** @brief Runs the payload destructor before its storage is reclaimed. */
 		PointComponentDestroyFunction destroy = nullptr;
-		/** @brief Advances gameplay state; called by ComponentSystem::tickPointComponents(). */
+		/** @brief Advances gameplay state; called by ComponentSystem::tick(). */
 		PointComponentUpdateFunction tick = nullptr;
-		/** @brief Submits rendering work; called by ComponentSystem::renderPointComponents(). */
-		PointComponentUpdateFunction frame = nullptr;
+		/** @brief Submits rendering work; called by ComponentSystem::render(). */
+		PointComponentUpdateFunction render = nullptr;
 	};
 
 	/**

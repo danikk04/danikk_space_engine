@@ -5,7 +5,6 @@
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/unit/unit.h>
-#include <danikk_space_engine/effects/unit_order_indicators.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_engine/mesh.h>
@@ -79,8 +78,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc drawUnitOrderIndicators */
-	void drawUnitOrderIndicators(World& world)
+	/** @copydoc UnitSystem::renderOrderIndicators */
+	void UnitSystem::renderOrderIndicators() const
 	{
 		const ControllerSystem& player = world.getControllerSystem();
 		if(player.selected_unit_refs.size() == 0) return;
@@ -103,7 +102,7 @@ namespace danikk_space_engine
 			if(human.hasDeathTimestamp()) continue;
 
 			glm::dvec3 move_target_world;
-			if(!world.getUnitSystem().getMoveTarget(reference.human_id, reference.generation_id, move_target_world)) continue;
+			if(!getMoveTarget(reference.human_id, reference.generation_id, move_target_world)) continue;
 
 			const glm::dvec3 start_world = world.getHumanSystem().getWorldPosition(*human_data);
 			const glm::dvec3 start = start_world - camera_position;

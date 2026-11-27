@@ -23,9 +23,6 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::resolveBodyCollisions()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
 		WorldBodyId dragged_id = static_cast<WorldBodyId>(-1);
 		if(world.getControllerSystem().controls()) dragged_id = world.getControllerSystem().dragged_world_body_id;

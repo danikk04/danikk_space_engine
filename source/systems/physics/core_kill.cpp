@@ -55,9 +55,6 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::destroyEntitiesInsidePlanetCore()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
 		DynamicArray<PlanetCoreTarget> planets;
 		const DynamicArray<WorldBodyId> world_body_ids(world.getWorldBodySystem().getUsedWorldBodyIds());

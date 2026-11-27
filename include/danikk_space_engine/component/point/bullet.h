@@ -66,5 +66,5 @@ namespace danikk_space_engine
 	 * @param slot Slot containing the projectile payload and attached point/point IDs.
 	 * @param world World used to transform the local point into render coordinates.
 	 */
-	void frameBulletComponent(PointComponentSlot& slot, World& world);
+	void renderBulletComponent(PointComponentSlot& slot, World& world);
 }

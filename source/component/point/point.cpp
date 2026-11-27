@@ -17,7 +17,7 @@ namespace danikk_space_engine
 				moveBulletComponent,
 				destroyBulletComponent,
 				tickBulletComponent,
-				frameBulletComponent
+				renderBulletComponent
 			},
 			{}, // reserved engine type; no component implementation is registered yet
 			{}, // Reserved legacy type; people live in HumanSystem.

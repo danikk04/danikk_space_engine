@@ -90,13 +90,12 @@ namespace danikk_space_engine
 		void tick();
 
 		/**
-		 * @brief Accepts completed generation work, runs frame callbacks, and draws resident meshes.
+		 * @brief Draws resident world meshes and render-only overlays.
 		 *
-		 * Body components update first; mesh generation submits changed requests
-		 * and accepts at most one valid generated mesh. The method then runs point frame callbacks and draws meshes,
-		 * and conditionally draws debug overlays and the placement preview.
+		 * World and subsystem data is advanced by tick(). This method only issues draw calls,
+		 * including terrain, build objects, humans, selection indicators, and previews.
 		 */
-		void frame();
+		void render();
 
 		/**
 		 * @brief Resets world state, initializes asynchronous mesh generation, and creates the base scenario.

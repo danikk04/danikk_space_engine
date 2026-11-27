@@ -16,9 +16,6 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::tick()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
 		integrateMotion();
 		destroyEntitiesInsidePlanetCore();

@@ -245,9 +245,6 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::resolvePlanetCollisions()
 	{
-		/**
-		 * @brief Measures the duration of the enclosing profiler scope.
-		 */
 		DSE_WATCH();
 		DynamicArray<PlanetCollisionTarget> planets;
 

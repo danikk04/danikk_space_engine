@@ -15,7 +15,6 @@
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/scenario/npc_diagnostics.h>
 #include <danikk_engine/dynamic_mesh.h>
 #include <danikk_engine/input.h>
 #include <danikk_engine/render_statistics.h>
@@ -291,14 +290,9 @@ namespace danikk_engine_game
 		gui.clearPendingActions();
 	}
 
-    /**
-     * @brief Runs the opt-in NPC measurements before graphics and asset initialization.
-     */
+    /** @brief Keeps the engine lifecycle callback after removing the optional NPC diagnostics scenario. */
     void pre_begin()
     {
-		const char* diagnostics = std::getenv("DSE_MEASURE_NPCS");
-		if(diagnostics != nullptr && diagnostics[0] == '1' && diagnostics[1] == '\0')
-			std::exit(runNpcDiagnostics());
     }
 
 	/**
@@ -345,9 +339,9 @@ namespace danikk_engine_game
 
     /**
      * @brief Executes one application frame in GUI, input, simulation, and rendering order.
-	 * @details Begins the telemetry tick and its outer `frame` scope, updates the GUI, checks Escape,
-	 * advances `World::tick()`, renders via `World::frame()`, then closes the scope and telemetry report.
-	 * tick. The Escape check occurs between GUI refresh and world simulation.
+	 * @details Begins the telemetry tick and outer frame scope, advances the GUI and world,
+	 * then renders the world and closes the telemetry report. The Escape check occurs between GUI
+	 * refresh and world simulation.
      */
     void frame()
     {
@@ -357,14 +351,14 @@ namespace danikk_engine_game
 			 * @brief Measures the duration of the enclosing telemetry scope.
 			 */
 			DSE_WATCH();
-			gui.frame();
+			gui.tick();
 			applyGUIActions(world, gui);
 			if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
 			{
 				exit();
 			}
 			world.tick();
-			world.frame();
+			world.render();
 		}
 		world.getTelemetrySystem().endTick();
     }

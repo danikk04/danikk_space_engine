@@ -54,7 +54,7 @@ namespace danikk_space_engine
 		void compose();
 
 		/**
-		 * @brief Refreshes debug text, hotbar selection, catalog visibility, and sampled memory.
+		 * @brief Advances GUI state and refreshes debug text, hotbar selection, catalog visibility, and sampled memory.
 		 *
 		 * Samples process memory when the accumulated target-frame delay reaches one second, then
 		 * builds one multiline string containing FPS, RAM in MiB, relevant BuildPart controls,
@@ -63,7 +63,7 @@ namespace danikk_space_engine
 		 * depend on World or requiring a copied per-frame data structure. GUI input is queued as actions
 		 * for the application to apply to the controller.
 		 */
-		void frame();
+		void tick();
 
 		/** @brief Binds game-specific debug values appended after FPS and memory. */
 		void bindDebugInfo(const void* source, GUIElement::TextWriter writer);

@@ -17,7 +17,7 @@ namespace danikk_space_engine
 	 * framework String replaces the label text once after all fields are appended. Values are
 	 * ordered as FPS and RAM, followed by the game-provided debug values.
 	 */
-	void GUI::frame()
+	void GUI::tick()
 	{
 		DSE_WATCH();
 		const float dt = glm::max(getTargetFrameDelay(), 0.0f);

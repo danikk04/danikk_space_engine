@@ -29,7 +29,7 @@ namespace danikk_space_engine
 		const HumanData* findHuman(HumanId id) const;
 		const DynamicArray<HumanData>& getHumans() const { return humans; }
 		void tick();
-		void frame();
+		void render();
 		glm::dvec3 getWorldPosition(const HumanData& human) const;
 	};
 }

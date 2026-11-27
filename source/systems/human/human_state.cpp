@@ -113,7 +113,7 @@ namespace danikk_space_engine
 		human.walk_amplitude = glm::mix(human.walk_amplitude, target_amplitude, glm::min(dt * 10.0f, 1.0f));
 	}
 
-	void frameHumanData(const HumanData& human, World& world)
+	void renderHumanData(const HumanData& human, World& world)
 	{
 		DSE_WATCH();
 		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id)) return;

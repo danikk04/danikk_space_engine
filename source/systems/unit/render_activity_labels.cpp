@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/human/human.h>
-#include <danikk_space_engine/effects/unit_activity_labels.h>
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/localization/system.h>
@@ -78,8 +77,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @brief Draws batched camera-facing 3D activity labels above living allied units. */
-	void drawUnitActivityLabels(World& world)
+	/** @copydoc UnitSystem::renderActivityLabels */
+	void UnitSystem::renderActivityLabels() const
 	{
 		DSE_WATCH();
 		static FontMesh text_mesh;
@@ -114,7 +113,7 @@ namespace danikk_space_engine
 
 			UnitGlobalState global_state;
 			UnitSubstate substate;
-			if(!world.getUnitSystem().getState(data.id, data.generation_id, global_state, substate)) continue;
+			if(!getState(data.id, data.generation_id, global_state, substate)) continue;
 			const char* label = getLocalizationSystem().getText(getStateTextId(global_state, substate));
 			const size_t character_count = getTextCharacterCount(label);
 			const float text_width = character_count * glyph_size.x

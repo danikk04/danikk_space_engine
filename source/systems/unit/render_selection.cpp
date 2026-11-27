@@ -4,8 +4,8 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/controller/controller.h>
-#include <danikk_space_engine/effects/unit_selection.h>
 #include <danikk_space_engine/systems/faction/faction.h>
+#include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_engine/mesh.h>
@@ -60,8 +60,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc drawUnitSelectionIndicators */
-	void drawUnitSelectionIndicators(World& world)
+	/** @copydoc UnitSystem::renderSelectionIndicators */
+	void UnitSystem::renderSelectionIndicators() const
 	{
 		const ControllerSystem& controller = world.getControllerSystem();
 		if(controller.selected_unit_refs.size() == 0) return;

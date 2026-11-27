@@ -57,6 +57,12 @@ namespace danikk_space_engine
 
 		/** @brief Runs perception, chooses each faction group's mode, then dispatches its behavior. */
 		void tick(float dt);
+		/** @brief Draws ground rings for the selected allied units. */
+		void renderSelectionIndicators() const;
+		/** @brief Draws movement arrows and destination markers for selected units with move orders. */
+		void renderOrderIndicators() const;
+		/** @brief Draws localized activity labels above living allied units. */
+		void renderActivityLabels() const;
 		/** @brief Records hostile fire as fresh tactical information for the victim's faction. */
 		void reportAttack(HumanId attacker_id, HumanId victim_id);
 		/** @brief Adds or updates a human in the group associated with its faction. */

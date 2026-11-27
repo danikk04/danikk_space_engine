@@ -262,8 +262,8 @@ namespace danikk_space_engine
 		object.detail_mesh_queued = true;
 	}
 
-	/** @copydoc MeshGenerationSystem::frame */
-	void MeshGenerationSystem::frame()
+	/** @copydoc MeshGenerationSystem::tick */
+	void MeshGenerationSystem::tick()
 	{
 		DSE_WATCH();
 		MeshGenerationJob generated;
