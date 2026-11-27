@@ -133,6 +133,7 @@ namespace danikk_space_engine
 	 */
 	void World::tick()
 	{
+		getCameraSystem().validateBinding();
 		DSE_WATCH();
 		getComponentSystem().tick();
 		getControllerSystem().tick();
@@ -150,14 +151,10 @@ namespace danikk_space_engine
 	void World::render()
 	{
 		DSE_WATCH();
-		const bool camera_is_active = getCameraSystem().isActive();
-		glm::vec3 atmosphere_color(0.0f);
-		if(camera_is_active)
-		{
-			atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(getCameraSystem().getWorldPosition());
-		}
-		const glm::vec3 clear_color = camera_is_active ? atmosphere_color : glm::vec3(0.0f);
-		setClearColor(clear_color);
+		getCameraSystem().validateBinding();
+		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(
+			getCameraSystem().getWorldPosition());
+		setClearColor(atmosphere_color);
 		getPlanetRenderSystem().renderPlanetTerrainMeshes();
 		getBuildObjectSystem().renderMeshes();
 		getComponentSystem().render();

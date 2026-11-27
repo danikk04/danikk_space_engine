@@ -106,44 +106,28 @@ namespace danikk_space_engine
 	{
 		DSE_WATCH();
 		const CameraSystem& camera = world.getCameraSystem();
-		if(camera.isActive())
+		camera.validateBinding();
+		const glm::dvec3 camera_position = camera.getWorldPosition();
+		const glm::dvec3 camera_front(camera.getFront());
+		const danikk_framework::SparsePool64<PlanetData>& planets = world.getPlanetSystem().getPlanets();
+		for(const PlanetData& planet : planets)
 		{
-			const glm::dvec3 camera_position = camera.getWorldPosition();
-			const glm::dvec3 camera_front(camera.getFront());
-			const danikk_framework::SparsePool64<PlanetData>& planets = world.getPlanetSystem().getPlanets();
-			for(const PlanetData& planet : planets)
+			double surface_height = 0.0;
+			const bool relevant = isPlanetRenderRelevant(planet, camera_position,
+				camera_front, camera.vertical_fov_degrees, surface_height);
+			PlanetRenderData* render_data = findPlanetRenderData(planet.id);
+			if(relevant)
 			{
-				double surface_height = 0.0;
-				const bool relevant = isPlanetRenderRelevant(planet, camera_position,
-					camera_front, camera.vertical_fov_degrees, surface_height);
-				PlanetRenderData* render_data = findPlanetRenderData(planet.id);
-				if(relevant)
+				if(render_data == nullptr)
 				{
-					if(render_data == nullptr)
-					{
-						render_data = &ensurePlanetRenderData(planet);
-					}
-					tickPlanet(planet, *render_data, surface_height);
+					render_data = &ensurePlanetRenderData(planet);
 				}
-				else if(render_data != nullptr)
-				{
-					const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
-					render_data->maintainTerrainCache(planet, planet_settings,
-						world.getTelemetrySystem().mesh_generation_telemetry);
-				}
+				tickPlanet(planet, *render_data, surface_height);
 			}
-		}
-		else
-		{
-			for(PlanetRenderData& render_data : planet_render_data)
+			else if(render_data != nullptr)
 			{
-				const PlanetData* planet = world.getPlanetSystem().findPlanet(render_data.planet_id);
-				if(planet == nullptr)
-				{
-					continue;
-				}
-				const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
-				render_data.maintainTerrainCache(*planet, planet_settings,
+				const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
+				render_data->maintainTerrainCache(planet, planet_settings,
 					world.getTelemetrySystem().mesh_generation_telemetry);
 			}
 		}

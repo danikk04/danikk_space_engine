@@ -68,9 +68,8 @@ namespace danikk_space_engine
 		initializeSelectionRingMesh();
 		static_asset_collection.bullet_tracer_shader.use();
 		const CameraSystem& camera = world.getCameraSystem();
-		setViewMatrix(glm::lookAt(vec3(0.0f), camera.getFront(), camera.getUp()));
-		setProjectionMatrix(glm::perspective(glm::radians(camera.vertical_fov_degrees),
-			screen_ratio_gz, camera.near_clip_distance, camera.far_clip_distance));
+		camera.applyViewMatrix();
+		camera.applyProjection();
 		white_texture.bind();
 		setDrawColor(vec4(1.0f));
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();

@@ -28,7 +28,7 @@ namespace danikk_space_engine
 				return false;
 			}
 
-			if(world.getCameraSystem().isActive() && world.getCameraSystem().getWorldBodyId() == body_id)
+			if(world.getCameraSystem().getWorldBodyId() == body_id)
 			{
 				return false;
 			}

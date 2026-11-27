@@ -64,12 +64,12 @@ namespace danikk_space_engine
 		 */
 		void setProjectionMode(CameraProjectionMode mode, float near_clip_distance,
 			float far_clip_distance);
-		/** @brief Returns whether the bound WorldBody is still active. */
-		bool isActive() const;
-		/** @brief Returns the bound WorldBody ID, or the invalid ID when unbound. */
-		WorldBodyId getWorldBodyId() const { return body_id; }
-		/** @brief Returns the camera's position in its WorldBody's local frame. */
-		const glm::dvec3& getBodyLocalPosition() const { return body_local_position; }
+		/** @brief Fails if the camera is not bound to an active WorldBody. */
+		void validateBinding() const;
+		/** @brief Returns the active WorldBody ID carrying the camera. */
+		WorldBodyId getWorldBodyId() const;
+		/** @brief Returns the camera's position in its active WorldBody's local frame. */
+		const glm::dvec3& getBodyLocalPosition() const;
 		/** @brief Applies a displacement in the owning body's local coordinate frame. */
 		void moveBodyLocal(const glm::dvec3& displacement);
 		/** @brief Returns camera forward in the body-local frame. */
@@ -80,6 +80,8 @@ namespace danikk_space_engine
 		vec3 getRight() const;
 		/** @brief Returns the camera position in double-precision world coordinates. */
 		glm::dvec3 getWorldPosition() const;
+		/** @brief Uploads the active camera's view matrix to the currently bound shader. */
+		void applyViewMatrix() const;
 		/** @brief Validates projection settings and uploads the active perspective matrix to the current shader. */
 		void applyProjection() const;
 

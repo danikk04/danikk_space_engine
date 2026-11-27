@@ -97,12 +97,11 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::renderMeshes() const
 	{
-		if(!world.getCameraSystem().isActive()) return;
 		const CameraSystem& camera = world.getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
 		static_asset_collection.base3d_shader.use();
 		camera.applyProjection();
-		setViewMatrix(glm::lookAt(vec3(0.0f), camera.getFront(), camera.getUp()));
+		camera.applyViewMatrix();
 		for(BuildObjectId object_id : getUsedBuildObjectIds())
 		{
 			const BuildObject& object = getBuildObject(object_id);

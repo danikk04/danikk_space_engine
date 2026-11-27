@@ -37,6 +37,11 @@ namespace danikk_space_engine
 	/** @copydoc CameraSystem::bind */
 	void CameraSystem::bind(WorldBodyId new_body_id, const glm::dvec3& new_body_local_position)
 	{
+		if(new_body_id == static_cast<WorldBodyId>(-1)
+			|| !world.getWorldBodySystem().isWorldBodyActive(new_body_id))
+		{
+			danikk_engine::formatFatalError("Camera must bind to an active WorldBody");
+		}
 		body_id = new_body_id;
 		body_local_position = new_body_local_position;
 		surface_up = vec3(0.0f, 0.0f, 1.0f);
@@ -67,16 +72,34 @@ namespace danikk_space_engine
 		projection_far_clip_distance = new_far_clip_distance;
 	}
 
-	/** @copydoc CameraSystem::isActive */
-	bool CameraSystem::isActive() const
+	/** @copydoc CameraSystem::validateBinding */
+	void CameraSystem::validateBinding() const
 	{
-		return body_id != static_cast<WorldBodyId>(-1)
-			&& world.getWorldBodySystem().isWorldBodyActive(body_id);
+		if(body_id == static_cast<WorldBodyId>(-1)
+			|| !world.getWorldBodySystem().isWorldBodyActive(body_id))
+		{
+			danikk_engine::formatFatalError("Camera is not bound to an active WorldBody");
+		}
+	}
+
+	/** @copydoc CameraSystem::getWorldBodyId */
+	WorldBodyId CameraSystem::getWorldBodyId() const
+	{
+		validateBinding();
+		return body_id;
+	}
+
+	/** @copydoc CameraSystem::getBodyLocalPosition */
+	const glm::dvec3& CameraSystem::getBodyLocalPosition() const
+	{
+		validateBinding();
+		return body_local_position;
 	}
 
 	/** @copydoc CameraSystem::getFront */
 	vec3 CameraSystem::getFront() const
 	{
+		validateBinding();
 		const vec3 up = glm::normalize(surface_up);
 		const vec3 heading = getHorizontalHeading(*this);
 		return glm::normalize(heading * cos(rotation.y) + up * sin(rotation.y));
@@ -102,6 +125,7 @@ namespace danikk_space_engine
 	/** @copydoc CameraSystem::getWorldPosition */
 	glm::dvec3 CameraSystem::getWorldPosition() const
 	{
+		validateBinding();
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
 		return body.position + body.rotation * body_local_position;
 	}
@@ -109,15 +133,23 @@ namespace danikk_space_engine
 	/** @copydoc CameraSystem::moveBodyLocal */
 	void CameraSystem::moveBodyLocal(const glm::dvec3& displacement)
 	{
-		if(!isActive()) return;
+		validateBinding();
 		body_local_position += displacement;
+	}
+
+	/** @copydoc CameraSystem::applyViewMatrix */
+	void CameraSystem::applyViewMatrix() const
+	{
+		DSE_WATCH();
+		validateBinding();
+		setViewMatrix(glm::lookAt(vec3(0.0f), getFront(), getUp()));
 	}
 
 	/** @copydoc CameraSystem::applyProjection */
 	void CameraSystem::applyProjection() const
 	{
 		DSE_WATCH();
-		if(!isActive()) return;
+		validateBinding();
 		if(vertical_fov_degrees <= 0.0f || vertical_fov_degrees >= 180.0f
 			|| projection_near_clip_distance <= 0.0f
 			|| projection_far_clip_distance <= projection_near_clip_distance

@@ -170,23 +170,17 @@ namespace danikk_space_engine
 		DSE_WATCH();
 		CameraSystem& camera = world.getCameraSystem();
 		PlanetSystem& planet_system = world.getPlanetSystem();
-		if(!camera.isActive())
-		{
-			static_asset_collection.base3d_shader.use();
-			setDepthRange(0.0f, 1.0f);
-			return;
-		}
+		camera.validateBinding();
 
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 
 		const glm::dvec3 camera_position = camera.getWorldPosition();
-		const glm::dmat4 view = glm::lookAt(glm::dvec3(0.0), glm::dvec3(camera.getFront()), glm::dvec3(camera.getUp()));
 
 		double far_render_distance;
 		double closest_planet_surface_distance;
 		planet_system.updateRenderDistances(camera_position, camera.far_clip_distance, far_render_distance, closest_planet_surface_distance);
 		static_asset_collection.planet_terrain_shader.use();
-		setViewMatrix(mat4(view));
+		camera.applyViewMatrix();
 
 		if(far_render_distance > camera.far_clip_distance * 1.05)
 		{
@@ -215,6 +209,6 @@ namespace danikk_space_engine
 		static_asset_collection.base3d_shader.use();
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		camera.applyProjection();
-		setViewMatrix(mat4(view));
+		camera.applyViewMatrix();
 	}
 }

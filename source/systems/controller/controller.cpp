@@ -58,10 +58,10 @@ namespace danikk_space_engine
 		dragged_human_followed_ground = true;
 	}
 
-	/** @brief Returns whether local control is enabled and the camera remains active. */
+	/** @brief Returns whether local player control is enabled. */
 	bool ControllerSystem::controls() const
 	{
-		return is_bound && world.getCameraSystem().isActive();
+		return is_bound;
 	}
 
 	/** @brief Releases world ownership and transient selections before the world is destroyed. */
@@ -91,9 +91,9 @@ namespace danikk_space_engine
 		}
 
 		static_asset_collection.base3d_shader.use(true);
-		setViewMatrix(glm::lookAt(vec3(0.0f), world.getCameraSystem().getFront(), world.getCameraSystem().getUp()));
-		setProjectionMatrix(glm::perspective(glm::radians(world.getCameraSystem().vertical_fov_degrees),
-			screen_ratio_gz, world.getCameraSystem().near_clip_distance, world.getCameraSystem().far_clip_distance));
+		const CameraSystem& camera = world.getCameraSystem();
+		camera.applyViewMatrix();
+		camera.applyProjection();
 		const RaycastHit hit = world.getRaycastSystem().castFromCamera();
 		world.getWorldActionSystem().drawEffect(active_action_id, *this, hit);
 	}

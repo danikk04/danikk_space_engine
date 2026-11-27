@@ -244,11 +244,10 @@ namespace danikk_space_engine
 	/**
 	 * @brief Uses the active camera position and forward vector as the ray origin and direction.
 	 * @param max_distance Maximum accepted ray length.
-	 * @return Nearest hit, or a miss if the camera's WorldBody is not active.
+	 * @return Nearest hit, or a miss if no geometry is hit.
 	 */
 	RaycastHit RaycastSystem::castFromCamera(float max_distance) const
 	{
-		if(!world.getCameraSystem().isActive()) return RaycastHit{};
 		return cast(world.getCameraSystem().getWorldPosition(), world.getCameraSystem().getFront(), max_distance);
 	}
 }

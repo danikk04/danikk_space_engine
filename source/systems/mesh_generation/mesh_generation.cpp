@@ -150,9 +150,7 @@ namespace danikk_space_engine
 	bool MeshGenerationSystem::findNextBuildPartMeshJob(
 		MeshGenerationJob& job, double& best_distance_squared) const
 	{
-		const bool has_camera = world.getCameraSystem().isActive();
-		const glm::dvec3 camera_position = has_camera
-			? world.getCameraSystem().getWorldPosition() : glm::dvec3(0.0);
+		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 		best_distance_squared = std::numeric_limits<double>::infinity();
 		bool found = false;
 		for(WorldBodyId world_body_id : world.getWorldBodySystem().getUsedWorldBodyIds())
@@ -169,8 +167,7 @@ namespace danikk_space_engine
 			}
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(world_body_id);
 			const glm::dvec3 offset = body.position - camera_position;
-			const double distance_squared = has_camera
-				? glm::dot(offset, offset) : std::numeric_limits<double>::infinity();
+			const double distance_squared = glm::dot(offset, offset);
 			if(found && distance_squared >= best_distance_squared)
 			{
 				continue;

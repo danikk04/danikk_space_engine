@@ -91,10 +91,6 @@ namespace danikk_space_engine
 	{
 		DSE_PROFILE_CONTROLLER()
 		CameraSystem& camera = world.getCameraSystem();
-		if(!camera.isActive())
-		{
-			return;
-		}
 		const bool has_controller = controls();
 		if(has_controller && input.control_pressed && input.mouse_scroll_delta != 0.0f)
 			camera_movement_speed = glm::clamp(
@@ -149,10 +145,7 @@ namespace danikk_space_engine
 	void ControllerSystem::updateCameraSurfaceFrame()
 	{
 		CameraSystem& camera = world.getCameraSystem();
-		if(!world.getWorldBodySystem().isWorldBodyActive(camera.getWorldBodyId()))
-		{
-			return;
-		}
+		camera.validateBinding();
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(camera.getWorldBodyId());
 		const glm::dvec3 radial = camera.getWorldPosition() - body.position;
 		const double radial_length = glm::length(radial);
@@ -230,11 +223,8 @@ namespace danikk_space_engine
 	void ControllerSystem::tick()
 	{
 		DSE_WATCH();
+		world.getCameraSystem().validateBinding();
 		const bool has_controller = controls();
-		if(!world.getCameraSystem().isActive())
-		{
-			return;
-		}
 		if(has_controller && world_action_catalog_open)
 		{
 			return;

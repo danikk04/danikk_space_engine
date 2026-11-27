@@ -258,11 +258,8 @@ namespace danikk_space_engine
 		DefaultVertex::setAttributes();
 		static_asset_collection.bullet_tracer_shader.use();
 		const CameraSystem& camera = world.getCameraSystem();
-		const mat4 view = glm::lookAt(vec3(0.0f), camera.getFront(), camera.getUp());
-		const mat4 projection = glm::perspective(glm::radians(camera.vertical_fov_degrees),
-			screen_ratio_gz, camera.near_clip_distance, camera.far_clip_distance);
-		setViewMatrix(view);
-		setProjectionMatrix(projection);
+		camera.applyViewMatrix();
+		camera.applyProjection();
 		white_texture.bind();
 		setDrawColor(vec4(1.0f, 1.0f, 0.0f, 1.0f));
 		const glm::dvec3 anchor_world = body.position + body.rotation * mesh_position

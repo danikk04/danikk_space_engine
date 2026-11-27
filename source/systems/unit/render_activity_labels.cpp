@@ -146,7 +146,7 @@ namespace danikk_space_engine
 		if(panel_indices.size() == 0) return;
 
 		static_asset_collection.bullet_tracer_shader.use();
-		setViewMatrix(view);
+		camera.applyViewMatrix();
 		setProjectionMatrix(projection);
 		setWorldMatrix(mat4(1.0f));
 		setDepthWriteEnabled(false);

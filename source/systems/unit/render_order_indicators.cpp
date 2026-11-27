@@ -114,9 +114,8 @@ namespace danikk_space_engine
 
 		static Mesh indicator_mesh;
 		static_asset_collection.bullet_tracer_shader.use();
-		setViewMatrix(glm::lookAt(vec3(0.0f), camera.getFront(), camera.getUp()));
-		setProjectionMatrix(glm::perspective(glm::radians(camera.vertical_fov_degrees),
-			screen_ratio_gz, camera.near_clip_distance, camera.far_clip_distance));
+		camera.applyViewMatrix();
+		camera.applyProjection();
 		white_texture.bind();
 		setWorldMatrix(mat4(1.0f));
 		if(arrow_indices.size() > 0)

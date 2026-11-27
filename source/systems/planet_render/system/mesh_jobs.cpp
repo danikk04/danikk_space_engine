@@ -59,10 +59,6 @@ namespace danikk_space_engine
 		double& best_distance_squared)
 	{
 		DSE_WATCH();
-		if(!world.getCameraSystem().isActive())
-		{
-			return false;
-		}
 		const glm::dvec3 camera_world_position = world.getCameraSystem().getWorldPosition();
 		best_distance_squared = std::numeric_limits<double>::infinity();
 		bool has_candidate = false;
@@ -256,8 +252,7 @@ namespace danikk_space_engine
 
 	bool PlanetRenderSystem::isMeshGenerationJobWanted(const MeshGenerationJob& job) const
 	{
-		if(job.source != MeshGenerationSource::planet_terrain_node
-			|| !world.getCameraSystem().isActive())
+		if(job.source != MeshGenerationSource::planet_terrain_node)
 		{
 			return false;
 		}
