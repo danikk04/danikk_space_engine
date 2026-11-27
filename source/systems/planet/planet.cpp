@@ -1,6 +1,5 @@
 #include <cmath>
 #include <limits>
-#include <optional>
 
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/material.h>
@@ -80,28 +79,24 @@ namespace danikk_space_engine
 			danikk_engine::formatFatalError("Cannot attach a planet to inactive WorldBody %", world_body_id);
 		if(findPlanetByWorldBodyId(world_body_id) != nullptr)
 			danikk_engine::formatFatalError("WorldBody % already owns a planet", world_body_id);
-		PlanetData planet(settings_id);
-		planet.id = 0;
-		while(findPlanet(planet.id) != nullptr) ++planet.id;
-		planet.world_body_id = world_body_id;
-		planets.pushMove(planet);
-		world.getSaveSystem().loadPlanetTerrainEdits(planet.id);
-		return planets[planets.size() - 1];
+		PlanetId planet_id = 1;
+		while(planet_id <= 64 && planets.get(planet_id) != nullptr) ++planet_id;
+		if(planet_id > 64) danikk_engine::formatFatalError("Cannot create planet: SparsePool64 is full");
+		PlanetData* planet = planets.emplace(planet_id, settings_id);
+		if(planet == nullptr) danikk_engine::formatFatalError("Cannot allocate PlanetData for ID %", planet_id);
+		planet->id = planet_id;
+		planet->world_body_id = world_body_id;
+		world.getSaveSystem().loadPlanetTerrainEdits(planet_id);
+		return *planet;
 	}
 
 	void PlanetSystem::destroyPlanet(PlanetId planet_id)
 	{
 		// TODO: Wait for the planet's active mesh-generation jobs before erasing its PlanetData.
 		// Workers sample PlanetSystem while generating, so removal is not safe until they finish.
-		for(size_t index = 0; index < planets.size(); ++index)
-		{
-			if(planets[index].id != planet_id) continue;
-			world.getPlanetRenderSystem().destroyPlanet(planet_id);
-			for(size_t shift = index + 1; shift < planets.size(); ++shift)
-				planets[shift - 1] = static_cast<PlanetData&&>(planets[shift]);
-			planets.pop();
-			return;
-		}
+		if(planets.get(planet_id) == nullptr) return;
+		world.getPlanetRenderSystem().destroyPlanet(planet_id);
+		planets.erase(planet_id);
 	}
 
 	bool PlanetSystem::isPlanet(PlanetId planet_id) const
@@ -111,16 +106,12 @@ namespace danikk_space_engine
 
 	PlanetData* PlanetSystem::findPlanet(PlanetId planet_id)
 	{
-		for(PlanetData& planet : planets)
-			if(planet.id == planet_id) return &planet;
-		return nullptr;
+		return planets.get(planet_id);
 	}
 
 	const PlanetData* PlanetSystem::findPlanet(PlanetId planet_id) const
 	{
-		for(const PlanetData& planet : planets)
-			if(planet.id == planet_id) return &planet;
-		return nullptr;
+		return planets.get(planet_id);
 	}
 
 	PlanetData* PlanetSystem::findPlanetByWorldBodyId(WorldBodyId world_body_id)

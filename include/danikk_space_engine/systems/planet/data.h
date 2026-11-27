@@ -7,7 +7,7 @@
 
 #include <danikk_framework/array.h>
 #include <danikk_framework/dynamic_array.h>
-#include <danikk_framework/octree.h>
+#include <danikk_space_engine/octree.h>
 #include <danikk_space_engine/fwd.h>
 #include <danikk_space_engine/id.h>
 #include <danikk_space_engine/systems/planet/edit.h>
@@ -57,13 +57,13 @@ namespace danikk_space_engine
 		uint64 order = 0;
 	};
 
-	struct PlanetTerrainEditNode : public danikk_framework::OctreeNode<uint32>
+	struct PlanetTerrainEditNode : public OctreeNode<uint32>
 	{
 		DynamicArray<PlanetTerrainEditReference> edits;
 	};
 
 	/** @brief Owns all edit records and a spatial octree used to query candidate edits. */
-	struct PlanetTerrainEdits : public danikk_framework::Octree<PlanetTerrainEditNode, uint32>
+	struct PlanetTerrainEdits : public Octree<PlanetTerrainEditNode, uint32>
 	{
 		static constexpr double initial_root_half_extent = 8388608.0;
 		static constexpr double minimum_cell_size = 4.0;
@@ -83,8 +83,6 @@ namespace danikk_space_engine
 		/** @brief Returns a range of edits whose spheres intersect the bounded ray, in edit order. */
 		PlanetTerrainEditRayRange iterateRay(const glm::dvec3& origin, const glm::dvec3& direction,
 			double maximum_distance) const;
-		/** @brief Derives the expanded root extent from the single-child wrapper chain. */
-		double getRootHalfExtent() const;
 	};
 
 	/** @brief Persistent identity, body reference, settings, and terrain edits for one planet. */

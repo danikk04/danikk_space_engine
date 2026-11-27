@@ -1,6 +1,6 @@
 #pragma once
 
-#include <danikk_framework/dynamic_array.h>
+#include <danikk_framework/sparse_pool_64.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/systems/planet_render/data/data.h>
 
@@ -14,7 +14,7 @@ namespace danikk_space_engine
 		/** @brief World providing canonical planets, camera state, generation, and telemetry. */
 		World& world;
 		/** @brief Runtime records exist only while a planet is relevant to the current view. */
-		DynamicArray<PlanetRenderData> planet_render_data;
+		danikk_framework::SparsePool64<PlanetRenderData> planet_render_data;
 		/** @brief Monotonic token preventing stale jobs from targeting a re-created runtime. */
 		uint64 next_runtime_generation_id = 1;
 
@@ -31,15 +31,14 @@ namespace danikk_space_engine
 		/** @brief Updates one active planet's terrain streaming and mesh cache. */
 		void updatePlanet(const PlanetData& planet, PlanetRenderData& render_data,
 			double surface_height);
-		/** @brief Cancels mesh jobs and releases the runtime record at the given array index. */
-		void removePlanetRenderData(size_t index, MeshDeletionReason reason);
-		/** @brief Selects from the least-busy LOD, preferring coarser levels when pending counts tie. */
-		bool findNextMeshGenerationJobInSelection(const PlanetData& planet,
+		/** @brief Cancels mesh jobs and releases the runtime record for one planet ID. */
+		void removePlanetRenderData(PlanetId planet_id, MeshDeletionReason reason);
+		/** @brief Selects from the least-busy LOD by walking relevant octree branches directly. */
+		bool findNextMeshGenerationJobInTree(const PlanetData& planet,
 			PlanetRenderData& render_data, const glm::dvec3& camera_world_position,
 			MeshGenerationJob& job, double& distance_squared);
-		/** @brief Evicts cached meshes beyond the per-depth cache capacity. */
-		void evictCachedMeshes(PlanetRenderData& render_data,
-			const glm::dvec3& camera_position);
+		/** @brief Evicts meshes that have not been drawn for longer than the cache timeout. */
+		void evictCachedMeshes(PlanetRenderData& render_data);
 		/** @brief Draws the active terrain meshes with the current shader matrices. */
 		void drawTerrainMeshes(const glm::dvec3& camera_position);
 

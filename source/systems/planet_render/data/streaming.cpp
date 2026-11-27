@@ -48,8 +48,6 @@ namespace danikk_space_engine
 			telemetry.recordMeshDeletion(reason);
 		}
 		terrain_tree.clear();
-		terrain_generation_selection.clear();
-		terrain_render_selection.clear();
 	}
 
 	void PlanetRenderData::applyTerrainChangesToTree(const PlanetData& planet,
@@ -73,7 +71,7 @@ namespace danikk_space_engine
 				bool dirty = pending_terrain_dirty_regions.empty();
 				for(const PlanetTerrainDirtyRegion& region : pending_terrain_dirty_regions)
 				{
-					if(!node.intersectsSphere(region.center, region.radius,
+					if(!node.intersectsSphere(iterator.center(), region.center, region.radius,
 						tree.getNodeHalfExtent(iterator.depth())))
 					{
 						continue;
@@ -85,7 +83,6 @@ namespace danikk_space_engine
 				{
 					node.mesh_revision = 0;
 					node.mesh_generated = false;
-					node.render_active = false;
 					node.generation_id = tree.next_node_generation_id++;
 					if(tree.next_node_generation_id == 0)
 					{
@@ -143,14 +140,14 @@ namespace danikk_space_engine
 			&& ((height < 0.0) != (streaming_height < 0.0));
 		const bool target_depth_changed = terrain_streaming_active
 			&& previous_depth != requested_depth;
-		const bool selection_invalidated = !terrain_streaming_active || render_window_changed
+		const bool streaming_invalidated = !terrain_streaming_active || render_window_changed
 			|| surface_mode_changed || target_depth_changed || terrain_revision_changed
 			|| tree_was_rebuilt;
 		streaming_camera_position = camera_position;
 		streaming_height = height;
 		terrain_streaming_active = true;
 
-		if(selection_invalidated)
+		if(streaming_invalidated)
 		{
 			double detail_scale = 0.0;
 			size_t target_node_count = 0;
@@ -159,11 +156,9 @@ namespace danikk_space_engine
 				planet_settings, render_window_minimum, render_window_maximum, detail_scale,
 				target_node_count, detail_scale_adjustments);
 			streaming_detail_scale = detail_scale;
-			updateTerrainGenerationSelection(planet_settings);
-			updateTerrainRenderSelection(planet_settings);
 		}
 
-		recordDiagnostics(telemetry, terrain_generation_selection.size(), 0,
-			streaming_detail_scale);
+		const size_t target_node_count = ensureTerrainCoverageNodes(planet_settings);
+		recordDiagnostics(telemetry, target_node_count, 0, streaming_detail_scale);
 	}
 }

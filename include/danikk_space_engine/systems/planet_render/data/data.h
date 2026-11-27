@@ -20,10 +20,6 @@ namespace danikk_space_engine
 		uint64 terrain_tree_revision;
 		/** @brief Adaptive terrain octree and its CPU/GPU mesh cache. */
 		PlanetTerrainTree terrain_tree;
-		/** @brief Nodes needed for current generation coverage and hierarchical render coverage. */
-		DynamicArray<PlanetTerrainNodeId> terrain_generation_selection;
-		/** @brief Nodes selected for drawing in the fixed terrain coverage around the camera. */
-		DynamicArray<PlanetTerrainNodeId> terrain_render_selection;
 		/** @brief Edited regions awaiting propagation into the cached octree. */
 		DynamicArray<PlanetTerrainDirtyRegion> pending_terrain_dirty_regions;
 		/** @brief Latest camera position in the planet's local frame. */
@@ -43,14 +39,14 @@ namespace danikk_space_engine
 		PlanetRenderData(const PlanetData& planet, const PlanetSettings& settings,
 			uint64 runtime_generation_id);
 
-		/** @brief Updates the tree and fixed-size selections when the camera's terrain region changes. */
+		/** @brief Updates camera streaming state and expands the tree for current terrain coverage. */
 		void updateTerrainStreaming(const PlanetData& planet,
 			const glm::dvec3& camera_position,
 			double height, const PlanetSettings& settings, MeshGenerationTelemetry& telemetry);
-		/** @brief Selects generation nodes in the fixed camera-relative coverage region. */
-		void updateTerrainGenerationSelection(const PlanetSettings& planet_settings);
-		/** @brief Selects drawable nodes in the fixed camera-relative coverage region. */
-		void updateTerrainRenderSelection(const PlanetSettings& planet_settings);
+		/** @brief Expands only the octree branches intersecting current generation coverage. */
+		size_t ensureTerrainCoverageNodes(const PlanetSettings& planet_settings);
+		/** @brief Returns the surface-projected camera anchor used by generation and render coverage. */
+		glm::dvec3 getTerrainCoverageAnchor() const;
 		/** @brief Computes the target octree depth from this runtime's camera height. */
 		uint8 getCurrentTerrainDepth() const;
 		/** @brief Computes the target octree depth from height using power-of-two node widths. */

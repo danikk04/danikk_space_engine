@@ -19,7 +19,10 @@ namespace danikk_space_engine
 	void PlanetRenderSystem::acceptGeneratedTerrainNodeMesh(const MeshGenerationJob& job)
 	{
 		DSE_WATCH();
-		if(job.source != MeshGenerationSource::planet_terrain_node) return;
+		if(job.source != MeshGenerationSource::planet_terrain_node)
+		{
+			return;
+		}
 		PlanetData* planet = world.getPlanetSystem().findPlanet(job.planet_id);
 		if(planet == nullptr)
 		{
@@ -76,9 +79,8 @@ namespace danikk_space_engine
 		node.mesh_revision = job.terrain_revision;
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
+		node.last_rendered_timestamp_ms = 0;
 		setMeshGenerationJobPending(job, false);
-		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
-		render_data->updateTerrainRenderSelection(planet_settings);
 		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
 			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);
 	}

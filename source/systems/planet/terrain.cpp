@@ -76,8 +76,8 @@ namespace danikk_space_engine
 			if(includesEdits(mode))
 			{
 				const double maximum_distance = edits.root_id < edits.nodes.size()
-					? glm::length(edits.nodes[edits.root_id].center)
-						+ edits.getRootHalfExtent() * 1.7320508075688772
+					? glm::length(edits.root_center)
+						+ edits.root_half_extent * 1.7320508075688772
 					: radius * 2.0;
 				for(PlanetTerrainEditId edit_id : edits.iterateRay(glm::dvec3(0.0), direction, maximum_distance))
 				{

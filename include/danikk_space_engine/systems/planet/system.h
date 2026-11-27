@@ -1,6 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/systems/planet/data.h>
+#include <danikk_framework/sparse_pool_64.h>
 
 namespace danikk_space_engine
 {
@@ -8,7 +9,7 @@ namespace danikk_space_engine
 	class PlanetSystem
 	{
 		World& world;
-		DynamicArray<PlanetData> planets;
+		danikk_framework::SparsePool64<PlanetData> planets;
 
 	public:
 		/**
@@ -71,7 +72,7 @@ namespace danikk_space_engine
 		/**
 		 * @brief Returns all registered planets as read-only data.
 		 */
-		const DynamicArray<PlanetData>& getPlanets() const { return planets; }
+		const danikk_framework::SparsePool64<PlanetData>& getPlanets() const { return planets; }
 		/** @brief Initializes and calculates the farthest planet extent and nearest surface distance from a camera position. */
 		void updateRenderDistances(const glm::dvec3& camera_position, double camera_far_clip_distance, double& far_render_distance, double& closest_planet_surface_distance) const;
 

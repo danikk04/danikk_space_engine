@@ -16,16 +16,12 @@ namespace danikk_space_engine
 {
 	PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id)
 	{
-		for(PlanetRenderData& data : planet_render_data)
-			if(data.planet_id == planet_id) return &data;
-		return nullptr;
+		return planet_render_data.get(planet_id);
 	}
 
 	const PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id) const
 	{
-		for(const PlanetRenderData& data : planet_render_data)
-			if(data.planet_id == planet_id) return &data;
-		return nullptr;
+		return planet_render_data.get(planet_id);
 	}
 
 	bool PlanetRenderSystem::isPlanetRenderRelevant(const PlanetData& planet,
@@ -40,18 +36,30 @@ namespace danikk_space_engine
 			planet.id, local_camera_position);
 		const double nearby_activation_distance = planet_settings.atmosphere_height
 			+ world.getCameraSystem().far_clip_distance;
-		if(std::abs(surface_height) <= nearby_activation_distance) return true;
+		if(std::abs(surface_height) <= nearby_activation_distance)
+		{
+			return true;
+		}
 
 		const glm::dvec3 to_planet = body.position - camera_position;
 		const double center_distance = glm::length(to_planet);
-		if(center_distance <= planet_settings.radius) return true;
+		if(center_distance <= planet_settings.radius)
+		{
+			return true;
+		}
 		const double angular_radius = std::asin(glm::clamp(
 			planet_settings.radius / center_distance, 0.0, 1.0));
-		if(angular_radius * 2.0 < 0.01) return false;
+		if(angular_radius * 2.0 < 0.01)
+		{
+			return false;
+		}
 
 		const glm::dvec3 direction = to_planet / center_distance;
 		const double camera_front_length = glm::length(camera_front);
-		if(camera_front_length <= 1e-9) return false;
+		if(camera_front_length <= 1e-9)
+		{
+			return false;
+		}
 		const glm::dvec3 normalized_front = camera_front / camera_front_length;
 		const double center_angle = std::acos(glm::clamp(
 			glm::dot(direction, normalized_front), -1.0, 1.0));
@@ -65,12 +73,22 @@ namespace danikk_space_engine
 	PlanetRenderData& PlanetRenderSystem::ensurePlanetRenderData(const PlanetData& planet)
 	{
 		PlanetRenderData* existing = findPlanetRenderData(planet.id);
-		if(existing != nullptr) return *existing;
+		if(existing != nullptr)
+		{
+			return *existing;
+		}
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
 		const uint64 runtime_generation_id = next_runtime_generation_id++;
-		if(next_runtime_generation_id == 0) next_runtime_generation_id = 1;
-		planet_render_data.pushMove(PlanetRenderData(planet, planet_settings, runtime_generation_id));
-		return planet_render_data[planet_render_data.size() - 1];
+		if(next_runtime_generation_id == 0)
+		{
+			next_runtime_generation_id = 1;
+		}
+		PlanetRenderData* render_data = planet_render_data.emplace(planet.id, planet, planet_settings, runtime_generation_id);
+		if(render_data == nullptr)
+		{
+			danikk_engine::formatFatalError("Cannot allocate PlanetRenderData for ID %", planet.id);
+		}
+		return *render_data;
 	}
 
 	void PlanetRenderSystem::updatePlanet(const PlanetData& planet,
@@ -82,7 +100,6 @@ namespace danikk_space_engine
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
 		render_data.updateTerrainStreaming(planet, camera_position, surface_height,
 			planet_settings, world.getTelemetrySystem().mesh_generation_telemetry);
-		evictCachedMeshes(render_data, camera_position);
 	}
 
 	void PlanetRenderSystem::update()
@@ -93,7 +110,7 @@ namespace danikk_space_engine
 		{
 			const glm::dvec3 camera_position = camera.getWorldPosition();
 			const glm::dvec3 camera_front(camera.getFront());
-			const DynamicArray<PlanetData>& planets = world.getPlanetSystem().getPlanets();
+			const danikk_framework::SparsePool64<PlanetData>& planets = world.getPlanetSystem().getPlanets();
 			for(const PlanetData& planet : planets)
 			{
 				double surface_height = 0.0;
@@ -105,39 +122,40 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::removePlanetRenderData(size_t index,
+	void PlanetRenderSystem::removePlanetRenderData(PlanetId planet_id,
 		MeshDeletionReason reason)
 	{
-		if(index >= planet_render_data.size()) return;
-		PlanetRenderData& data = planet_render_data[index];
-		world.getMeshGenerationSystem().cancelPlanetJobs(data.planet_id);
-		data.destroyTerrainTree(world.getTelemetrySystem().mesh_generation_telemetry, reason);
-		for(size_t shift = index + 1; shift < planet_render_data.size(); ++shift)
-			planet_render_data[shift - 1] = static_cast<PlanetRenderData&&>(planet_render_data[shift]);
-		planet_render_data.pop();
+		PlanetRenderData* data = planet_render_data.get(planet_id);
+		if(data == nullptr)
+		{
+			return;
+		}
+		world.getMeshGenerationSystem().cancelPlanetJobs(planet_id);
+		data->destroyTerrainTree(world.getTelemetrySystem().mesh_generation_telemetry, reason);
+		planet_render_data.erase(planet_id);
 	}
 
 	void PlanetRenderSystem::destroyPlanet(PlanetId planet_id)
 	{
-		for(size_t index = 0; index < planet_render_data.size(); ++index)
-			if(planet_render_data[index].planet_id == planet_id)
-			{
-				removePlanetRenderData(index, MeshDeletionReason::planet_removed);
-				return;
-			}
+		removePlanetRenderData(planet_id, MeshDeletionReason::planet_removed);
 	}
 
 	void PlanetRenderSystem::markTerrainDirty(PlanetId planet_id,
 		const PlanetTerrainDirtyRegion& region)
 	{
 		PlanetRenderData* data = findPlanetRenderData(planet_id);
-		if(data != nullptr) data->pending_terrain_dirty_regions.push(region);
+		if(data != nullptr)
+		{
+			data->pending_terrain_dirty_regions.push(region);
+		}
 	}
 
 	void PlanetRenderSystem::shutdown()
 	{
-		while(planet_render_data.size() > 0)
-			removePlanetRenderData(planet_render_data.size() - 1,
-				MeshDeletionReason::planet_system_shutdown);
+		while(!planet_render_data.empty())
+		{
+			const PlanetId planet_id = planet_render_data.begin().id();
+			removePlanetRenderData(planet_id, MeshDeletionReason::planet_system_shutdown);
+		}
 	}
 }
