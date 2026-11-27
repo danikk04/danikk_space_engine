@@ -89,6 +89,7 @@ namespace danikk_space_engine
 
 		void runMeshGenerationTask();
 		void runMeshGenerationJob(size_t job_index);
+		bool hasQueuedMeshGenerationJob() const;
 		void updateMeshJobs();
 		bool findNextBuildPartMeshJob(MeshGenerationJob& job, double& distance_squared) const;
 		bool isMeshJobWanted(const MeshGenerationJob& job) const;

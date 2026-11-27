@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <thread>
 
@@ -38,7 +39,10 @@ namespace danikk_space_engine
 	void MeshGenerationSystem::init()
 	{
 		DSE_WATCH();
-		if(initialized) return;
+		if(initialized)
+		{
+			return;
+		}
 		danikk_framework::formatLogInfo("Init MeshGenerationSystem");
 		{
 			std::lock_guard<std::mutex> guard(task_mutex);
@@ -54,7 +58,9 @@ namespace danikk_space_engine
 		try
 		{
 			for(size_t index = 0; index < thread_pool.workerCount(); ++index)
-				thread_pool.submit([this] { runMeshGenerationTask(); });
+			{
+				thread_pool.submit(std::bind(&MeshGenerationSystem::runMeshGenerationTask, this));
+			}
 		}
 		catch(...)
 		{
@@ -73,7 +79,10 @@ namespace danikk_space_engine
 		}
 		initialized = true;
 		generation_id++;
-		if(generation_id == 0) generation_id++;
+		if(generation_id == 0)
+		{
+			generation_id++;
+		}
 		{
 			std::lock_guard<std::mutex> guard(task_mutex);
 			active_generation_id = generation_id;
@@ -84,15 +93,24 @@ namespace danikk_space_engine
 	void MeshGenerationSystem::shutdown()
 	{
 		DSE_WATCH();
-		if(!initialized) return;
+		if(!initialized)
+		{
+			return;
+		}
 		danikk_framework::formatLogInfo("Shutdown MeshGenerationSystem");
 		{
 			std::lock_guard<std::mutex> guard(task_mutex);
 			stopping_tasks = true;
 			for(MeshGenerationJob& job : jobs)
 			{
-				if(job.state == MeshGenerationJobState::processing) job.cancelled = true;
-				else job = MeshGenerationJob();
+				if(job.state == MeshGenerationJobState::processing)
+				{
+					job.cancelled = true;
+				}
+				else
+				{
+					job = MeshGenerationJob();
+				}
 			}
 		}
 		job_available.notify_all();
@@ -116,11 +134,17 @@ namespace danikk_space_engine
 	void MeshGenerationSystem::invalidateBuildObjectMesh(BuildObjectId build_object_id)
 	{
 		DSE_WATCH();
-		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id)) return;
+		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
+		{
+			return;
+		}
 		BuildObject& object = world.getBuildObjectSystem().getBuildObject(build_object_id);
 		object.detail_mesh_dirty = true;
 		object.detail_mesh_queued = false;
-		if(++object.detail_mesh_revision == 0) ++object.detail_mesh_revision;
+		if(++object.detail_mesh_revision == 0)
+		{
+			++object.detail_mesh_revision;
+		}
 	}
 
 	bool MeshGenerationSystem::findNextBuildPartMeshJob(
@@ -134,14 +158,23 @@ namespace danikk_space_engine
 		for(WorldBodyId world_body_id : world.getWorldBodySystem().getUsedWorldBodyIds())
 		{
 			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(world_body_id);
-			if(object_id == static_cast<BuildObjectId>(-1)) continue;
+			if(object_id == static_cast<BuildObjectId>(-1))
+			{
+				continue;
+			}
 			const BuildObject& object = world.getBuildObjectSystem().getBuildObject(object_id);
-			if(!object.detail_mesh_dirty || object.detail_mesh_queued) continue;
+			if(!object.detail_mesh_dirty || object.detail_mesh_queued)
+			{
+				continue;
+			}
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(world_body_id);
 			const glm::dvec3 offset = body.position - camera_position;
 			const double distance_squared = has_camera
 				? glm::dot(offset, offset) : std::numeric_limits<double>::infinity();
-			if(found && distance_squared >= best_distance_squared) continue;
+			if(found && distance_squared >= best_distance_squared)
+			{
+				continue;
+			}
 			job = MeshGenerationJob();
 			job.source = MeshGenerationSource::build_parts;
 			job.source_revision = object.detail_mesh_revision;
@@ -157,10 +190,15 @@ namespace danikk_space_engine
 	bool MeshGenerationSystem::isMeshJobWanted(const MeshGenerationJob& job) const
 	{
 		if(job.source == MeshGenerationSource::planet_terrain_node)
+		{
 			return world.getPlanetRenderSystem().isMeshGenerationJobWanted(job);
+		}
 		if(job.source != MeshGenerationSource::build_parts
 			|| !world.getWorldBodySystem().isWorldBodyActive(job.world_body_id)
-			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id)) return false;
+			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id))
+		{
+			return false;
+		}
 		const BuildObject& object = world.getBuildObjectSystem().getBuildObject(job.build_object_id);
 		return object.world_body_id == job.world_body_id
 			&& object.generation_id == job.source_generation_id
@@ -176,13 +214,22 @@ namespace danikk_space_engine
 		}
 		if(job.source != MeshGenerationSource::build_parts
 			|| !world.getWorldBodySystem().isWorldBodyActive(job.world_body_id)
-			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id)) return;
+			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id))
+		{
+			return;
+		}
 		BuildObject& object = world.getBuildObjectSystem().getBuildObject(job.build_object_id);
 		if(object.world_body_id != job.world_body_id
 			|| object.generation_id != job.source_generation_id
-			|| object.detail_mesh_revision != job.source_revision) return;
+			|| object.detail_mesh_revision != job.source_revision)
+		{
+			return;
+		}
 		object.detail_mesh_queued = pending;
-		if(!pending) object.detail_mesh_dirty = true;
+		if(!pending)
+		{
+			object.detail_mesh_dirty = true;
+		}
 	}
 
 	void MeshGenerationSystem::markMeshJobScheduled(const MeshGenerationJob& job)
@@ -194,14 +241,22 @@ namespace danikk_space_engine
 		}
 		if(job.source != MeshGenerationSource::build_parts
 			|| !world.getWorldBodySystem().isWorldBodyActive(job.world_body_id)
-			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id)) return;
+			|| !world.getBuildObjectSystem().isBuildObjectActive(job.build_object_id))
+		{
+			return;
+		}
 		BuildObject& object = world.getBuildObjectSystem().getBuildObject(job.build_object_id);
 		if(object.world_body_id != job.world_body_id
 			|| object.generation_id != job.source_generation_id
-			|| object.detail_mesh_revision != job.source_revision || !object.detail_mesh_dirty) return;
+			|| object.detail_mesh_revision != job.source_revision || !object.detail_mesh_dirty)
+		{
+			return;
+		}
 		if(object.detail_mesh.mesh != nullptr)
+		{
 			world.getTelemetrySystem().mesh_generation_telemetry.recordMeshDeletion(
 				MeshDeletionReason::detail_mesh_rebuild);
+		}
 		destroyMeshRenderData(object.detail_mesh);
 		object.detail_mesh_dirty = false;
 		object.detail_mesh_queued = true;
@@ -215,7 +270,9 @@ namespace danikk_space_engine
 		if(tryTakeCompletedJob(generated) && generated.generation_id == generation_id)
 		{
 			if(generated.source == MeshGenerationSource::planet_terrain_node)
+			{
 				world.getPlanetRenderSystem().acceptGeneratedTerrainNodeMesh(generated);
+			}
 			else if(generated.source == MeshGenerationSource::build_parts
 				&& world.getWorldBodySystem().isWorldBodyActive(generated.world_body_id)
 				&& world.getBuildObjectSystem().isBuildObjectActive(generated.build_object_id))
@@ -227,9 +284,7 @@ namespace danikk_space_engine
 					if(object.detail_mesh_revision == generated.source_revision)
 					{
 						createMeshRenderData(object.detail_mesh,
-							generated.point_positions.data(), generated.point_positions.size(),
-							generated.triangle_point_indices.data(), generated.triangle_point_indices.size(),
-							generated.triangle_material_ids.data(), generated.triangle_material_ids.size());
+							generated.point_positions.data(), generated.point_positions.size(), generated.triangle_point_indices.data(), generated.triangle_point_indices.size(), generated.triangle_material_ids.data(), generated.triangle_material_ids.size());
 						object.detail_mesh_position = generated.mesh_position;
 						object.detail_mesh_queued = false;
 						object.detail_mesh_bounds_valid = false;
@@ -245,8 +300,10 @@ namespace danikk_space_engine
 							object.detail_mesh_bounds_center = (minimum + maximum) * 0.5f;
 							object.detail_mesh_bounds_radius = 0.0f;
 							for(const vec3& position : generated.point_positions)
+							{
 								object.detail_mesh_bounds_radius = glm::max(object.detail_mesh_bounds_radius,
 									glm::length(position - object.detail_mesh_bounds_center));
+							}
 							object.detail_mesh_bounds_valid = true;
 						}
 					}
@@ -284,24 +341,41 @@ namespace danikk_space_engine
 			size_t job_index = jobs.size();
 			{
 				std::unique_lock<std::mutex> lock(task_mutex);
-				job_available.wait(lock, [this]
+				while(!stopping_tasks && !hasQueuedMeshGenerationJob())
 				{
-					if(stopping_tasks) return true;
-					for(const MeshGenerationJob& job : jobs)
-						if(job.state == MeshGenerationJobState::queued) return true;
-					return false;
-				});
-				if(stopping_tasks) return;
+					job_available.wait(lock);
+				}
+				if(stopping_tasks)
+				{
+					return;
+				}
 				for(size_t index = 0; index < jobs.size(); ++index)
+				{
 					if(jobs[index].state == MeshGenerationJobState::queued)
 					{
 						job_index = index;
 						jobs[index].state = MeshGenerationJobState::processing;
 						break;
 					}
+				}
 			}
-			if(job_index < jobs.size()) runMeshGenerationJob(job_index);
+			if(job_index < jobs.size())
+			{
+				runMeshGenerationJob(job_index);
+			}
 		}
+	}
+
+	bool MeshGenerationSystem::hasQueuedMeshGenerationJob() const
+	{
+		for(const MeshGenerationJob& job : jobs)
+		{
+			if(job.state == MeshGenerationJobState::queued)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	void MeshGenerationSystem::runMeshGenerationJob(size_t job_index)
@@ -326,10 +400,12 @@ namespace danikk_space_engine
 		const uint64 generation_nanoseconds = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
 			std::chrono::steady_clock::now() - generation_start_time).count());
 		if(job.source == MeshGenerationSource::planet_terrain_node)
+		{
 			world.getTelemetrySystem().mesh_generation_telemetry.recordPlanetMeshGeneration(
 				job.terrain_node_depth,
 				generation_succeeded ? job.triangle_point_indices.size() / 3 : 0,
 				generation_nanoseconds);
+		}
 
 		std::lock_guard<std::mutex> lock(task_mutex);
 		generation_sample_total_nanoseconds += generation_nanoseconds;
@@ -355,7 +431,10 @@ namespace danikk_space_engine
 	void MeshGenerationSystem::updateMeshJobs()
 	{
 		DSE_WATCH();
-		if(!initialized) return;
+		if(!initialized)
+		{
+			return;
+		}
 		PlanetMeshQueueTelemetry snapshot;
 		size_t empty_job_indices[8] = {};
 		size_t empty_job_count = 0;
@@ -363,14 +442,19 @@ namespace danikk_space_engine
 			std::lock_guard<std::mutex> guard(task_mutex);
 			for(MeshGenerationJob& job : jobs)
 			{
-				if(job.state != MeshGenerationJobState::queued || isMeshJobWanted(job)) continue;
+				if(job.state != MeshGenerationJobState::queued || isMeshJobWanted(job))
+				{
+					continue;
+				}
 				setMeshJobPending(job, false);
 				job = MeshGenerationJob();
 			}
 			for(size_t index = 0; index < jobs.size(); ++index)
 			{
 				if(jobs[index].state == MeshGenerationJobState::empty)
+				{
 					empty_job_indices[empty_job_count++] = index;
+				}
 			}
 		}
 
@@ -385,7 +469,10 @@ namespace danikk_space_engine
 				planet_job, planet_distance_squared);
 			const bool has_build_part_job = findNextBuildPartMeshJob(
 				build_part_job, build_part_distance_squared);
-			if(!has_planet_job && !has_build_part_job) break;
+			if(!has_planet_job && !has_build_part_job)
+			{
+				break;
+			}
 
 			MeshGenerationJob& selected_job = has_planet_job
 				&& (!has_build_part_job || planet_distance_squared <= build_part_distance_squared)
@@ -405,21 +492,36 @@ namespace danikk_space_engine
 			for(const MeshGenerationJob& job : jobs)
 			{
 				if(job.state == MeshGenerationJobState::empty
-					|| job.source != MeshGenerationSource::planet_terrain_node) continue;
+					|| job.source != MeshGenerationSource::planet_terrain_node)
+				{
+					continue;
+				}
 				if(job.state == MeshGenerationJobState::queued)
 				{
 					snapshot.queued++;
-					if(job.node_width <= 128.0) snapshot.fine_queued++;
+					if(job.node_width <= 128.0)
+					{
+						snapshot.fine_queued++;
+					}
 				}
 				else if(job.state == MeshGenerationJobState::processing)
 				{
 					snapshot.active++;
-					if(job.node_width <= 128.0) snapshot.fine_active++;
+					if(job.node_width <= 128.0)
+					{
+						snapshot.fine_active++;
+					}
 				}
-				else if(job.state == MeshGenerationJobState::completed) snapshot.completed++;
+				else if(job.state == MeshGenerationJobState::completed)
+				{
+					snapshot.completed++;
+				}
 			}
 		}
-		if(jobs_added) job_available.notify_all();
+		if(jobs_added)
+		{
+			job_available.notify_all();
+		}
 		world.getTelemetrySystem().mesh_generation_telemetry.setPlanetMeshQueueSnapshot(snapshot);
 	}
 
@@ -428,7 +530,10 @@ namespace danikk_space_engine
 		std::lock_guard<std::mutex> guard(task_mutex);
 		for(size_t index = 0; index < jobs.size(); ++index)
 		{
-			if(jobs[index].state != MeshGenerationJobState::completed) continue;
+			if(jobs[index].state != MeshGenerationJobState::completed)
+			{
+				continue;
+			}
 			if(jobs[index].generation_id != active_generation_id)
 			{
 				jobs[index] = MeshGenerationJob();
@@ -448,9 +553,18 @@ namespace danikk_space_engine
 		{
 			if(job.state == MeshGenerationJobState::empty
 				|| job.source != MeshGenerationSource::planet_terrain_node
-				|| job.planet_id != planet_id) continue;
-			if(job.state == MeshGenerationJobState::processing) job.cancelled = true;
-			else job = MeshGenerationJob();
+				|| job.planet_id != planet_id)
+			{
+				continue;
+			}
+			if(job.state == MeshGenerationJobState::processing)
+			{
+				job.cancelled = true;
+			}
+			else
+			{
+				job = MeshGenerationJob();
+			}
 		}
 		job_available.notify_all();
 	}

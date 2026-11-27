@@ -29,6 +29,67 @@ namespace danikk_space_engine
 			double density;
 		};
 
+		uint32 getLatticePointId(size_t points_per_axis, size_t x, size_t y, size_t z)
+		{
+			return static_cast<uint32>((z * points_per_axis + y) * points_per_axis + x);
+		}
+
+		glm::dvec3 getLatticePointPosition(const MeshGenerationJob& job,
+			size_t x, size_t y, size_t z)
+		{
+			return job.node_minimum + glm::dvec3(
+				static_cast<double>(x) * job.voxel_size,
+				static_cast<double>(y) * job.voxel_size,
+				static_cast<double>(z) * job.voxel_size);
+		}
+
+		uint32 getEdgeVertex(MeshGenerationJob& job, const GridPoint& first,
+			const GridPoint& second, DynamicArray<uint64>& edge_keys,
+			DynamicArray<uint32>& edge_values, size_t edge_cache_mask)
+		{
+			const uint64 key = math::edgeKey(first.id, second.id);
+			uint64 hash = key;
+			hash ^= hash >> 33;
+			hash *= 0xff51afd7ed558ccdULL;
+			hash ^= hash >> 33;
+			hash *= 0xc4ceb9fe1a85ec53ULL;
+			hash ^= hash >> 33;
+			size_t slot_index = static_cast<size_t>(hash) & edge_cache_mask;
+			while(edge_keys[slot_index] != empty_edge_key && edge_keys[slot_index] != key)
+			{
+				slot_index = (slot_index + 1) & edge_cache_mask;
+			}
+			if(edge_keys[slot_index] == key)
+			{
+				return edge_values[slot_index];
+			}
+
+			const double density_delta = first.density - second.density;
+			const double interpolation = std::clamp(
+				std::abs(density_delta) > 1e-12 ? first.density / density_delta : 0.5,
+				0.0, 1.0);
+			const glm::dvec3 position = glm::mix(first.position, second.position, interpolation);
+			const uint32 vertex_index = static_cast<uint32>(job.point_positions.size());
+			job.point_positions.push(vec3(position - job.node_minimum));
+			edge_keys[slot_index] = key;
+			edge_values[slot_index] = vertex_index;
+			return vertex_index;
+		}
+
+		void appendTriangle(MeshGenerationJob& job, uint32 a, uint32 b, uint32 c,
+			const glm::dvec3& outward)
+		{
+			const vec3 pa = job.point_positions[a];
+			const vec3 pb = job.point_positions[b];
+			const vec3 pc = job.point_positions[c];
+			if(glm::dot(glm::cross(pb - pa, pc - pa), vec3(outward)) < 0.0f)
+			{
+				std::swap(b, c);
+			}
+			job.triangle_point_indices.push(a);
+			job.triangle_point_indices.push(b);
+			job.triangle_point_indices.push(c);
+		}
 	}
 
 	namespace mesh_generation_internal
@@ -50,17 +111,6 @@ namespace danikk_space_engine
 			const size_t cells_per_axis = static_cast<size_t>(std::ceil(job.node_width / job.voxel_size));
 			const size_t points_per_axis = cells_per_axis + 1;
 			const size_t lattice_point_count = points_per_axis * points_per_axis * points_per_axis;
-			const auto pointId = [points_per_axis](size_t x, size_t y, size_t z)
-			{
-				return static_cast<uint32>((z * points_per_axis + y) * points_per_axis + x);
-			};
-			const auto pointPosition = [&job](size_t x, size_t y, size_t z)
-			{
-				return job.node_minimum + glm::dvec3(
-					static_cast<double>(x) * job.voxel_size,
-					static_cast<double>(y) * job.voxel_size,
-					static_cast<double>(z) * job.voxel_size);
-			};
 			DynamicArray<double> densities;
 			densities.resize(lattice_point_count);
 			for(size_t z = 0; z < points_per_axis; z++)
@@ -69,10 +119,8 @@ namespace danikk_space_engine
 				{
 					for(size_t x = 0; x < points_per_axis; x++)
 					{
-						const size_t point_index = pointId(x, y, z);
-						densities[point_index] = world.getPlanetSystem().getPlanetDensity(
-							job.planet_id, pointPosition(x, y, z),
-							PlanetTerrainMode::cave_field_with_edits);
+						const size_t point_index = getLatticePointId(points_per_axis, x, y, z);
+						densities[point_index] = world.getPlanetSystem().getPlanetDensity(job.planet_id, getLatticePointPosition(job, x, y, z), PlanetTerrainMode::cave_field_with_edits);
 					}
 				}
 			}
@@ -86,35 +134,6 @@ namespace danikk_space_engine
 			DynamicArray<uint32> edge_values;
 			edge_values.resize(edge_cache_size, 0);
 			const size_t edge_cache_mask = edge_cache_size - 1;
-			const auto getEdgeVertex = [&](const GridPoint& first, const GridPoint& second)
-			{
-				const uint64 key = math::edgeKey(first.id, second.id);
-				uint64 hash = key;
-				hash ^= hash >> 33;
-				hash *= 0xff51afd7ed558ccdULL;
-				hash ^= hash >> 33;
-				hash *= 0xc4ceb9fe1a85ec53ULL;
-				hash ^= hash >> 33;
-				size_t slot_index = static_cast<size_t>(hash) & edge_cache_mask;
-				while(edge_keys[slot_index] != empty_edge_key && edge_keys[slot_index] != key)
-				{
-					slot_index = (slot_index + 1) & edge_cache_mask;
-				}
-				if(edge_keys[slot_index] == key) return edge_values[slot_index];
-
-				// Start with linear interpolation between the cached lattice samples.
-				const double density_delta = first.density - second.density;
-				const double interpolation = std::clamp(
-					std::abs(density_delta) > 1e-12 ? first.density / density_delta : 0.5,
-					0.0, 1.0);
-				glm::dvec3 position = glm::mix(first.position, second.position, interpolation);
-				const uint32 vertex_index = static_cast<uint32>(job.point_positions.size());
-				job.point_positions.push(vec3(position - job.node_minimum));
-				edge_keys[slot_index] = key;
-				edge_values[slot_index] = vertex_index;
-				return vertex_index;
-			};
-
 			constexpr uint8 cube_corner_offsets[8][3]{
 				{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0},
 				{0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}};
@@ -123,17 +142,6 @@ namespace danikk_space_engine
 				{0, 3, 7, 6}, {0, 7, 4, 6}, {0, 4, 5, 6}};
 			job.point_positions.reserve(cell_count * 8);
 			job.triangle_point_indices.reserve(cell_count * 12);
-			const auto appendTriangle = [&job](uint32 a, uint32 b, uint32 c, const glm::dvec3& outward)
-			{
-				const vec3 pa = job.point_positions[a];
-				const vec3 pb = job.point_positions[b];
-				const vec3 pc = job.point_positions[c];
-				if(glm::dot(glm::cross(pb - pa, pc - pa), vec3(outward)) < 0.0f) std::swap(b, c);
-				job.triangle_point_indices.push(a);
-				job.triangle_point_indices.push(b);
-				job.triangle_point_indices.push(c);
-			};
-
 			for(size_t z = 0; z < cells_per_axis; z++)
 			{
 				for(size_t y = 0; y < cells_per_axis; y++)
@@ -146,8 +154,8 @@ namespace danikk_space_engine
 							const size_t px = x + cube_corner_offsets[corner][0];
 							const size_t py = y + cube_corner_offsets[corner][1];
 							const size_t pz = z + cube_corner_offsets[corner][2];
-							const uint32 id = pointId(px, py, pz);
-							cube_points[corner] = {id, pointPosition(px, py, pz), densities[id]};
+							const uint32 id = getLatticePointId(points_per_axis, px, py, pz);
+							cube_points[corner] = {id, getLatticePointPosition(job, px, py, pz), densities[id]};
 						}
 
 						for(const auto& tetrahedron : tetrahedra)
@@ -175,32 +183,35 @@ namespace danikk_space_engine
 									outside_count++;
 								}
 							}
-							if(inside_count == 0 || outside_count == 0) continue;
+							if(inside_count == 0 || outside_count == 0)
+							{
+								continue;
+							}
 							inside_center /= static_cast<double>(inside_count);
 							outside_center /= static_cast<double>(outside_count);
 							const glm::dvec3 outward = outside_center - inside_center;
 							if(inside_count == 1)
 							{
-								appendTriangle(
-									getEdgeVertex(inside_points[0], outside_points[0]),
-									getEdgeVertex(inside_points[0], outside_points[1]),
-									getEdgeVertex(inside_points[0], outside_points[2]), outward);
+								appendTriangle(job,
+									getEdgeVertex(job, inside_points[0], outside_points[0], edge_keys, edge_values, edge_cache_mask),
+									getEdgeVertex(job, inside_points[0], outside_points[1], edge_keys, edge_values, edge_cache_mask),
+									getEdgeVertex(job, inside_points[0], outside_points[2], edge_keys, edge_values, edge_cache_mask), outward);
 							}
 							else if(inside_count == 3)
 							{
-								appendTriangle(
-									getEdgeVertex(outside_points[0], inside_points[0]),
-									getEdgeVertex(outside_points[0], inside_points[1]),
-									getEdgeVertex(outside_points[0], inside_points[2]), outward);
+								appendTriangle(job,
+									getEdgeVertex(job, outside_points[0], inside_points[0], edge_keys, edge_values, edge_cache_mask),
+									getEdgeVertex(job, outside_points[0], inside_points[1], edge_keys, edge_values, edge_cache_mask),
+									getEdgeVertex(job, outside_points[0], inside_points[2], edge_keys, edge_values, edge_cache_mask), outward);
 							}
 							else
 							{
-								const uint32 inside_outside_00 = getEdgeVertex(inside_points[0], outside_points[0]);
-								const uint32 inside_outside_01 = getEdgeVertex(inside_points[0], outside_points[1]);
-								const uint32 inside_outside_10 = getEdgeVertex(inside_points[1], outside_points[0]);
-								const uint32 inside_outside_11 = getEdgeVertex(inside_points[1], outside_points[1]);
-								appendTriangle(inside_outside_00, inside_outside_01, inside_outside_11, outward);
-								appendTriangle(inside_outside_00, inside_outside_11, inside_outside_10, outward);
+								const uint32 inside_outside_00 = getEdgeVertex(job, inside_points[0], outside_points[0], edge_keys, edge_values, edge_cache_mask);
+								const uint32 inside_outside_01 = getEdgeVertex(job, inside_points[0], outside_points[1], edge_keys, edge_values, edge_cache_mask);
+								const uint32 inside_outside_10 = getEdgeVertex(job, inside_points[1], outside_points[0], edge_keys, edge_values, edge_cache_mask);
+								const uint32 inside_outside_11 = getEdgeVertex(job, inside_points[1], outside_points[1], edge_keys, edge_values, edge_cache_mask);
+								appendTriangle(job, inside_outside_00, inside_outside_01, inside_outside_11, outward);
+								appendTriangle(job, inside_outside_00, inside_outside_11, inside_outside_10, outward);
 							}
 						}
 					}

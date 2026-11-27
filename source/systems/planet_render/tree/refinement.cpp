@@ -1,20 +1,10 @@
 #include <algorithm>
 #include <cmath>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/tree/tree.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
-	double PlanetTerrainTree::getTargetHalfExtent(const glm::dvec3& camera_position,
-		double detail_scale, const glm::dvec3& center) const
-	{
-		const double distance = glm::length(camera_position - center);
-		const double minimum = minimum_node_width * 0.5;
-		return std::clamp(minimum + detail_scale * distance, minimum, 262144.0);
-	}
-
 	void PlanetTerrainTree::updateRenderWindow(const glm::dvec3& camera_position, double height,
 		const PlanetSettings& settings, glm::dvec3& render_window_minimum,
 		glm::dvec3& render_window_maximum)
@@ -28,7 +18,9 @@ namespace danikk_space_engine
 		{
 			const double camera_distance = glm::length(camera_position);
 			if(camera_distance > 1e-9)
+			{
 				anchor *= (camera_distance - height) / camera_distance;
+			}
 			const double horizon_distance = std::sqrt(glm::max(0.0,
 				(camera_distance - settings.radius) * (camera_distance + settings.radius)));
 			half_window_extent = glm::max(192.0, horizon_distance + 192.0);
@@ -166,71 +158,4 @@ namespace danikk_space_engine
 		}
 		return false;
 	}
-
-	void PlanetTerrainTree::calculateStreamingDetailScale(const glm::dvec3& camera_position, double height,
-		const PlanetSettings& settings, glm::dvec3& render_window_minimum,
-		glm::dvec3& render_window_maximum, double& detail_scale,
-		size_t& target_node_count, size_t& detail_scale_adjustments)
-	{
-		DSE_WATCH();
-		detail_scale = height < 0.0 ? 0.01 : 0.015;
-		target_node_count = 0;
-		detail_scale_adjustments = 0;
-		updateRenderWindow(camera_position, height, settings,
-			render_window_minimum, render_window_maximum);
-		target_node_count = 0;
-		countTargetNodesRecursive(root_center, root_half_extent, 0,
-			camera_position, height, settings, detail_scale, render_window_minimum,
-			render_window_maximum, target_node_count);
-		while(target_node_count > maximum_target_nodes && detail_scale_adjustments < 32)
-		{
-			detail_scale *= 1.5;
-			detail_scale_adjustments++;
-			updateRenderWindow(camera_position, height, settings,
-				render_window_minimum, render_window_maximum);
-			target_node_count = 0;
-			countTargetNodesRecursive(root_center, root_half_extent, 0,
-				camera_position, height, settings, detail_scale, render_window_minimum,
-				render_window_maximum, target_node_count);
-		}
-	}
-
-	size_t PlanetTerrainTree::countTargetNodesRecursive(const glm::dvec3& center,
-		double half_extent, uint8 depth, const glm::dvec3& camera_position,
-		double height, const PlanetSettings& settings, double detail_scale,
-		const glm::dvec3& render_window_minimum,
-		const glm::dvec3& render_window_maximum, size_t& total) const
-	{
-		PlanetTerrainNode candidate;
-		if(!candidate.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-			center, camera_position, height, settings, half_extent)) return 0;
-		if(half_extent <= getTargetHalfExtent(camera_position, detail_scale, center)
-			|| depth >= maximum_depth)
-		{
-			if(++total > maximum_target_nodes)
-			{
-				return maximum_target_nodes + 1;
-			}
-			return 1;
-		}
-
-		const double child_half_extent = half_extent * 0.5;
-		size_t count = 0;
-		for(uint8 child_index = 0; child_index < 8; ++child_index)
-		{
-			const glm::dvec3 child_center = center + glm::dvec3(
-				(child_index & 1) ? child_half_extent : -child_half_extent,
-				(child_index & 2) ? child_half_extent : -child_half_extent,
-				(child_index & 4) ? child_half_extent : -child_half_extent);
-			count += countTargetNodesRecursive(child_center, child_half_extent,
-				static_cast<uint8>(depth + 1), camera_position, height, settings,
-				detail_scale, render_window_minimum, render_window_maximum, total);
-			if(count > maximum_target_nodes)
-			{
-				return count;
-			}
-		}
-		return count;
-	}
-
 }

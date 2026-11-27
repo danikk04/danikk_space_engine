@@ -104,8 +104,7 @@ namespace danikk_space_engine
 					{
 						const uint32 point_id = getMarchingCubesLatticePointId(points_per_axis, x, y, z);
 						const glm::dvec3 position = getMarchingCubesLatticePointPosition(job, x, y, z);
-						densities[point_id] = world.getPlanetSystem().getPlanetDensity(
-							job.planet_id, position, PlanetTerrainMode::cave_field_with_edits);
+						densities[point_id] = world.getPlanetSystem().getPlanetDensity(job.planet_id, position, PlanetTerrainMode::cave_field_with_edits);
 					}
 				}
 			}
@@ -142,12 +141,10 @@ namespace danikk_space_engine
 							const size_t point_x = x + cube_corner_offsets[corner][0];
 							const size_t point_y = y + cube_corner_offsets[corner][1];
 							const size_t point_z = z + cube_corner_offsets[corner][2];
-							const uint32 point_id = getMarchingCubesLatticePointId(
-								points_per_axis, point_x, point_y, point_z);
+							const uint32 point_id = getMarchingCubesLatticePointId(points_per_axis, point_x, point_y, point_z);
 							corner_ids[corner] = point_id;
 							corner_densities[corner] = densities[point_id];
-							corner_positions[corner] = getMarchingCubesLatticePointPosition(
-								job, point_x, point_y, point_z);
+							corner_positions[corner] = getMarchingCubesLatticePointPosition(job, point_x, point_y, point_z);
 							if(corner_densities[corner] >= 0.0)
 							{
 								case_index |= static_cast<uint8>(1U << corner);
@@ -186,15 +183,13 @@ namespace danikk_space_engine
 						inside_center /= static_cast<double>(inside_count);
 						outside_center /= static_cast<double>(outside_count);
 						const glm::dvec3 outward = outside_center - inside_center;
-						const uint8* triangle_indices =
-							marching_cubes_tables::regular_cell_triangle_indices[cell_class];
+						const uint8* triangle_indices = marching_cubes_tables::regular_cell_triangle_indices[cell_class];
 						for(uint8 triangle = 0; triangle < triangle_count; triangle++)
 						{
 							const uint8 first = triangle_indices[triangle * 3];
 							const uint8 second = triangle_indices[triangle * 3 + 1];
 							const uint8 third = triangle_indices[triangle * 3 + 2];
-							appendMarchingCubesTriangle(job, cell_vertex_ids[first],
-								cell_vertex_ids[second], cell_vertex_ids[third], outward);
+							appendMarchingCubesTriangle(job, cell_vertex_ids[first], cell_vertex_ids[second], cell_vertex_ids[third], outward);
 						}
 					}
 				}

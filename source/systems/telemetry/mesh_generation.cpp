@@ -132,7 +132,6 @@ namespace danikk_space_engine
 		terrain_tree_frame.nodes += snapshot.nodes;
 		terrain_tree_frame.active_nodes += snapshot.active_nodes;
 		terrain_tree_frame.target_nodes += snapshot.target_nodes;
-		terrain_tree_frame.detail_scale_adjustments += snapshot.detail_scale_adjustments;
 		terrain_tree_frame.generation_pending_nodes += snapshot.generation_pending_nodes;
 		terrain_tree_frame.queued_jobs += snapshot.queued_jobs;
 		terrain_tree_frame.fine_queued += snapshot.fine_queued;
@@ -144,7 +143,6 @@ namespace danikk_space_engine
 			&& (terrain_tree_frame.finest_active_half_extent == 0.0
 				|| snapshot.finest_active_half_extent < terrain_tree_frame.finest_active_half_extent))
 			terrain_tree_frame.finest_active_half_extent = snapshot.finest_active_half_extent;
-		terrain_tree_frame.detail_scale_total += snapshot.detail_scale_total;
 		if(snapshot.cache_capacity > 0)
 		{
 			terrain_tree_frame.cached_meshes += snapshot.cached_meshes;

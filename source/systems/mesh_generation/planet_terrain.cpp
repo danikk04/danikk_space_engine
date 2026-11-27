@@ -24,16 +24,15 @@ namespace danikk_space_engine
 					mesh_generation_internal::generatePlanetTerrainNodeMarchingCubes(world, job);
 					return;
 			}
-			danikk_engine::formatFatalError("Unsupported planet mesh generator %",
-				static_cast<uint32>(job.planet_mesh_generator));
+			danikk_engine::formatFatalError("Unsupported planet mesh generator %", static_cast<uint32>(job.planet_mesh_generator));
 		}
 
-	/**
-	 * @brief Generates a planet terrain node and assigns each surface triangle its material.
-	 * @param job Generation identity, settings, edits, node bounds, and output arrays.
-	 * The arrays may remain empty when the sampled field contains no surface in this node.
-	 * This task-side function does not allocate World resources or upload a mesh.
-	 */
+		/**
+		 * @brief Generates a planet terrain node and assigns each surface triangle its material.
+		 * @param job Generation identity, settings, edits, node bounds, and output arrays.
+		 * The arrays may remain empty when the sampled field contains no surface in this node.
+		 * This task-side function does not allocate World resources or upload a mesh.
+		 */
 		void generatePlanetTerrainNodeMesh(World& world, MeshGenerationJob& job)
 		{
 			/**
@@ -41,7 +40,10 @@ namespace danikk_space_engine
 			 */
 			DSE_WATCH();
 			const PlanetData* planet = world.getPlanetSystem().findPlanet(job.planet_id);
-			if(planet == nullptr || planet->terrain_revision != job.terrain_revision) return;
+			if(planet == nullptr || planet->terrain_revision != job.terrain_revision)
+			{
+				return;
+			}
 			generatePlanetNodeGeometry(world, job);
 
 			const size_t triangle_count = job.triangle_point_indices.size() / 3;
@@ -54,8 +56,7 @@ namespace danikk_space_engine
 				const vec3 c = job.point_positions[job.triangle_point_indices[first_index + 2]];
 				const glm::dvec3 triangle_center = job.node_minimum
 					+ (glm::dvec3(a) + glm::dvec3(b) + glm::dvec3(c)) / 3.0;
-				job.triangle_material_ids.push(world.getPlanetSystem().getPlanetMaterial(
-					job.planet_id, triangle_center, PlanetTerrainMode::heightmap_with_edits));
+				job.triangle_material_ids.push(world.getPlanetSystem().getPlanetMaterial(job.planet_id, triangle_center, PlanetTerrainMode::heightmap_with_edits));
 			}
 		}
 	}

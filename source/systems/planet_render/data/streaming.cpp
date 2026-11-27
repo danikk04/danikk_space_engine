@@ -15,24 +15,6 @@ namespace danikk_space_engine
 	{
 	}
 
-	namespace
-	{
-		bool areTerrainRenderWindowsEqual(const glm::dvec3& minimum_a,
-			const glm::dvec3& maximum_a, const glm::dvec3& minimum_b,
-			const glm::dvec3& maximum_b)
-		{
-			for(uint8 axis = 0; axis < 3; ++axis)
-			{
-				if(minimum_a[axis] != minimum_b[axis]
-					|| maximum_a[axis] != maximum_b[axis])
-				{
-					return false;
-				}
-			}
-			return true;
-		}
-	}
-
 	void PlanetRenderData::destroyTerrainTree(MeshGenerationTelemetry& telemetry,
 		MeshDeletionReason reason)
 	{
@@ -121,44 +103,18 @@ namespace danikk_space_engine
 		const PlanetSettings& planet_settings, MeshGenerationTelemetry& telemetry)
 	{
 		DSE_WATCH();
-		const bool terrain_revision_changed = terrain_tree_revision != planet.terrain_revision;
-		const size_t previous_node_count = terrain_tree.nodes.size();
-		const PlanetTerrainNodeId previous_root_id = terrain_tree.root_id;
-		const uint8 previous_depth = terrain_streaming_active ? getCurrentTerrainDepth() : 0;
 		applyTerrainChangesToTree(planet, telemetry);
-		const bool tree_was_rebuilt = previous_root_id != terrain_tree.root_id
-			|| terrain_tree.nodes.size() < previous_node_count;
-		const uint8 requested_depth = getTerrainDepth(height);
 		glm::dvec3 requested_window_minimum;
 		glm::dvec3 requested_window_maximum;
 		terrain_tree.updateRenderWindow(camera_position, height, planet_settings,
 			requested_window_minimum, requested_window_maximum);
-		const bool render_window_changed = !areTerrainRenderWindowsEqual(
-			requested_window_minimum, requested_window_maximum,
-			render_window_minimum, render_window_maximum);
-		const bool surface_mode_changed = terrain_streaming_active
-			&& ((height < 0.0) != (streaming_height < 0.0));
-		const bool target_depth_changed = terrain_streaming_active
-			&& previous_depth != requested_depth;
-		const bool streaming_invalidated = !terrain_streaming_active || render_window_changed
-			|| surface_mode_changed || target_depth_changed || terrain_revision_changed
-			|| tree_was_rebuilt;
 		streaming_camera_position = camera_position;
 		streaming_height = height;
+		render_window_minimum = requested_window_minimum;
+		render_window_maximum = requested_window_maximum;
 		terrain_streaming_active = true;
 
-		if(streaming_invalidated)
-		{
-			double detail_scale = 0.0;
-			size_t target_node_count = 0;
-			size_t detail_scale_adjustments = 0;
-			terrain_tree.calculateStreamingDetailScale(camera_position, height,
-				planet_settings, render_window_minimum, render_window_maximum, detail_scale,
-				target_node_count, detail_scale_adjustments);
-			streaming_detail_scale = detail_scale;
-		}
-
 		const size_t target_node_count = ensureTerrainCoverageNodes(planet_settings);
-		recordDiagnostics(telemetry, target_node_count, 0, streaming_detail_scale);
+		recordDiagnostics(telemetry, target_node_count);
 	}
 }

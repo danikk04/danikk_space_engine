@@ -30,8 +30,6 @@ namespace danikk_space_engine
 		glm::dvec3 render_window_maximum = glm::dvec3(0.0);
 		/** @brief Latest camera height above the surface, negative when underground. */
 		double streaming_height = 0.0;
-		/** @brief Detail scale estimated for the latest camera region's node budget. */
-		double streaming_detail_scale = 0.0;
 		/** @brief Whether camera data has initialized streaming for this runtime. */
 		bool terrain_streaming_active = false;
 
@@ -54,8 +52,7 @@ namespace danikk_space_engine
 		/** @brief Applies pending edits and enforces the adaptive tree node limit. */
 		void applyTerrainChangesToTree(const PlanetData& planet, MeshGenerationTelemetry& telemetry);
 		/** @brief Records terrain tree and mesh-job diagnostics for this runtime. */
-		void recordDiagnostics(MeshGenerationTelemetry& telemetry, size_t target_node_count,
-			size_t detail_scale_adjustments, double detail_scale) const;
+		void recordDiagnostics(MeshGenerationTelemetry& telemetry, size_t target_node_count) const;
 		/** @brief Releases every cached GPU mesh and clears this runtime's octree. */
 		void destroyTerrainTree(MeshGenerationTelemetry& telemetry, MeshDeletionReason reason);
 	};

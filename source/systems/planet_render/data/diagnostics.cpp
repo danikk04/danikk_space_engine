@@ -7,7 +7,7 @@
 namespace danikk_space_engine
 {
 	void PlanetRenderData::recordDiagnostics(MeshGenerationTelemetry& telemetry,
-		size_t target_node_count, size_t detail_scale_adjustments, double detail_scale) const
+		size_t target_node_count) const
 	{
 		DSE_WATCH();
 		PlanetTerrainTreeTelemetry snapshot;
@@ -15,8 +15,6 @@ namespace danikk_space_engine
 		const uint32 now = danikk_engine::getMsTimestamp();
 		snapshot.nodes = terrain_tree.nodes.size();
 		snapshot.target_nodes = target_node_count;
-		snapshot.detail_scale_adjustments = detail_scale_adjustments;
-		snapshot.detail_scale_total = detail_scale;
 		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end(); ++iterator)
 		{
 			const PlanetTerrainNode& node = terrain_tree.nodes[*iterator];

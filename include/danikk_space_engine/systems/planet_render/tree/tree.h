@@ -64,17 +64,9 @@ namespace danikk_space_engine
 		/** @brief Number of subdivisions from the per-planet root to a minimum-width node. */
 		uint8 maximum_depth = 0;
 		static constexpr size_t maximum_node_count = 300000;
-		/** @brief Global target-node budget; unlike drawing, this is not capped per depth. */
+		/** @brief Retained target-node budget value; current coverage selection does not use it. */
 		static constexpr size_t maximum_target_nodes = 5120;
 		uint64 next_node_generation_id = 1;
-	private:
-		size_t countTargetNodesRecursive(const glm::dvec3& center, double half_extent,
-			uint8 depth, const glm::dvec3& camera_position, double height,
-			const PlanetSettings& settings, double detail_scale,
-			const glm::dvec3& render_window_minimum,
-			const glm::dvec3& render_window_maximum, size_t& total) const;
-	public:
-
 		PlanetTerrainTree() = delete;
 		/** @brief Derives the root size, minimum node width, and depth from planet settings. */
 		explicit PlanetTerrainTree(const PlanetSettings& settings);
@@ -91,12 +83,6 @@ namespace danikk_space_engine
 		bool ensureChildren(const Iterator& parent_iterator);
 		/** @brief Computes the node half extent from the root size and traversal depth. */
 		double getNodeHalfExtent(uint32 depth) const;
-		/**
-		 * @brief Computes the target node half extent at a camera distance.
-		 * @details Used by streaming refinement, render-list construction, and mesh scheduling to agree on LOD.
-		 */
-		double getTargetHalfExtent(const glm::dvec3& camera_position,
-			double detail_scale, const glm::dvec3& center) const;
 		/** @brief Tests membership in a staged per-level coverage cube with coarser-level cutouts. */
 		bool isInRenderCoverage(const PlanetTerrainNode& node,
 			const glm::dvec3& node_center, double node_half_extent, const glm::dvec3& anchor,
@@ -108,19 +94,11 @@ namespace danikk_space_engine
 			uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
-		 * @details Called by calculateStreamingDetailScale() before it counts target nodes.
+		 * @details Called by PlanetRenderData::updateTerrainStreaming() on each frame.
 		 */
 		void updateRenderWindow(const glm::dvec3& camera_position, double height,
 			const PlanetSettings& settings, glm::dvec3& render_window_minimum,
 			glm::dvec3& render_window_maximum);
-		/**
-		 * @brief Computes streaming detail, render window, and visible-node budget diagnostics.
-		 * @details Called when the snapped render window or target depth changes.
-		 */
-		void calculateStreamingDetailScale(const glm::dvec3& camera_position, double height,
-			const PlanetSettings& settings, glm::dvec3& render_window_minimum,
-			glm::dvec3& render_window_maximum, double& detail_scale,
-			size_t& target_node_count, size_t& detail_scale_adjustments);
 	};
 
 	/** @brief Spherical terrain region whose cached meshes must be regenerated. */
