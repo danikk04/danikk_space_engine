@@ -44,9 +44,9 @@ namespace danikk_space_engine
 
 	bool PlanetTerrainNode::isInTerrainRenderRegion(const glm::dvec3& render_window_minimum,
 		const glm::dvec3& render_window_maximum, const glm::dvec3& camera_position,
-		double height, const PlanetSettings& settings) const
+		double height, const PlanetSettings& settings, double half_extent) const
 	{
-		if(!intersectsBounds(render_window_minimum, render_window_maximum))
+		if(!intersectsBounds(render_window_minimum, render_window_maximum, half_extent))
 		{
 			return false;
 		}
@@ -85,7 +85,7 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetTerrainTree::isInRenderCoverage(const PlanetTerrainNode& node,
-		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+		double node_half_extent, const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
 		uint8 center_cutout_diameter) const
 	{
 		if(node.depth > target_depth || target_depth - node.depth > 5)
@@ -96,7 +96,7 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		const double node_width = node.half_extent * 2.0;
+		const double node_width = node_half_extent * 2.0;
 		const double outer_half_extent = static_cast<double>(diameter) * node_width * 0.5;
 		const double inner_half_extent = static_cast<double>(center_cutout_diameter)
 			* node_width * 0.5;
@@ -125,7 +125,7 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetTerrainTree::intersectsTerrainCoverage(const PlanetTerrainNode& node,
-		const glm::dvec3& anchor, uint8 target_depth, uint8 diameter) const
+		double node_half_extent, const glm::dvec3& anchor, uint8 target_depth, uint8 diameter) const
 	{
 		if(diameter == 0 || node.depth >= target_depth)
 		{
@@ -148,8 +148,8 @@ namespace danikk_space_engine
 			{
 				const double coverage_minimum = anchor[axis] - coverage_half_extent;
 				const double coverage_maximum = anchor[axis] + coverage_half_extent;
-				const double node_minimum = node.center[axis] - node.half_extent;
-				const double node_maximum = node.center[axis] + node.half_extent;
+				const double node_minimum = node.center[axis] - node_half_extent;
+				const double node_maximum = node.center[axis] + node_half_extent;
 				if(node_maximum < coverage_minimum || node_minimum > coverage_maximum)
 				{
 					intersects_level_coverage = false;
@@ -200,9 +200,8 @@ namespace danikk_space_engine
 	{
 		PlanetTerrainNode candidate;
 		candidate.center = center;
-		candidate.half_extent = half_extent;
 		if(!candidate.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-			camera_position, height, settings)) return 0;
+			camera_position, height, settings, half_extent)) return 0;
 		if(half_extent <= getTargetHalfExtent(camera_position, detail_scale, center)
 			|| depth >= maximum_depth)
 		{

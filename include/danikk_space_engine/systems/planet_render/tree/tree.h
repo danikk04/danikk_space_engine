@@ -38,15 +38,17 @@ namespace danikk_space_engine
 		bool render_active = false;
 
 		/** @brief Tests this node's cubic bounds against an axis-aligned box. */
-		bool intersectsBounds(const glm::dvec3& minimum, const glm::dvec3& maximum) const;
+		bool intersectsBounds(const glm::dvec3& minimum, const glm::dvec3& maximum,
+			double half_extent) const;
 		/** @brief Tests this node's cubic bounds against a sphere. */
-		bool intersectsSphere(const glm::dvec3& sphere_center, double sphere_radius) const;
+		bool intersectsSphere(const glm::dvec3& sphere_center, double sphere_radius,
+			double half_extent) const;
 		/** @brief Checks whether the stored mesh matches the requested terrain version and generator. */
 		bool hasCurrentMesh(uint64 terrain_revision, PlanetMeshGenerator expected_generator) const;
 		/** @brief Tests the render window, surface/cave range, and horizon for this node. */
 		bool isInTerrainRenderRegion(const glm::dvec3& render_window_minimum,
 			const glm::dvec3& render_window_maximum, const glm::dvec3& camera_position,
-			double height, const PlanetSettings& settings) const;
+			double height, const PlanetSettings& settings, double half_extent) const;
 	};
 
 	/** @brief Adaptive spatial partition and render-node pool for a planet. */
@@ -84,9 +86,11 @@ namespace danikk_space_engine
 		PlanetTerrainNodeId createRoot();
 		/**
 		 * @brief Splits a leaf and assigns fresh generation IDs to its children.
-		 * @details Called by PlanetRenderData::collectTerrainGenerationSelectionNode() while traversing required coverage.
+		 * @details Called by PlanetRenderData's tree iterators while they expand required coverage.
 		 */
 		bool ensureChildren(PlanetTerrainNodeId parent_id);
+		/** @brief Computes the node half extent from the root size and traversal depth. */
+		double getNodeHalfExtent(uint32 depth) const;
 		/**
 		 * @brief Computes the target node half extent at a camera distance.
 		 * @details Used by streaming refinement, render-list construction, and mesh scheduling to agree on LOD.
@@ -95,11 +99,13 @@ namespace danikk_space_engine
 			double detail_scale, const glm::dvec3& center) const;
 		/** @brief Tests membership in a staged per-level coverage cube with coarser-level cutouts. */
 		bool isInRenderCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter,
+			double node_half_extent, const glm::dvec3& anchor,
+			uint8 target_depth, uint8 diameter,
 			uint8 center_cutout_diameter) const;
 		/** @brief Tests whether a node overlaps requested coverage at a deeper level. */
 		bool intersectsTerrainCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& anchor, uint8 target_depth, uint8 diameter) const;
+			double node_half_extent, const glm::dvec3& anchor,
+			uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
 		 * @details Called by calculateStreamingDetailScale() before it counts target nodes.

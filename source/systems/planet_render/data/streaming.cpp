@@ -37,8 +37,9 @@ namespace danikk_space_engine
 		MeshDeletionReason reason)
 	{
 		DSE_WATCH();
-		for(PlanetTerrainNode& node : terrain_tree.nodes)
+		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end(); ++iterator)
 		{
+			PlanetTerrainNode& node = terrain_tree.nodes[*iterator];
 			if(node.mesh.mesh == nullptr)
 			{
 				continue;
@@ -63,15 +64,17 @@ namespace danikk_space_engine
 
 		if(terrain_tree_revision != planet.terrain_revision)
 		{
-			for(PlanetTerrainNode& node : tree.nodes)
+			for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end(); ++iterator)
 			{
+				PlanetTerrainNode& node = tree.nodes[*iterator];
 				node.generation_pending = false;
 				node.pending_terrain_revision = 0;
 				node.pending_node_generation_id = 0;
 				bool dirty = pending_terrain_dirty_regions.empty();
 				for(const PlanetTerrainDirtyRegion& region : pending_terrain_dirty_regions)
 				{
-					if(!node.intersectsSphere(region.center, region.radius))
+					if(!node.intersectsSphere(region.center, region.radius,
+						tree.getNodeHalfExtent(iterator.depth())))
 					{
 						continue;
 					}
@@ -102,8 +105,9 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		for(PlanetTerrainNode& node : tree.nodes)
+		for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end(); ++iterator)
 		{
+			PlanetTerrainNode& node = tree.nodes[*iterator];
 			if(node.mesh.mesh == nullptr)
 			{
 				continue;

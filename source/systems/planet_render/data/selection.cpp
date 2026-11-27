@@ -19,28 +19,29 @@ namespace danikk_space_engine
 		uint32 terrain_render_selection_log_counter = 0;
 
 		bool areTerrainChildrenReadyForRenderCutout(PlanetTerrainTree& terrain_tree,
-			PlanetTerrainNodeId parent_id, uint64 terrain_revision,
+			const PlanetTerrainTree::Iterator& parent_iterator, uint64 terrain_revision,
 			PlanetMeshGenerator mesh_generator, const glm::dvec3& render_window_minimum,
 			const glm::dvec3& render_window_maximum,
 			const glm::dvec3& camera_position, double height,
 			const PlanetSettings& planet_settings)
 		{
-			if(!terrain_tree.ensureChildren(parent_id))
+			if(!terrain_tree.ensureChildren(*parent_iterator))
 			{
 				return false;
 			}
-			const PlanetTerrainNode& parent = terrain_tree.nodes[parent_id];
 			bool has_renderable_child = false;
 			for(uint8 child_index = 0; child_index < 8; ++child_index)
 			{
-				const PlanetTerrainNodeId child_id = parent.children[child_index];
-				if(child_id >= terrain_tree.nodes.size())
+				PlanetTerrainTree::Iterator child_iterator = parent_iterator;
+				if(!child_iterator.descendToChild(child_index))
 				{
 					return false;
 				}
+				const PlanetTerrainNodeId child_id = *child_iterator;
 				const PlanetTerrainNode& child = terrain_tree.nodes[child_id];
 				if(!child.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-					camera_position, height, planet_settings))
+					camera_position, height, planet_settings,
+					terrain_tree.getNodeHalfExtent(child_iterator.depth())))
 				{
 					continue;
 				}
@@ -91,59 +92,52 @@ namespace danikk_space_engine
 				anchor *= (camera_radius - streaming_height) / camera_radius;
 			}
 		}
-		collectTerrainGenerationSelectionNode(terrain_tree.root_id, 0,
-			planet_settings, anchor, current_depth, terrain_generation_diameter);
-	}
-
-	void PlanetRenderData::collectTerrainGenerationSelectionNode(
-		PlanetTerrainNodeId node_id, uint8 depth, const PlanetSettings& planet_settings,
-		const glm::dvec3& anchor, uint8 current_depth, uint8 generation_diameter)
-	{
-		if(node_id >= terrain_tree.nodes.size() || depth > terrain_tree.maximum_depth)
+		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end();)
 		{
-			return;
-		}
-		PlanetTerrainNode& node = terrain_tree.nodes[node_id];
-		if(!node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-			streaming_camera_position, streaming_height, planet_settings))
-		{
-			return;
-		}
-		const bool generation_coverage = terrain_tree.isInRenderCoverage(node,
-			anchor, current_depth, terrain_generation_diameter, 0);
-		const bool render_coverage = terrain_tree.isInRenderCoverage(node,
-			anchor, current_depth, terrain_render_diameter, terrain_render_center_cutout_diameter);
-		if(generation_coverage || render_coverage)
-		{
-			terrain_generation_selection.push(node_id);
-		}
-		if(depth >= current_depth || depth >= terrain_tree.maximum_depth)
-		{
-			return;
-		}
-		const bool intersects_generation_coverage = terrain_tree.intersectsTerrainCoverage(
-			node, anchor, current_depth, terrain_generation_diameter);
-		const bool intersects_render_coverage = terrain_tree.intersectsTerrainCoverage(
-			node, anchor, current_depth, terrain_render_diameter);
-		if(!intersects_generation_coverage && !intersects_render_coverage)
-		{
-			return;
-		}
-		if(!terrain_tree.ensureChildren(node_id))
-		{
-			return;
-		}
-
-		PlanetTerrainNodeId child_ids[8];
-		for(uint8 child_index = 0; child_index < 8; ++child_index)
-		{
-			child_ids[child_index] = terrain_tree.nodes[node_id].children[child_index];
-		}
-		for(uint8 child_index = 0; child_index < 8; ++child_index)
-		{
-			collectTerrainGenerationSelectionNode(child_ids[child_index],
-				static_cast<uint8>(depth + 1), planet_settings, anchor,
-				current_depth, generation_diameter);
+			const PlanetTerrainNodeId node_id = *iterator;
+			const uint8 depth = static_cast<uint8>(iterator.depth());
+			PlanetTerrainNode& node = terrain_tree.nodes[node_id];
+			const double node_half_extent = terrain_tree.getNodeHalfExtent(depth);
+			if(depth > terrain_tree.maximum_depth)
+			{
+				iterator.skipNode();
+				continue;
+			}
+			if(!node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
+				streaming_camera_position, streaming_height, planet_settings, node_half_extent))
+			{
+				iterator.skipNode();
+				continue;
+			}
+			const bool generation_coverage = terrain_tree.isInRenderCoverage(node,
+				node_half_extent, anchor, current_depth, terrain_generation_diameter, 0);
+			const bool render_coverage = terrain_tree.isInRenderCoverage(node,
+				node_half_extent, anchor, current_depth, terrain_render_diameter,
+				terrain_render_center_cutout_diameter);
+			if(generation_coverage || render_coverage)
+			{
+				terrain_generation_selection.push(node_id);
+			}
+			if(depth >= current_depth || depth >= terrain_tree.maximum_depth)
+			{
+				iterator.skipNode();
+				continue;
+			}
+			const bool intersects_generation_coverage = terrain_tree.intersectsTerrainCoverage(
+				node, node_half_extent, anchor, current_depth, terrain_generation_diameter);
+			const bool intersects_render_coverage = terrain_tree.intersectsTerrainCoverage(
+				node, node_half_extent, anchor, current_depth, terrain_render_diameter);
+			if(!intersects_generation_coverage && !intersects_render_coverage)
+			{
+				iterator.skipNode();
+				continue;
+			}
+			if(!terrain_tree.ensureChildren(node_id))
+			{
+				iterator.skipNode();
+				continue;
+			}
+			++iterator;
 		}
 	}
 
@@ -179,9 +173,95 @@ namespace danikk_space_engine
 				anchor *= (camera_radius - streaming_height) / camera_radius;
 			}
 		}
-		collectTerrainRenderSelectionNode(terrain_tree.root_id, 0,
-			planet_settings, anchor, finest_render_depth, coarsest_depth, terrain_render_diameter,
-			terrain_render_center_cutout_diameter);
+		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end();)
+		{
+			const PlanetTerrainNodeId node_id = *iterator;
+			const uint8 depth = static_cast<uint8>(iterator.depth());
+			PlanetTerrainNode& node = terrain_tree.nodes[node_id];
+			const double node_half_extent = terrain_tree.getNodeHalfExtent(depth);
+			if(depth > finest_render_depth)
+			{
+				iterator.skipNode();
+				continue;
+			}
+			if(!node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
+				streaming_camera_position, streaming_height, planet_settings, node_half_extent))
+			{
+				iterator.skipNode();
+				continue;
+			}
+			if(depth < coarsest_depth)
+			{
+				const double coarsest_node_width = std::ldexp(
+					terrain_tree.initial_root_half_extent * 2.0, -static_cast<int>(coarsest_depth));
+				const double coarsest_coverage_half_extent =
+					static_cast<double>(terrain_render_diameter) * coarsest_node_width * 0.5;
+				const glm::dvec3 coverage_minimum = anchor - glm::dvec3(coarsest_coverage_half_extent);
+				const glm::dvec3 coverage_maximum = anchor + glm::dvec3(coarsest_coverage_half_extent);
+				if(!node.intersectsBounds(coverage_minimum, coverage_maximum, node_half_extent)
+					|| !terrain_tree.ensureChildren(node_id))
+				{
+					iterator.skipNode();
+					continue;
+				}
+				++iterator;
+				continue;
+			}
+			if(depth == coarsest_depth)
+			{
+				const double outer_half_extent = static_cast<double>(terrain_render_diameter) * node_half_extent;
+				bool inside_outer_coverage = true;
+				for(uint8 axis = 0; axis < 3; ++axis)
+				{
+					if(std::abs(node.center[axis] - anchor[axis]) > outer_half_extent)
+					{
+						inside_outer_coverage = false;
+						break;
+					}
+				}
+				if(!inside_outer_coverage)
+				{
+					iterator.skipNode();
+					continue;
+				}
+			}
+			bool refine_render_coverage = false;
+			if(depth < finest_render_depth)
+			{
+				const double finer_coverage_half_extent = static_cast<double>(terrain_render_center_cutout_diameter)
+					* node_half_extent;
+				const glm::dvec3 finer_coverage_minimum = anchor
+					- glm::dvec3(finer_coverage_half_extent);
+				const glm::dvec3 finer_coverage_maximum = anchor
+					+ glm::dvec3(finer_coverage_half_extent);
+				refine_render_coverage = node.intersectsBounds(finer_coverage_minimum,
+					finer_coverage_maximum, node_half_extent)
+					&& areTerrainChildrenReadyForRenderCutout(terrain_tree, iterator,
+						terrain_tree_revision, settings.planet_mesh_generator, render_window_minimum,
+						render_window_maximum, streaming_camera_position, streaming_height, planet_settings);
+			}
+			if(refine_render_coverage)
+			{
+				++iterator;
+				continue;
+			}
+			bool generation_node_found = false;
+			for(const PlanetTerrainNodeId generation_node_id : terrain_generation_selection)
+			{
+				if(generation_node_id == node_id)
+				{
+					generation_node_found = true;
+					break;
+				}
+			}
+			if(!generation_node_found)
+			{
+				terrain_generation_selection.push(node_id);
+			}
+			node.render_active = true;
+			terrain_render_selection.push(node_id);
+			iterator.skipNode();
+		}
 
 		if constexpr(log_terrain_render_selection || log_terrain_render_nodes)
 		{
@@ -209,121 +289,12 @@ namespace danikk_space_engine
 						}
 						danikk_framework::formatLogInfo("Planet render node: planet=% depth=% offset=% center=(%,%,%) half_extent=% mesh=%",
 							planet_id, node.depth, current_depth - node.depth, node.center.x, node.center.y,
-							node.center.z, node.half_extent, node.mesh.mesh != nullptr);
+							node.center.z, terrain_tree.getNodeHalfExtent(node.depth), node.mesh.mesh != nullptr);
 						logged_coarse_nodes++;
 					}
 				}
 			}
 		}
-	}
-
-	void PlanetRenderData::collectTerrainRenderSelectionNode(PlanetTerrainNodeId node_id,
-		uint8 depth, const PlanetSettings& planet_settings, const glm::dvec3& anchor,
-		uint8 finest_render_depth, uint8 coarsest_depth, uint8 render_diameter,
-		uint8 center_cutout_diameter)
-	{
-		if(node_id >= terrain_tree.nodes.size() || depth > finest_render_depth)
-		{
-			return;
-		}
-		PlanetTerrainNode& node = terrain_tree.nodes[node_id];
-		if(!node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-			streaming_camera_position, streaming_height, planet_settings))
-		{
-			return;
-		}
-
-		if(depth < coarsest_depth)
-		{
-			const double coarsest_node_width = std::ldexp(
-				terrain_tree.initial_root_half_extent * 2.0, -static_cast<int>(coarsest_depth));
-			const double coarsest_coverage_half_extent =
-				static_cast<double>(render_diameter) * coarsest_node_width * 0.5;
-			const glm::dvec3 coverage_minimum = anchor - glm::dvec3(coarsest_coverage_half_extent);
-			const glm::dvec3 coverage_maximum = anchor + glm::dvec3(coarsest_coverage_half_extent);
-			if(!node.intersectsBounds(coverage_minimum, coverage_maximum))
-			{
-				return;
-			}
-			if(!terrain_tree.ensureChildren(node_id))
-			{
-				return;
-			}
-			PlanetTerrainNodeId child_ids[8];
-			for(uint8 child_index = 0; child_index < 8; ++child_index)
-			{
-				child_ids[child_index] = terrain_tree.nodes[node_id].children[child_index];
-			}
-			for(uint8 child_index = 0; child_index < 8; ++child_index)
-			{
-				collectTerrainRenderSelectionNode(child_ids[child_index],
-					static_cast<uint8>(depth + 1), planet_settings, anchor,
-					finest_render_depth, coarsest_depth, render_diameter,
-					center_cutout_diameter);
-			}
-			return;
-		}
-
-		if(depth == coarsest_depth)
-		{
-			const double outer_half_extent = static_cast<double>(render_diameter) * node.half_extent;
-			for(uint8 axis = 0; axis < 3; ++axis)
-			{
-				if(std::abs(node.center[axis] - anchor[axis]) > outer_half_extent)
-				{
-					return;
-				}
-			}
-		}
-
-		if(depth < finest_render_depth)
-		{
-			const double finer_coverage_half_extent = static_cast<double>(center_cutout_diameter)
-				* node.half_extent;
-			const glm::dvec3 finer_coverage_minimum = anchor
-				- glm::dvec3(finer_coverage_half_extent);
-			const glm::dvec3 finer_coverage_maximum = anchor
-				+ glm::dvec3(finer_coverage_half_extent);
-			if(node.intersectsBounds(finer_coverage_minimum, finer_coverage_maximum))
-			{
-				if(areTerrainChildrenReadyForRenderCutout(terrain_tree, node_id,
-					terrain_tree_revision,
-					settings.planet_mesh_generator, render_window_minimum, render_window_maximum,
-					streaming_camera_position, streaming_height, planet_settings))
-				{
-					PlanetTerrainNodeId child_ids[8];
-					for(uint8 child_index = 0; child_index < 8; ++child_index)
-					{
-						child_ids[child_index] = terrain_tree.nodes[node_id].children[child_index];
-					}
-					for(uint8 child_index = 0; child_index < 8; ++child_index)
-					{
-						collectTerrainRenderSelectionNode(child_ids[child_index],
-							static_cast<uint8>(depth + 1), planet_settings, anchor,
-							finest_render_depth, coarsest_depth, render_diameter,
-							center_cutout_diameter);
-					}
-					return;
-				}
-			}
-		}
-
-		bool generation_node_found = false;
-		for(const PlanetTerrainNodeId generation_node_id : terrain_generation_selection)
-		{
-			if(generation_node_id == node_id)
-			{
-				generation_node_found = true;
-				break;
-			}
-		}
-		if(!generation_node_found)
-		{
-			terrain_generation_selection.push(node_id);
-		}
-		PlanetTerrainNode& selected_node = terrain_tree.nodes[node_id];
-		selected_node.render_active = true;
-		terrain_render_selection.push(node_id);
 	}
 
 }

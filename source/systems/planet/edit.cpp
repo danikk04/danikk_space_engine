@@ -8,6 +8,302 @@
 
 namespace danikk_space_engine
 {
+	bool PlanetTerrainEditReferenceOrderLess::operator()(
+		const PlanetTerrainEditReference& left, const PlanetTerrainEditReference& right) const
+	{
+		return left.order < right.order;
+	}
+
+	PlanetTerrainEditPointRange PlanetTerrainEdits::iteratePoint(const glm::dvec3& position) const
+	{
+		PlanetTerrainEditPointRange range;
+		range.owner = this;
+		range.position = position;
+		if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size())
+		{
+			return range;
+		}
+		for(PlanetTerrainEdits::Iterator iterator = begin(); iterator != end()
+			&& range.sources.size() < range.sources.capacity();)
+		{
+			const uint32 node_id = *iterator;
+			const PlanetTerrainEditNode& node = nodes[node_id];
+			if(node.edits.size() > 0)
+			{
+				range.sources.push(&node.edits);
+			}
+			if(!node.hasChildren()) break;
+			const uint8 child_index = static_cast<uint8>((position.x >= node.center.x ? 1 : 0)
+				| (position.y >= node.center.y ? 2 : 0)
+				| (position.z >= node.center.z ? 4 : 0));
+			if(!iterator.descendToChild(child_index))
+			{
+				break;
+			}
+		}
+		return range;
+	}
+
+	double PlanetTerrainEdits::getRootHalfExtent() const
+	{
+		double half_extent = initial_root_half_extent;
+		Iterator iterator = begin();
+		while(iterator != end())
+		{
+			const PlanetTerrainEditNode& node = iterator.node();
+			uint8 child_count = 0;
+			uint8 only_child_index = 0;
+			for(uint8 child_index = 0; child_index < 8; ++child_index)
+			{
+				if(node.children[child_index] == invalid_node_id)
+				{
+					continue;
+				}
+				child_count++;
+				only_child_index = child_index;
+			}
+			if(child_count != 1)
+			{
+				break;
+			}
+			half_extent *= 2.0;
+			if(!iterator.descendToChild(only_child_index))
+			{
+				break;
+			}
+		}
+		return half_extent;
+	}
+
+	PlanetTerrainEditRayRange PlanetTerrainEdits::iterateRay(const glm::dvec3& origin,
+		const glm::dvec3& direction, double maximum_distance) const
+	{
+		PlanetTerrainEditRayRange range;
+		range.owner = this;
+		range.origin = origin;
+		range.direction = direction;
+		range.maximum_distance = maximum_distance;
+		if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size())
+		{
+			return range;
+		}
+		const double root_half_extent = getRootHalfExtent();
+		for(PlanetTerrainEdits::Iterator iterator = begin(); iterator != end();)
+		{
+			const PlanetTerrainEditNode& node = iterator.node();
+			const double node_half_extent = std::ldexp(root_half_extent,
+				-static_cast<int>(iterator.depth()));
+			const glm::dvec3 minimum = node.center - glm::dvec3(node_half_extent);
+			const glm::dvec3 maximum = node.center + glm::dvec3(node_half_extent);
+			double near_distance = 0.0;
+			double far_distance = maximum_distance;
+			bool intersects = true;
+			for(uint8 axis = 0; axis < 3; ++axis)
+			{
+				if(std::abs(direction[axis]) <= 1e-15)
+				{
+					if(origin[axis] < minimum[axis] || origin[axis] > maximum[axis])
+					{
+						intersects = false;
+					}
+					continue;
+				}
+				double first = (minimum[axis] - origin[axis]) / direction[axis];
+				double second = (maximum[axis] - origin[axis]) / direction[axis];
+				if(first > second)
+				{
+					const double temporary = first;
+					first = second;
+					second = temporary;
+				}
+				near_distance = glm::max(near_distance, first);
+				far_distance = glm::min(far_distance, second);
+				if(near_distance > far_distance)
+				{
+					intersects = false;
+				}
+			}
+			if(!intersects)
+			{
+				iterator.skipNode();
+				continue;
+			}
+			for(const PlanetTerrainEditReference& reference : node.edits)
+			{
+				range.candidates.push(reference);
+			}
+			++iterator;
+		}
+		std::sort(range.candidates.begin(), range.candidates.end(), PlanetTerrainEditReferenceOrderLess{});
+		return range;
+	}
+
+	PlanetTerrainEditPointIterator::PlanetTerrainEditPointIterator(
+		const PlanetTerrainEditPointRange* range, bool is_end)
+		: range(range), is_end(is_end)
+	{
+		if(this->range != nullptr)
+		{
+			cursors = danikk_framework::Array<size_t, 128>(0, this->range->sources.size());
+		}
+		if(!this->is_end)
+		{
+			advance();
+		}
+	}
+
+	PlanetTerrainEditId PlanetTerrainEditPointIterator::operator*() const
+	{
+		return current_edit_id;
+	}
+
+	PlanetTerrainEditPointIterator& PlanetTerrainEditPointIterator::operator++()
+	{
+		advance();
+		return *this;
+	}
+
+	bool PlanetTerrainEditPointIterator::operator==(const PlanetTerrainEditPointIterator& other) const
+	{
+		return range == other.range && is_end == other.is_end
+			&& (is_end || (current_edit_id == other.current_edit_id && cursors == other.cursors));
+	}
+
+	bool PlanetTerrainEditPointIterator::operator!=(const PlanetTerrainEditPointIterator& other) const
+	{
+		return !(*this == other);
+	}
+
+	void PlanetTerrainEditPointIterator::advance()
+	{
+		is_end = true;
+		if(range == nullptr || range->owner == nullptr)
+		{
+			return;
+		}
+		while(true)
+		{
+			size_t best_source = range->sources.size();
+			uint64 best_order = std::numeric_limits<uint64>::max();
+			for(size_t source = 0; source < range->sources.size(); ++source)
+			{
+				const DynamicArray<PlanetTerrainEditReference>& edits = *range->sources[source];
+				if(cursors[source] >= edits.size())
+				{
+					continue;
+				}
+				if(edits[cursors[source]].order < best_order)
+				{
+					best_order = edits[cursors[source]].order;
+					best_source = source;
+				}
+			}
+			if(best_source == range->sources.size())
+			{
+				return;
+			}
+			const PlanetTerrainEditId edit_id = range->sources[best_source]->operator[](cursors[best_source]++).edit_id;
+			if(!range->owner->pool->isActive(edit_id))
+			{
+				continue;
+			}
+			const PlanetTerrainEdit& edit = (*range->owner->pool)[edit_id];
+			const glm::dvec3 delta = range->position - edit.getCenter();
+			if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
+			{
+				current_edit_id = edit_id;
+				is_end = false;
+				return;
+			}
+		}
+	}
+
+	PlanetTerrainEditPointIterator PlanetTerrainEditPointRange::begin() const
+	{
+		return PlanetTerrainEditPointIterator(this, false);
+	}
+
+	PlanetTerrainEditPointIterator PlanetTerrainEditPointRange::end() const
+	{
+		return PlanetTerrainEditPointIterator(this, true);
+	}
+
+	PlanetTerrainEditRayIterator::PlanetTerrainEditRayIterator(
+		const PlanetTerrainEditRayRange* range, bool is_end)
+		: range(range), is_end(is_end)
+	{
+		if(!this->is_end)
+		{
+			advance();
+		}
+	}
+
+	PlanetTerrainEditId PlanetTerrainEditRayIterator::operator*() const
+	{
+		return current_edit_id;
+	}
+
+	PlanetTerrainEditRayIterator& PlanetTerrainEditRayIterator::operator++()
+	{
+		advance();
+		return *this;
+	}
+
+	bool PlanetTerrainEditRayIterator::operator==(const PlanetTerrainEditRayIterator& other) const
+	{
+		return range == other.range && is_end == other.is_end
+			&& (is_end || (current_edit_id == other.current_edit_id && candidate_index == other.candidate_index));
+	}
+
+	bool PlanetTerrainEditRayIterator::operator!=(const PlanetTerrainEditRayIterator& other) const
+	{
+		return !(*this == other);
+	}
+
+	void PlanetTerrainEditRayIterator::advance()
+	{
+		is_end = true;
+		if(range == nullptr || range->owner == nullptr)
+		{
+			return;
+		}
+		while(candidate_index < range->candidates.size())
+		{
+			const PlanetTerrainEditReference& reference = range->candidates[candidate_index++];
+			if(!range->owner->pool->isActive(reference.edit_id))
+			{
+				continue;
+			}
+			const PlanetTerrainEdit& edit = (*range->owner->pool)[reference.edit_id];
+			const glm::dvec3 offset = edit.getCenter() - range->origin;
+			const double along = glm::dot(offset, range->direction);
+			if(along + edit.getRadius() < 0.0 || along - edit.getRadius() > range->maximum_distance)
+			{
+				continue;
+			}
+			const glm::dvec3 closest = range->origin + range->direction
+				* glm::clamp(along, 0.0, range->maximum_distance);
+			const glm::dvec3 delta = edit.getCenter() - closest;
+			if(glm::dot(delta, delta) > edit.getRadius() * edit.getRadius())
+			{
+				continue;
+			}
+			current_edit_id = reference.edit_id;
+			is_end = false;
+			return;
+		}
+	}
+
+	PlanetTerrainEditRayIterator PlanetTerrainEditRayRange::begin() const
+	{
+		return PlanetTerrainEditRayIterator(this, false);
+	}
+
+	PlanetTerrainEditRayIterator PlanetTerrainEditRayRange::end() const
+	{
+		return PlanetTerrainEditRayIterator(this, true);
+	}
+
 	namespace
 	{
 		constexpr uint32 invalid_node_id = static_cast<uint32>(-1);
@@ -38,26 +334,43 @@ namespace danikk_space_engine
 			location.order = reference.order;
 		}
 
-		void insertReference(PlanetTerrainEdits& tree, uint32 node_id,
-			const PlanetTerrainEditReference& reference, const PlanetTerrainEdit& edit)
+		bool rollbackRootExpansion(PlanetTerrainEdits& tree, size_t original_node_count,
+			uint32 original_root_id)
 		{
+			tree.nodes.resize(original_node_count);
+			tree.root_id = original_root_id;
+			return false;
+		}
+
+		void insertReference(PlanetTerrainEdits& tree, PlanetTerrainEdits::Iterator iterator,
+			const PlanetTerrainEditReference& reference, const PlanetTerrainEdit& edit,
+			double root_half_extent)
+		{
+			if(iterator == tree.end()) return;
+			const uint32 node_id = *iterator;
 			PlanetTerrainEditNode& node = tree.nodes[node_id];
+			const double node_half_extent = std::ldexp(root_half_extent,
+				-static_cast<int>(iterator.depth()));
 			if(node.hasChildren())
 			{
 				const uint8 child_index = findContainingChild(node, edit);
 				if(child_index != static_cast<uint8>(-1))
 				{
-					insertReference(tree, node.children[child_index], reference, edit);
-					return;
+					PlanetTerrainEdits::Iterator child_iterator = iterator;
+					if(child_iterator.descendToChild(child_index))
+					{
+						insertReference(tree, child_iterator, reference, edit, root_half_extent);
+						return;
+					}
 				}
 				tree.nodes[node_id].edits.push(reference);
 				recordReferenceLocation(tree, node_id, reference);
 				return;
 			}
 			if(node.edits.size() >= max_edits_per_leaf
-				&& node.half_extent > PlanetTerrainEdits::minimum_cell_size * 0.5)
+				&& node_half_extent > PlanetTerrainEdits::minimum_cell_size * 0.5)
 			{
-				if(!tree.splitNode(node_id))
+				if(!tree.splitNode(node_id, node_half_extent))
 				{
 					tree.nodes[node_id].edits.push(reference);
 					recordReferenceLocation(tree, node_id, reference);
@@ -66,8 +379,8 @@ namespace danikk_space_engine
 				DynamicArray<PlanetTerrainEditReference> previous_edits =
 					static_cast<DynamicArray<PlanetTerrainEditReference>&&>(tree.nodes[node_id].edits);
 				for(const PlanetTerrainEditReference& previous : previous_edits)
-					insertReference(tree, node_id, previous, (*tree.pool)[previous.edit_id]);
-				insertReference(tree, node_id, reference, edit);
+					insertReference(tree, iterator, previous, (*tree.pool)[previous.edit_id], root_half_extent);
+				insertReference(tree, iterator, reference, edit, root_half_extent);
 				return;
 			}
 			tree.nodes[node_id].edits.push(reference);
@@ -78,48 +391,43 @@ namespace danikk_space_engine
 		{
 			const size_t original_node_count = tree.nodes.size();
 			const uint32 original_root_id = tree.root_id;
-			const auto reject_expansion = [&tree, original_node_count, original_root_id]()
-			{
-				tree.nodes.resize(original_node_count);
-				tree.root_id = original_root_id;
-				return false;
-			};
 			const glm::dvec3 minimum = edit.getCenter() - glm::dvec3(edit.getRadius());
 			const glm::dvec3 maximum = edit.getCenter() + glm::dvec3(edit.getRadius());
 			if(!std::isfinite(minimum.x) || !std::isfinite(minimum.y) || !std::isfinite(minimum.z)
 				|| !std::isfinite(maximum.x) || !std::isfinite(maximum.y) || !std::isfinite(maximum.z))
 				return false;
 			if(tree.root_id == invalid_node_id
-				&& tree.createRoot(glm::dvec3(0.0), PlanetTerrainEdits::initial_root_half_extent) == invalid_node_id)
-				return reject_expansion();
+				&& tree.createRoot(glm::dvec3(0.0)) == invalid_node_id)
+				return rollbackRootExpansion(tree, original_node_count, original_root_id);
 			constexpr uint32 maximum_root_expansions = 64;
 			for(uint32 expansion = 0; expansion <= maximum_root_expansions; ++expansion)
 			{
 				const PlanetTerrainEditNode& root = tree.nodes[tree.root_id];
-				const glm::dvec3 root_minimum = root.center - glm::dvec3(root.half_extent);
-				const glm::dvec3 root_maximum = root.center + glm::dvec3(root.half_extent);
+				const double old_half_extent = tree.getRootHalfExtent();
+				const glm::dvec3 root_minimum = root.center - glm::dvec3(old_half_extent);
+				const glm::dvec3 root_maximum = root.center + glm::dvec3(old_half_extent);
 				if(glm::all(glm::greaterThanEqual(minimum, root_minimum))
 					&& glm::all(glm::lessThanEqual(maximum, root_maximum))) return true;
 				if(expansion == maximum_root_expansions) break;
 				const glm::dvec3 old_center = root.center;
-				const double old_half_extent = root.half_extent;
 				const double new_half_extent = old_half_extent * 2.0;
 				if(!std::isfinite(new_half_extent) || new_half_extent <= old_half_extent)
-					return reject_expansion();
+					return rollbackRootExpansion(tree, original_node_count, original_root_id);
 				glm::dvec3 shift(0.0);
 				for(uint8 axis = 0; axis < 3; ++axis)
 					shift[axis] = (edit.getCenter()[axis] >= old_center[axis] ? 1.0 : -1.0) * old_half_extent;
 				const glm::dvec3 new_center = old_center + shift;
 				if(!std::isfinite(new_center.x) || !std::isfinite(new_center.y)
-					|| !std::isfinite(new_center.z)) return reject_expansion();
+					|| !std::isfinite(new_center.z))
+					return rollbackRootExpansion(tree, original_node_count, original_root_id);
 				uint8 old_child_index = 0;
 				for(uint8 axis = 0; axis < 3; ++axis)
 					if(old_center[axis] >= new_center[axis])
 						old_child_index |= static_cast<uint8>(1u << axis);
-				if(tree.wrapRoot(new_center, new_half_extent, old_child_index) == invalid_node_id)
-					return reject_expansion();
+				if(tree.wrapRoot(new_center, old_child_index) == invalid_node_id)
+					return rollbackRootExpansion(tree, original_node_count, original_root_id);
 			}
-			return reject_expansion();
+			return rollbackRootExpansion(tree, original_node_count, original_root_id);
 		}
 	}
 
@@ -130,7 +438,8 @@ namespace danikk_space_engine
 		(*pool)[edit_id] = edit;
 		ids.push(edit_id);
 		const uint64 order = next_order++;
-		insertReference(*this, root_id, PlanetTerrainEditReference{edit_id, order}, edit);
+		insertReference(*this, begin(), PlanetTerrainEditReference{edit_id, order}, edit,
+			getRootHalfExtent());
 		return edit_id;
 	}
 

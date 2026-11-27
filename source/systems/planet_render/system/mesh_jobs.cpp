@@ -81,10 +81,11 @@ namespace danikk_space_engine
 					continue;
 				}
 				const PlanetTerrainNode& node = tree.nodes[node_id];
+				const double node_half_extent = tree.getNodeHalfExtent(node.depth);
 				if(node.depth != depth || !node.isInTerrainRenderRegion(
 					render_data.render_window_minimum, render_data.render_window_maximum,
 					render_data.streaming_camera_position, render_data.streaming_height,
-					planet_settings))
+					planet_settings, node_half_extent))
 				{
 					continue;
 				}
@@ -106,7 +107,7 @@ namespace danikk_space_engine
 				const glm::dvec3 node_world_position = body.position + body.rotation * node.center;
 				const double center_distance = glm::length(node_world_position - camera_world_position);
 				const double distance_to_node = glm::max(0.0,
-					center_distance - node.half_extent * 1.7320508075688772);
+					center_distance - node_half_extent * 1.7320508075688772);
 				const double node_distance_squared = distance_to_node * distance_to_node;
 				if(node_distance_squared < level_nearest_distance_squared)
 				{
@@ -128,6 +129,7 @@ namespace danikk_space_engine
 			return false;
 		}
 		const PlanetTerrainNode& node = tree.nodes[nearest_node_id];
+		const double node_half_extent = tree.getNodeHalfExtent(node.depth);
 		job = MeshGenerationJob();
 		job.source = MeshGenerationSource::planet_terrain_node;
 		job.planet_id = planet.id;
@@ -137,9 +139,9 @@ namespace danikk_space_engine
 		job.terrain_node_depth = node.depth;
 		job.terrain_node_generation_id = node.generation_id;
 		job.planet_mesh_generator = settings.planet_mesh_generator;
-		job.node_width = node.half_extent * 2.0;
+		job.node_width = node_half_extent * 2.0;
 		job.voxel_size = glm::max(2.0, job.node_width / 16.0);
-		job.node_minimum = node.center - glm::dvec3(node.half_extent);
+		job.node_minimum = node.center - glm::dvec3(node_half_extent);
 		return true;
 	}
 
@@ -173,9 +175,10 @@ namespace danikk_space_engine
 			return false;
 		}
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
+		const double node_half_extent = render_data->terrain_tree.getNodeHalfExtent(node.depth);
 		if(!node.isInTerrainRenderRegion(render_data->render_window_minimum,
 			render_data->render_window_maximum, render_data->streaming_camera_position,
-			render_data->streaming_height, planet_settings)) return false;
+			render_data->streaming_height, planet_settings, node_half_extent)) return false;
 		return !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator);
 	}
 

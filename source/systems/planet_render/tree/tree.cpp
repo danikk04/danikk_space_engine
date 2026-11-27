@@ -20,7 +20,7 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetTerrainNode::intersectsBounds(const glm::dvec3& minimum,
-		const glm::dvec3& maximum) const
+		const glm::dvec3& maximum, double half_extent) const
 	{
 		const glm::dvec3 node_minimum = center - glm::dvec3(half_extent);
 		const glm::dvec3 node_maximum = center + glm::dvec3(half_extent);
@@ -35,7 +35,7 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetTerrainNode::intersectsSphere(const glm::dvec3& sphere_center,
-		double sphere_radius) const
+		double sphere_radius, double half_extent) const
 	{
 		const glm::dvec3 node_minimum = center - glm::dvec3(half_extent);
 		const glm::dvec3 node_maximum = center + glm::dvec3(half_extent);
@@ -59,7 +59,7 @@ namespace danikk_space_engine
 		}
 		const PlanetTerrainNodeId root_id = danikk_framework::Octree<
 			PlanetTerrainNode, PlanetTerrainNodeId>::createRoot(
-				glm::dvec3(0.0), initial_root_half_extent);
+				glm::dvec3(0.0));
 		if(root_id == invalid_node)
 		{
 			return invalid_node;
@@ -84,7 +84,8 @@ namespace danikk_space_engine
 			return true;
 		}
 		const uint8 child_depth = static_cast<uint8>(nodes[parent_id].depth + 1);
-		if(nodes.size() + 8 > maximum_node_count || !splitNode(parent_id))
+		const double parent_half_extent = getNodeHalfExtent(nodes[parent_id].depth);
+		if(nodes.size() + 8 > maximum_node_count || !splitNode(parent_id, parent_half_extent))
 		{
 			return false;
 		}
@@ -99,5 +100,10 @@ namespace danikk_space_engine
 			}
 		}
 		return true;
+	}
+
+	double PlanetTerrainTree::getNodeHalfExtent(uint32 depth) const
+	{
+		return std::ldexp(initial_root_half_extent, -static_cast<int>(depth));
 	}
 }

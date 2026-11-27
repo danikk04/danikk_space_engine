@@ -14,22 +14,25 @@ namespace danikk_space_engine
 		snapshot.target_nodes = target_node_count;
 		snapshot.detail_scale_adjustments = detail_scale_adjustments;
 		snapshot.detail_scale_total = detail_scale;
-		for(const PlanetTerrainNode& node : terrain_tree.nodes)
+		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end(); ++iterator)
 		{
+			const PlanetTerrainNode& node = terrain_tree.nodes[*iterator];
+			const double node_half_extent = terrain_tree.getNodeHalfExtent(iterator.depth());
 			if(node.render_active)
 			{
 				snapshot.active_nodes++;
 				if(snapshot.finest_active_half_extent == 0.0
-					|| node.half_extent < snapshot.finest_active_half_extent)
-					snapshot.finest_active_half_extent = node.half_extent;
+					|| node_half_extent < snapshot.finest_active_half_extent)
+					snapshot.finest_active_half_extent = node_half_extent;
 			}
 		}
-		for(const PlanetTerrainNode& node : terrain_tree.nodes)
+		for(PlanetTerrainTree::Iterator iterator = terrain_tree.begin(); iterator != terrain_tree.end(); ++iterator)
 		{
+			const PlanetTerrainNode& node = terrain_tree.nodes[*iterator];
 			if(!node.generation_pending) continue;
 			snapshot.generation_pending_nodes++;
 			snapshot.queued_jobs++;
-			const double node_width = node.half_extent * 2.0;
+			const double node_width = terrain_tree.getNodeHalfExtent(iterator.depth()) * 2.0;
 			if(node_width <= 128.0) snapshot.fine_queued++;
 			if(snapshot.finest_job_width == 0.0
 				|| node_width < snapshot.finest_job_width)

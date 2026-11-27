@@ -77,13 +77,12 @@ namespace danikk_space_engine
 			{
 				const double maximum_distance = edits.root_id < edits.nodes.size()
 					? glm::length(edits.nodes[edits.root_id].center)
-						+ edits.nodes[edits.root_id].half_extent * 1.7320508075688772
+						+ edits.getRootHalfExtent() * 1.7320508075688772
 					: radius * 2.0;
-				edits.forEachRayCandidate(glm::dvec3(0.0), direction, maximum_distance,
-					[&](PlanetTerrainEditId edit_id)
-					{
-						surface_radius = (*edits.pool)[edit_id].applyToSurfaceRadius(direction, surface_radius);
-					});
+				for(PlanetTerrainEditId edit_id : edits.iterateRay(glm::dvec3(0.0), direction, maximum_distance))
+				{
+					surface_radius = (*edits.pool)[edit_id].applyToSurfaceRadius(direction, surface_radius);
+				}
 			}
 			return surface_radius;
 		}
@@ -106,10 +105,12 @@ namespace danikk_space_engine
 			// Cave-field modes remain unchanged, but cave noise is temporarily excluded from sampling.
 
 			if(includesEdits(mode))
-				edits.forEachCandidate(position, [&](PlanetTerrainEditId edit_id)
+			{
+				for(PlanetTerrainEditId edit_id : edits.iteratePoint(position))
 				{
 					density = (*edits.pool)[edit_id].applyToScalarField(position, density);
-				});
+				}
+			}
 			return std::max(density,
 				samplePlanetCoreDensity(position, distance_from_center, noise_seed, core_radius, radius));
 		}
@@ -133,10 +134,12 @@ namespace danikk_space_engine
 				else if(surface_depth <= dirt_layer_depth) material_id = default_materials::dirt;
 			}
 			if(includesEdits(mode))
-				edits.forEachCandidate(position, [&](PlanetTerrainEditId edit_id)
+			{
+				for(PlanetTerrainEditId edit_id : edits.iteratePoint(position))
 				{
 					material_id = (*edits.pool)[edit_id].applyToMaterial(position, material_id);
-				});
+				}
+			}
 			return material_id;
 		}
 	}

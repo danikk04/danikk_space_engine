@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -12,6 +11,7 @@
 #include <danikk_space_engine/fwd.h>
 #include <danikk_space_engine/id.h>
 #include <danikk_space_engine/systems/planet/edit.h>
+#include <danikk_space_engine/systems/planet/iterator.h>
 
 namespace danikk_space_engine
 {
@@ -49,13 +49,6 @@ namespace danikk_space_engine
 		cave_field_with_edits ///< Terrain edits are included; cave contribution is disabled.
 	};
 
-	/** @brief One edit reference held by the octree node containing its full bounds. */
-	struct PlanetTerrainEditReference
-	{
-		PlanetTerrainEditId edit_id = 0;
-		uint64 order = 0;
-	};
-
 	/** @brief Spatial node of the planet's terrain-edit octree. */
 	struct PlanetTerrainEditLocation
 	{
@@ -85,108 +78,13 @@ namespace danikk_space_engine
 		PlanetTerrainEditId append(const PlanetTerrainEdit& edit);
 		bool remove(PlanetTerrainEditId edit_id);
 
-		template<typename callback_t>
-		void forEachCandidate(const glm::dvec3& position, callback_t&& callback) const
-		{
-			if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size()) return;
-			std::array<const DynamicArray<PlanetTerrainEditReference>*, 64> sources{};
-			size_t source_count = 0;
-			uint32 node_id = root_id;
-			while(node_id < nodes.size() && source_count < sources.size())
-			{
-				const PlanetTerrainEditNode& node = nodes[node_id];
-				if(node.edits.size() > 0) sources[source_count++] = &node.edits;
-				if(!node.hasChildren()) break;
-				const uint8 child_index = static_cast<uint8>((position.x >= node.center.x ? 1 : 0)
-					| (position.y >= node.center.y ? 2 : 0)
-					| (position.z >= node.center.z ? 4 : 0));
-				const uint32 child_id = node.children[child_index];
-				if(child_id == static_cast<uint32>(-1)) break;
-			node_id = child_id;
-			}
-
-			std::array<size_t, 64> cursors{};
-			while(true)
-			{
-				size_t best_source = source_count;
-				uint64 best_order = std::numeric_limits<uint64>::max();
-				for(size_t source = 0; source < source_count; ++source)
-				{
-					const auto& edits = *sources[source];
-					if(cursors[source] >= edits.size()) continue;
-					if(edits[cursors[source]].order < best_order)
-					{
-						best_order = edits[cursors[source]].order;
-						best_source = source;
-					}
-				}
-				if(best_source == source_count) break;
-				const PlanetTerrainEditId edit_id = sources[best_source]->operator[](cursors[best_source]++).edit_id;
-				if(!pool->isActive(edit_id)) continue;
-				const PlanetTerrainEdit& edit = (*pool)[edit_id];
-				const glm::dvec3 delta = position - edit.getCenter();
-				if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius()) callback(edit_id);
-			}
-		}
-
-		/** @brief Visits active edits whose spheres intersect an outward ray from the planet center. */
-		template<typename callback_t>
-		void forEachRayCandidate(const glm::dvec3& origin, const glm::dvec3& direction,
-			double maximum_distance, callback_t&& callback) const
-		{
-			if(root_id == static_cast<uint32>(-1) || root_id >= nodes.size()) return;
-			DynamicArray<uint32> stack;
-			DynamicArray<PlanetTerrainEditReference> candidates;
-			stack.push(root_id);
-			while(stack.size() > 0)
-			{
-				const uint32 node_id = stack[stack.size() - 1];
-				stack.resize(stack.size() - 1);
-				if(node_id >= nodes.size()) continue;
-				const PlanetTerrainEditNode& node = nodes[node_id];
-				const glm::dvec3 minimum = node.center - glm::dvec3(node.half_extent);
-				const glm::dvec3 maximum = node.center + glm::dvec3(node.half_extent);
-				double near_distance = 0.0;
-				double far_distance = maximum_distance;
-				bool intersects = true;
-				for(uint8 axis = 0; axis < 3; ++axis)
-				{
-					if(std::abs(direction[axis]) <= 1e-15)
-					{
-						if(origin[axis] < minimum[axis] || origin[axis] > maximum[axis]) intersects = false;
-						continue;
-					}
-					double first = (minimum[axis] - origin[axis]) / direction[axis];
-					double second = (maximum[axis] - origin[axis]) / direction[axis];
-					if(first > second)
-					{
-						const double temporary = first;
-						first = second;
-						second = temporary;
-					}
-					near_distance = glm::max(near_distance, first);
-					far_distance = glm::min(far_distance, second);
-					if(near_distance > far_distance) intersects = false;
-				}
-				if(!intersects) continue;
-				for(const PlanetTerrainEditReference& reference : node.edits) candidates.push(reference);
-				for(uint32 child_id : node.children)
-					if(child_id != static_cast<uint32>(-1)) stack.push(child_id);
-			}
-			std::sort(candidates.begin(), candidates.end(), [](const auto& left, const auto& right)
-				{ return left.order < right.order; });
-			for(const PlanetTerrainEditReference& reference : candidates)
-			{
-				if(!pool->isActive(reference.edit_id)) continue;
-				const PlanetTerrainEdit& edit = (*pool)[reference.edit_id];
-				const glm::dvec3 offset = edit.getCenter() - origin;
-				const double along = glm::dot(offset, direction);
-				if(along + edit.getRadius() < 0.0 || along - edit.getRadius() > maximum_distance) continue;
-				const glm::dvec3 closest = origin + direction * glm::clamp(along, 0.0, maximum_distance);
-				const glm::dvec3 delta = edit.getCenter() - closest;
-				if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius()) callback(reference.edit_id);
-			}
-		}
+		/** @brief Returns an allocation-free range of edits affecting one point, in edit order. */
+		PlanetTerrainEditPointRange iteratePoint(const glm::dvec3& position) const;
+		/** @brief Returns a range of edits whose spheres intersect the bounded ray, in edit order. */
+		PlanetTerrainEditRayRange iterateRay(const glm::dvec3& origin, const glm::dvec3& direction,
+			double maximum_distance) const;
+		/** @brief Derives the expanded root extent from the single-child wrapper chain. */
+		double getRootHalfExtent() const;
 	};
 
 	/** @brief Persistent identity, body reference, settings, and terrain edits for one planet. */
