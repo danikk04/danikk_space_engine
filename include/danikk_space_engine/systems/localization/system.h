@@ -29,6 +29,7 @@ namespace danikk_space_engine
 	debug_human_type_label,
 		debug_camera_speed_label,
 		debug_planet_height_label,
+		debug_target_terrain_depth_label,
 		debug_unavailable,
 		debug_camera_position_label,
 		selected_units_label,

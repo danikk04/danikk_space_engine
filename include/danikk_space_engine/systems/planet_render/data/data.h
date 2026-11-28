@@ -32,6 +32,8 @@ namespace danikk_space_engine
 		DynamicArray<PlanetTerrainDirtyRegion> pending_terrain_dirty_regions;
 		/** @brief Latest camera position in the planet's local frame. */
 		glm::dvec3 planet_camera_position = glm::dvec3(0.0);
+		/** @brief Radial projection of the camera onto the terrain in the planet's local frame. */
+		glm::dvec3 camera_terrain_position = glm::dvec3(0.0);
 		/** @brief Minimum corner of the latest local AABB used to find relevant terrain nodes. */
 		glm::dvec3 render_window_minimum = glm::dvec3(0.0);
 		/** @brief Maximum corner of the latest local AABB used to find relevant terrain nodes. */

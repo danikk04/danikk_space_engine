@@ -1,7 +1,6 @@
 #include <cmath>
 #include <limits>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/planet_render/system/system.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -14,200 +13,184 @@
 
 namespace danikk_space_engine
 {
-	namespace
+	void PlanetRenderSystem::drawTerrainNodeMesh(const WorldBody& body,
+		PlanetTerrainNode& node,
+		uint32 depth, uint32 (&drawn_meshes_by_depth)[256])
 	{
-		constexpr uint8 terrain_render_diameter = 4;
-		constexpr uint8 terrain_render_center_cutout_diameter = 2;
+		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
+		const MeshRenderData& mesh = node.mesh;
+		if(mesh.mesh == nullptr || mesh.material_ranges.size() == 0)
+		{
+			return;
+		}
+		const glm::dvec3 world_position = body.position + body.rotation * node.mesh_position;
+		const glm::dvec3 relative_position = world_position - camera_position;
+		mat4 body_rotation(1.0f);
+		body_rotation[0] = vec4(vec3(body.rotation * glm::dvec3(1.0, 0.0, 0.0)), 0.0f);
+		body_rotation[1] = vec4(vec3(body.rotation * glm::dvec3(0.0, 1.0, 0.0)), 0.0f);
+		body_rotation[2] = vec4(vec3(body.rotation * glm::dvec3(0.0, 0.0, 1.0)), 0.0f);
+		const mat4 world_matrix = glm::translate(mat4(1.0f), vec3(relative_position)) * body_rotation;
+		drawMeshRenderData(mesh, world_matrix);
+		node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
+		drawn_meshes_by_depth[depth]++;
 	}
 
-	bool PlanetRenderSystem::areChildrenReadyForCutout(const PlanetData& planet,
-		PlanetRenderData& render_data, const PlanetTerrainTree::Iterator& parent_iterator)
+	void PlanetRenderSystem::drawTerrainNodeChildren(PlanetRenderData& render_data,
+		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+		uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+		uint32 (&visited_nodes_by_depth)[256])
 	{
-		PlanetTerrainTree& tree = render_data.terrain_tree;
-		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
-		if(!tree.ensureChildren(parent_iterator))
-		{
-			static uint32 last_cutout_diagnostics_timestamp_ms = 0;
-			const uint32 now = danikk_engine::getMsTimestamp();
-			if(planet_render_internal::enable_terrain_streaming_diagnostics
-				&& (last_cutout_diagnostics_timestamp_ms == 0
-					|| now - last_cutout_diagnostics_timestamp_ms >= 1000))
-			{
-				last_cutout_diagnostics_timestamp_ms = now;
-				danikk_framework::formatLogInfo(
-					"Planet terrain cutout blocked: planet=% parent_depth=% reason=children_allocation_failed nodes=%/%",
-					planet.id, parent_iterator.depth(), tree.nodes.size(),
-					PlanetTerrainTree::maximum_node_count);
-			}
-			return false;
-		}
-		const double parent_half_extent = tree.getNodeHalfExtent(parent_iterator.depth());
-		const double center_half_extent = terrain_render_center_cutout_diameter * parent_half_extent;
-		const glm::dvec3 anchor = getTerrainCoverageAnchor(render_data);
-		const glm::dvec3 center_minimum = anchor - glm::dvec3(center_half_extent);
-		const glm::dvec3 center_maximum = anchor + glm::dvec3(center_half_extent);
-		bool has_renderable_child = false;
 		for(uint8 child_index = 0; child_index < 8; ++child_index)
 		{
-			PlanetTerrainTree::Iterator child_iterator = parent_iterator;
-			if(!child_iterator.descendToChild(child_index))
+			PlanetTerrainTree::Iterator child_iterator = iterator;
+			if(child_iterator.descendToChild(child_index))
 			{
-				return false;
-			}
-			const PlanetTerrainNode& child = tree.nodes[*child_iterator];
-			const double child_half_extent = tree.getNodeHalfExtent(child_iterator.depth());
-			const glm::dvec3 child_center = child_iterator.center();
-			if(!child.intersectsBounds(child_center, center_minimum, center_maximum,
-				child_half_extent))
-			{
-				continue;
-			}
-			if(!child.isInTerrainRenderRegion(render_data.render_window_minimum,
-				render_data.render_window_maximum, child_center,
-				render_data.planet_camera_position, render_data.planet_camera_height,
-				planet_settings, child_half_extent))
-			{
-				continue;
-			}
-			has_renderable_child = true;
-			if(!child.hasCurrentMesh(planet.terrain_revision, settings.planet_mesh_generator))
-			{
-				static uint32 last_cutout_diagnostics_timestamp_ms = 0;
-				const uint32 now = danikk_engine::getMsTimestamp();
-				if(planet_render_internal::enable_terrain_streaming_diagnostics
-					&& (last_cutout_diagnostics_timestamp_ms == 0
-						|| now - last_cutout_diagnostics_timestamp_ms >= 1000))
-				{
-					last_cutout_diagnostics_timestamp_ms = now;
-					danikk_framework::formatLogInfo(
-						"Planet terrain cutout blocked: planet=% parent_depth=% child_depth=% child_index=% child_node=% generation_eligible=% generated=% mesh_revision=% terrain_revision=% pending=%",
-						planet.id, parent_iterator.depth(), child_iterator.depth(), child_index,
-						*child_iterator, isTerrainNodeInGenerationCoverage(render_data, child,
-							child_center, planet_settings),
-						child.mesh_generated, child.mesh_revision, planet.terrain_revision,
-						child.generation_job_pending);
-				}
-				return false;
+				drawTerrainNode(render_data, planet, body, child_iterator, drawn_meshes_by_depth,
+					expanded_target_nodes, target_nodes_by_base_depth,
+					target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+					target_nodes_with_material_ranges, visited_nodes_by_depth);
 			}
 		}
-		return has_renderable_child;
+	}
+
+	void PlanetRenderSystem::drawTerrainNodeOutsideArea(PlanetTerrainTree::Iterator)
+	{
+	}
+
+	void PlanetRenderSystem::drawTerrainNodeBetweenAreas(PlanetRenderData& render_data,
+		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+		uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+		uint32 (&visited_nodes_by_depth)[256])
+	{
+		const uint32 depth = iterator.depth();
+		PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
+		if(depth >= render_data.target_depths.coarsest_render && node.mesh.mesh != nullptr && node.mesh.material_ranges.size() > 0)
+		{
+			drawTerrainNodeMesh(body, node, depth, drawn_meshes_by_depth);
+			return;
+		}
+		if(depth >= render_data.target_depths.finest_render)
+		{
+			return;
+		}
+		drawTerrainNodeChildren(render_data, planet, body, iterator, drawn_meshes_by_depth,
+			expanded_target_nodes, target_nodes_by_base_depth,
+			target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+			target_nodes_with_material_ranges, visited_nodes_by_depth);
+	}
+
+	void PlanetRenderSystem::drawTerrainNodeInsideArea(PlanetRenderData& render_data,
+		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+		uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+		uint32 (&visited_nodes_by_depth)[256])
+	{
+		const uint32 depth = iterator.depth();
+		PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
+		if(depth >= render_data.target_depths.finest_render)
+		{
+			drawTerrainNodeMesh(body, node, depth, drawn_meshes_by_depth);
+			return;
+		}
+		if(!render_data.terrain_tree.ensureChildren(iterator))
+		{
+			if(depth >= render_data.target_depths.coarsest_render)
+			{
+				drawTerrainNodeMesh(body, node, depth, drawn_meshes_by_depth);
+			}
+			return;
+		}
+		expanded_target_nodes++;
+		drawTerrainNodeChildren(render_data, planet, body, iterator, drawn_meshes_by_depth,
+			expanded_target_nodes, target_nodes_by_base_depth,
+			target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+			target_nodes_with_material_ranges, visited_nodes_by_depth);
+	}
+
+	void PlanetRenderSystem::drawTerrainNode(PlanetRenderData& render_data,
+		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+		uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+		uint32 (&visited_nodes_by_depth)[256])
+	{
+		const uint32 depth = iterator.depth();
+		if(depth >= 256)
+		{
+			return;
+		}
+		visited_nodes_by_depth[depth]++;
+		PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
+		const TerrainRenderArea render_area = checkNodeArea(render_data, iterator.center(), depth);
+		if(depth == render_data.target_depths.base
+			&& render_area != TerrainRenderArea::outside_outer_aabb)
+		{
+			target_nodes_by_base_depth++;
+			if(node.hasCurrentMesh(planet.terrain_revision, settings.planet_mesh_generator))
+			{
+				target_nodes_with_current_mesh++;
+			}
+			if(node.mesh.mesh != nullptr)
+			{
+				target_nodes_with_gpu_mesh++;
+			}
+			if(node.mesh.material_ranges.size() > 0)
+			{
+				target_nodes_with_material_ranges++;
+			}
+		}
+		switch(render_area)
+		{
+		case TerrainRenderArea::outside_outer_aabb:
+			drawTerrainNodeOutsideArea(iterator);
+			return;
+		case TerrainRenderArea::between_aabbs:
+			drawTerrainNodeBetweenAreas(render_data, planet, body, iterator,
+				drawn_meshes_by_depth, expanded_target_nodes, target_nodes_by_base_depth,
+				target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+				target_nodes_with_material_ranges, visited_nodes_by_depth);
+			return;
+		case TerrainRenderArea::inside_inner_aabb:
+			drawTerrainNodeInsideArea(render_data, planet, body, iterator,
+				drawn_meshes_by_depth, expanded_target_nodes, target_nodes_by_base_depth,
+				target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+				target_nodes_with_material_ranges, visited_nodes_by_depth);
+			return;
+		}
 	}
 
 	void PlanetRenderSystem::drawTerrainMeshes()
 	{
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		for(PlanetRenderData& planet : planet_render_data)
+		for(PlanetRenderData& planet_render : planet_render_data)
 		{
-			const PlanetData* planet_data = world.getPlanetSystem().findPlanet(planet.planet_id);
-			if(planet_data == nullptr)
+			const PlanetData* planet = world.getPlanetSystem().findPlanet(planet_render.planet_id);
+			if(planet == nullptr)
 			{
 				continue;
 			}
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet_data->world_body_id);
-			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet_data->settings_id);
-			PlanetTerrainTree& tree = planet.terrain_tree;
+			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet->world_body_id);
+			PlanetTerrainTree& tree = planet_render.terrain_tree;
 			if(!tree.nodes.isOccupied(tree.root_index))
 			{
 				continue;
 			}
-			const uint8 coarsest_depth = planet.target_depths.coarsest_render;
-			const uint8 finest_render_depth = planet.target_depths.finest_render;
-			const glm::dvec3 anchor = getTerrainCoverageAnchor(planet);
 			uint32 drawn_meshes_by_depth[256] = {};
-			uint32 refined_parents_by_depth[256] = {};
-			uint32 blocked_parents_by_depth[256] = {};
-			for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end();)
-			{
-				const PlanetTerrainNodeIndex node_index = *iterator;
-				const uint8 depth = static_cast<uint8>(iterator.depth());
-				PlanetTerrainNode& node = tree.nodes[node_index];
-				const double node_half_extent = tree.getNodeHalfExtent(depth);
-				const glm::dvec3 node_center = iterator.center();
-				if(depth > finest_render_depth || !node.isInTerrainRenderRegion(
-					planet.render_window_minimum, planet.render_window_maximum, node_center,
-					planet.planet_camera_position, planet.planet_camera_height,
-					planet_settings, node_half_extent))
-				{
-					iterator.skipNode();
-					continue;
-				}
-				if(depth < coarsest_depth)
-				{
-					const double coarsest_node_width = std::ldexp(
-						tree.root_half_extent * 2.0, -static_cast<int>(coarsest_depth));
-					const double coverage_half_extent = terrain_render_diameter * coarsest_node_width * 0.5;
-					const glm::dvec3 coverage_minimum = anchor - glm::dvec3(coverage_half_extent);
-					const glm::dvec3 coverage_maximum = anchor + glm::dvec3(coverage_half_extent);
-					if(!node.intersectsBounds(node_center, coverage_minimum, coverage_maximum,
-						node_half_extent) || !tree.ensureChildren(iterator))
-					{
-						iterator.skipNode();
-						continue;
-					}
-					++iterator;
-					continue;
-				}
-				if(depth == coarsest_depth)
-				{
-					const double outer_half_extent = terrain_render_diameter * node_half_extent;
-					bool inside_outer_coverage = true;
-					for(uint8 axis = 0; axis < 3; ++axis)
-					{
-						if(std::abs(node_center[axis] - anchor[axis]) > outer_half_extent)
-						{
-							inside_outer_coverage = false;
-							break;
-						}
-					}
-					if(!inside_outer_coverage)
-					{
-						iterator.skipNode();
-						continue;
-					}
-				}
-				bool refine_render_coverage = false;
-				if(depth < finest_render_depth)
-				{
-					const double center_half_extent = terrain_render_center_cutout_diameter * node_half_extent;
-					const glm::dvec3 center_minimum = anchor - glm::dvec3(center_half_extent);
-					const glm::dvec3 center_maximum = anchor + glm::dvec3(center_half_extent);
-					const bool intersects_cutout = node.intersectsBounds(node_center, center_minimum,
-						center_maximum, node_half_extent);
-					if(intersects_cutout)
-					{
-						refine_render_coverage = areChildrenReadyForCutout(*planet_data, planet, iterator);
-						if(refine_render_coverage)
-						{
-							refined_parents_by_depth[depth]++;
-						}
-						else
-						{
-							blocked_parents_by_depth[depth]++;
-						}
-					}
-				}
-				if(refine_render_coverage)
-				{
-					++iterator;
-					continue;
-				}
-				PlanetTerrainNode& draw_node = tree.nodes[node_index];
-				const MeshRenderData& mesh = draw_node.mesh;
-				if(mesh.mesh != nullptr && mesh.material_ranges.size() > 0)
-				{
-					drawn_meshes_by_depth[depth]++;
-					const glm::dvec3 world_position = body.position + body.rotation * draw_node.mesh_position;
-					const glm::dvec3 relative_position = world_position - camera_position;
-					mat4 body_rotation(1.0f);
-					body_rotation[0] = vec4(vec3(body.rotation * glm::dvec3(1.0, 0.0, 0.0)), 0.0f);
-					body_rotation[1] = vec4(vec3(body.rotation * glm::dvec3(0.0, 1.0, 0.0)), 0.0f);
-					body_rotation[2] = vec4(vec3(body.rotation * glm::dvec3(0.0, 0.0, 1.0)), 0.0f);
-					const mat4 world_matrix = glm::translate(mat4(1.0f), vec3(relative_position)) * body_rotation;
-					drawMeshRenderData(mesh, world_matrix);
-					draw_node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
-				}
-				iterator.skipNode();
-			}
+			uint32 visited_nodes_by_depth[256] = {};
+			uint32 target_nodes_by_base_depth = 0;
+			uint32 target_nodes_with_current_mesh = 0;
+			uint32 target_nodes_with_gpu_mesh = 0;
+			uint32 target_nodes_with_material_ranges = 0;
+			uint32 expanded_target_nodes = 0;
+			drawTerrainNode(planet_render, *planet, body, tree.begin(), drawn_meshes_by_depth,
+				expanded_target_nodes, target_nodes_by_base_depth,
+				target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+				target_nodes_with_material_ranges, visited_nodes_by_depth);
 			static uint32 last_render_diagnostics_timestamp_ms = 0;
 			const uint32 now = danikk_engine::getMsTimestamp();
 			if(planet_render_internal::enable_terrain_streaming_diagnostics
@@ -215,14 +198,32 @@ namespace danikk_space_engine
 					|| now - last_render_diagnostics_timestamp_ms >= 1000))
 			{
 				last_render_diagnostics_timestamp_ms = now;
-				const uint8 parent_depth = finest_render_depth > 0
-					? static_cast<uint8>(finest_render_depth - 1) : 0;
+				uint32 visited_parent_nodes = 0;
+				for(uint32 depth = 0; depth < 256; ++depth)
+				{
+					if(depth < planet_render.target_depths.base)
+					{
+						visited_parent_nodes += visited_nodes_by_depth[depth];
+					}
+				}
 				danikk_framework::formatLogInfo(
-					"Planet terrain draw: planet=% target_depth=% finest_depth=% drawn_target=% drawn_finest=% refined_parent=% blocked_parent=%",
-					planet.planet_id, planet.target_depths.base, finest_render_depth,
-					drawn_meshes_by_depth[planet.target_depths.base],
-					drawn_meshes_by_depth[finest_render_depth],
-					refined_parents_by_depth[parent_depth], blocked_parents_by_depth[parent_depth]);
+					"Planet terrain draw: planet=% target_depth=% finest_depth=% target_aabb=% target_current=% target_gpu_mesh=% target_material_ranges=% drawn_target=% drawn_finest=% expanded_target=%",
+					planet_render.planet_id, planet_render.target_depths.base,
+					planet_render.target_depths.finest_render, target_nodes_by_base_depth,
+					target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
+					target_nodes_with_material_ranges,
+					drawn_meshes_by_depth[planet_render.target_depths.base],
+					drawn_meshes_by_depth[planet_render.target_depths.finest_render],
+					expanded_target_nodes);
+				danikk_framework::formatLogInfo(
+					"Planet terrain traversal: planet=% visited_target=% visited_parent_nodes=% expanded_target=%",
+					planet_render.planet_id, visited_nodes_by_depth[planet_render.target_depths.base],
+					visited_parent_nodes, expanded_target_nodes);
+				danikk_framework::formatLogInfo(
+					"Planet terrain draw camera: planet=% world_position=%/%/% local_position=%/%/% height=% m",
+					planet_render.planet_id, camera_position.x, camera_position.y, camera_position.z,
+					planet_render.planet_camera_position.x, planet_render.planet_camera_position.y,
+					planet_render.planet_camera_position.z, planet_render.planet_camera_height);
 			}
 		}
 	}
@@ -230,7 +231,6 @@ namespace danikk_space_engine
 	/** @brief Draws planet terrain in far and near depth ranges when the planet exceeds camera range. */
 	void PlanetRenderSystem::renderPlanetTerrainMeshes()
 	{
-		DSE_WATCH();
 		CameraSystem& camera = world.getCameraSystem();
 		PlanetSystem& planet_system = world.getPlanetSystem();
 		camera.validateBinding();

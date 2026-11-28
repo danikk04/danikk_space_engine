@@ -413,13 +413,6 @@ namespace danikk_space_engine
 
 		const uint64 generation_nanoseconds = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
 			std::chrono::steady_clock::now() - generation_start_time).count());
-		if(job.source == MeshGenerationSource::planet_terrain_node)
-		{
-			world.getTelemetrySystem().mesh_generation_telemetry.recordPlanetMeshGeneration(
-				job.terrain_node_depth,
-				generation_succeeded ? job.triangle_point_indices.size() / 3 : 0,
-				generation_nanoseconds);
-		}
 		if(planet_render_internal::enable_terrain_streaming_diagnostics
 			&& job.source == MeshGenerationSource::planet_terrain_node)
 		{
@@ -599,7 +592,6 @@ namespace danikk_space_engine
 		{
 			job_available.notify_all();
 		}
-		world.getTelemetrySystem().mesh_generation_telemetry.setPlanetMeshQueueSnapshot(snapshot);
 	}
 
 	bool MeshGenerationSystem::tryTakeCompletedJob(MeshGenerationJob& completed_job)

@@ -83,15 +83,6 @@ namespace danikk_space_engine
 		bool ensureChildren(const Iterator& parent_iterator);
 		/** @brief Computes the node half extent from the root size and traversal depth. */
 		double getNodeHalfExtent(uint32 depth) const;
-		/** @brief Tests membership in a staged per-level coverage cube with coarser-level cutouts. */
-		bool isInRenderCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& node_center, double node_half_extent, const glm::dvec3& anchor,
-			uint8 target_depth, uint8 diameter,
-			uint8 center_cutout_diameter) const;
-		/** @brief Tests whether a node overlaps requested coverage at a deeper level. */
-		bool intersectsTerrainCoverage(const PlanetTerrainNode& node,
-			const glm::dvec3& node_center, double node_half_extent, const glm::dvec3& anchor,
-			uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
 		 * @details Refreshes the camera's terrain query window for terrain coverage.

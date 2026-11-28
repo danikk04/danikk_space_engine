@@ -6,14 +6,12 @@
 
 namespace danikk_space_engine
 {
-	class MeshGenerationTelemetry;
-	enum class MeshDeletionReason : uint8;
-	struct PlanetTerrainTreeTelemetry;
+	class WorldBody;
 
 	/** @brief Owns lazily allocated planet terrain render runtimes and draws their active meshes. */
 	class PlanetRenderSystem
 	{
-		/** @brief World providing canonical planets, camera state, generation, and telemetry. */
+		/** @brief World providing canonical planets, camera state, and mesh generation. */
 		World& world;
 		/** @brief Runtime records are created for relevant planets and retained for cache maintenance. */
 		danikk_framework::SparsePool64<PlanetRenderData> planet_render_data;
@@ -39,25 +37,17 @@ namespace danikk_space_engine
 			/** @brief Pending jobs plus earlier same-depth candidates in this scheduling batch. */
 			uint32 pending_jobs_at_depth = 0;
 		};
+		/** @brief Position of a node center relative to its depth-scaled render AABBs. */
+		enum class TerrainRenderArea : uint8
+		{
+			outside_outer_aabb,
+			between_aabbs,
+			inside_inner_aabb
+		};
 		/** @brief The best terrain generation candidates collected across all planet trees this tick. */
 		Array<TerrainMeshGenerationCandidate, 8> terrain_mesh_generation_candidates;
 		/** @brief Number of valid entries in the fixed terrain candidate array. */
 		uint8 terrain_mesh_generation_candidate_count = 0;
-		/** @brief Per-node coverage decisions used by terrain streaming and cache maintenance. */
-		struct TerrainNodeCoverage
-		{
-			/** @brief Whether the node intersects the active terrain render window. */
-			bool in_render_region = false;
-			/** @brief Whether this node is a target for terrain mesh generation. */
-			bool generation_coverage = false;
-			/** @brief Whether descendants intersect the active generation coverage. */
-			bool intersects_generation_coverage = false;
-			/** @brief Whether the node or descendants are retained for current coverage. */
-			bool needed_for_current_coverage = false;
-			/** @brief Whether traversal should create children for this node. */
-			bool should_expand_node = false;
-		};
-
 		/** @brief Finds the active terrain runtime for a canonical planet ID. */
 		PlanetRenderData* findPlanetRenderData(PlanetId planet_id);
 		/** @brief Finds the active terrain runtime without allowing mutation. */
@@ -70,7 +60,7 @@ namespace danikk_space_engine
 		void tickPlanetRender(const PlanetData& planet, PlanetRenderData& render_data,
 			bool relevant);
 		/** @brief Cancels mesh jobs and releases the runtime record for one planet ID. */
-		void removePlanetRenderData(PlanetId planet_id, MeshDeletionReason reason);
+		void removePlanetRenderData(PlanetId planet_id);
 		/** @brief Returns whether the first candidate has higher priority than the second. */
 		bool isTerrainMeshGenerationCandidateHigherPriority(
 			const TerrainMeshGenerationCandidate& first,
@@ -81,18 +71,44 @@ namespace danikk_space_engine
 		void removeTerrainMeshGenerationCandidate(const MeshGenerationJob& job);
 		/** @brief Draws the active terrain meshes with the current shader matrices. */
 		void drawTerrainMeshes();
-		/** @brief Checks whether every renderable child can replace its parent in the cutout. */
-		bool areChildrenReadyForCutout(const PlanetData& planet, PlanetRenderData& render_data,
-			const PlanetTerrainTree::Iterator& parent_iterator);
-		/** @brief Tests whether a node belongs to the current mesh-generation coverage. */
-		bool isTerrainNodeInGenerationCoverage(const PlanetRenderData& render_data,
-			const PlanetTerrainNode& node, const glm::dvec3& node_center,
-			const PlanetSettings& planet_settings) const;
+		/** @brief Classifies node bounds against the depth-scaled outer and inner render AABBs. */
+		TerrainRenderArea checkNodeArea(const PlanetRenderData& render_data,
+			const glm::dvec3& node_center, uint32 depth) const;
+		/** @brief Dispatches one node to the recursive handler for its render-area classification. */
+		void drawTerrainNode(PlanetRenderData& render_data, const PlanetData& planet,
+			const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+			uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+			uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+			uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+			uint32 (&visited_nodes_by_depth)[256]);
+		/** @brief Skips a node outside the outer terrain render AABB. */
+		void drawTerrainNodeOutsideArea(PlanetTerrainTree::Iterator iterator);
+		/** @brief Renders the mesh assigned to the node's LOD shell, falling back to descendants if absent. */
+		void drawTerrainNodeBetweenAreas(PlanetRenderData& render_data, const PlanetData& planet,
+			const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+			uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+			uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+			uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+			uint32 (&visited_nodes_by_depth)[256]);
+		/** @brief Suppresses this node inside the finer cutout and recursively processes its children. */
+		void drawTerrainNodeInsideArea(PlanetRenderData& render_data, const PlanetData& planet,
+			const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+			uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+			uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+			uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+			uint32 (&visited_nodes_by_depth)[256]);
+		/** @brief Draws a node mesh and updates its last-used timestamp and depth counter. */
+		void drawTerrainNodeMesh(const WorldBody& body, PlanetTerrainNode& node, uint32 depth,
+			uint32 (&drawn_meshes_by_depth)[256]);
+		/** @brief Recursively dispatches the allocated children of one octree node. */
+		void drawTerrainNodeChildren(PlanetRenderData& render_data, const PlanetData& planet,
+			const WorldBody& body, PlanetTerrainTree::Iterator iterator,
+			uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
+			uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
+			uint32& target_nodes_with_gpu_mesh, uint32& target_nodes_with_material_ranges,
+			uint32 (&visited_nodes_by_depth)[256]);
 		/** @brief Releases all cached terrain meshes owned by the runtime. */
-		void destroyTerrainTree(PlanetRenderData& render_data, MeshGenerationTelemetry& telemetry,
-			MeshDeletionReason reason);
-		/** @brief Computes the surface-projected anchor for terrain coverage around the camera. */
-		glm::dvec3 getTerrainCoverageAnchor(const PlanetRenderData& render_data) const;
+		void destroyTerrainTree(PlanetRenderData& render_data);
 		/** @brief Converts a camera height into the corresponding target octree depth. */
 		uint8 getTerrainDepth(const PlanetRenderData& render_data, double height) const;
 		/** @brief Calculates base and render/generation depth bounds for one runtime. */
@@ -101,30 +117,64 @@ namespace danikk_space_engine
 		void synchronizeTerrainNodeRevision(PlanetRenderData& render_data, PlanetTerrainNode& node,
 			const glm::dvec3& node_center, double node_half_extent, const PlanetData& planet,
 			bool terrain_changed);
-		/** @brief Determines coverage, cache retention, and subdivision for one terrain node. */
-		TerrainNodeCoverage classifyTerrainNodeCoverage(PlanetRenderData& render_data,
-			PlanetTerrainNode& node, const glm::dvec3& node_center, uint8 depth,
-			double node_half_extent, const glm::dvec3& anchor, uint8 current_depth,
-			const PlanetSettings& planet_settings, bool expand_coverage) const;
-		/** @brief Adds a node's cache and pending-job state to the terrain diagnostics. */
-		void recordTerrainNodeDiagnostics(const PlanetTerrainNode& node, double node_half_extent,
-			uint32 now, PlanetTerrainTreeTelemetry& snapshot) const;
 		/** @brief Checks whether the cached node has exceeded its retention interval. */
 		bool isTerrainNodeCacheExpired(const PlanetTerrainNode& node, uint32 now) const;
 		/** @brief Removes an expired mesh outside the active terrain coverage. */
 		void evictExpiredTerrainNodeMesh(PlanetTerrainNode& node,
-			bool needed_for_current_coverage, uint32 now, MeshGenerationTelemetry& telemetry,
-			uint64& cached_mesh_count, uint64& active_mesh_count, uint64& evicted_mesh_count);
+			bool needed_for_current_coverage, uint32 now);
 		/** @brief Erases an unused expired leaf and advances traversal beyond it. */
 		bool removeUnusedTerrainLeaf(PlanetRenderData& render_data,
 			PlanetTerrainTree::Iterator& iterator, PlanetTerrainNodeIndex node_index,
 			const PlanetTerrainNode& node, bool needed_for_current_coverage, uint32 now);
+		/** @brief Recursively sweeps cached meshes in a branch outside the active detail AABB. */
+		void cacheCheck(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator iterator);
+		/** @brief Dispatches terrain-tree tick work by the node's AABB render-area relation. */
+		void processTerrainNode(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator iterator,
+			bool terrain_changed, bool cache_sweep_due,
+			uint32 now, int32 minimum_generation_depth, int32 maximum_generation_depth,
+			uint8 maximum_detail_depth, size_t generation_depth_count,
+			TerrainMeshGenerationCandidate* level_candidates, uint8* level_candidate_counts,
+			uint32* level_pending_job_counts, uint32* aabb_target_counts_by_depth,
+			size_t& target_node_count, uint64& child_expansion_failures);
+		/** @brief Delegates an outside-AABB subtree to the recursive cache sweep. */
+		void processTerrainNodeOutsideArea(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator iterator,
+			bool cache_sweep_due);
+		/** @brief Processes one LOD-shell node for cache state and mesh generation. */
+		void processTerrainNodeBetweenAreas(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator iterator,
+			bool terrain_changed, bool cache_sweep_due, uint32 now,
+			int32 minimum_generation_depth, int32 maximum_generation_depth,
+			uint8 maximum_detail_depth, size_t generation_depth_count,
+			TerrainMeshGenerationCandidate* level_candidates, uint8* level_candidate_counts,
+			uint32* level_pending_job_counts, uint32* aabb_target_counts_by_depth,
+			size_t& target_node_count, uint64& child_expansion_failures);
+		/** @brief Processes an inner-cutout node and recursively ticks its children. */
+		void processTerrainNodeInsideArea(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator iterator,
+			bool terrain_changed, bool cache_sweep_due,
+			uint32 now, int32 minimum_generation_depth, int32 maximum_generation_depth,
+			uint8 maximum_detail_depth, size_t generation_depth_count,
+			TerrainMeshGenerationCandidate* level_candidates, uint8* level_candidate_counts,
+			uint32* level_pending_job_counts, uint32* aabb_target_counts_by_depth,
+			size_t& target_node_count, uint64& child_expansion_failures);
+		/** @brief Updates one node's revisions, cache accounting, and generation candidate state. */
+		bool processTerrainNodeCoverage(PlanetRenderData& render_data, const PlanetData& planet,
+			const PlanetSettings& planet_settings, PlanetTerrainTree::Iterator& iterator,
+			TerrainRenderArea render_area,
+			bool terrain_changed, uint32 now, int32 minimum_generation_depth,
+			int32 maximum_generation_depth, size_t generation_depth_count,
+			TerrainMeshGenerationCandidate* level_candidates, uint8* level_candidate_counts,
+			uint32* level_pending_job_counts, size_t& target_node_count);
 		/** @brief Updates node coverage, mesh cache, edit revisions, and octree expansion. */
 		size_t processTerrainNodes(PlanetRenderData& render_data, const PlanetData& planet,
-			const PlanetSettings& planet_settings, MeshGenerationTelemetry& telemetry,
-			bool expand_coverage);
+			const PlanetSettings& planet_settings, bool expand_coverage);
 
 	public:
+		/** @brief Reads the base terrain LOD depth for a planet with active streaming. */
+		bool getTargetTerrainDepth(PlanetId planet_id, uint8& depth) const;
 		/** @brief Binds this renderer to its owning world. */
 		explicit PlanetRenderSystem(World& world) : world(world)
 		{

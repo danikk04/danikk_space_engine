@@ -6,7 +6,6 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/system/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -91,18 +90,23 @@ namespace danikk_space_engine
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dvec3 camera_position = glm::conjugate(body.rotation)
 				* (world.getCameraSystem().getWorldPosition() - body.position);
+			render_data.planet_camera_position = camera_position;
+			const double camera_distance = glm::length(camera_position);
+			render_data.camera_terrain_position = camera_position;
+			if(camera_distance > 1e-9)
+			{
+				const double terrain_radius = camera_distance - render_data.planet_camera_height;
+				render_data.camera_terrain_position = camera_position * (terrain_radius / camera_distance);
+			}
 			render_data.terrain_tree.updateRenderWindow(camera_position, render_data.planet_camera_height,
 				planet_settings, render_data.render_window_minimum, render_data.render_window_maximum);
-			render_data.planet_camera_position = camera_position;
 		}
-		MeshGenerationTelemetry& telemetry = world.getTelemetrySystem().mesh_generation_telemetry;
 		render_data.terrain_streaming_active = relevant;
-		processTerrainNodes(render_data, planet, planet_settings, telemetry, relevant);
+		processTerrainNodes(render_data, planet, planet_settings, relevant);
 	}
 
 	void PlanetRenderSystem::tick()
 	{
-		DSE_WATCH();
 		world.getCameraSystem().validateBinding();
 		terrain_mesh_generation_candidate_count = 0;
 		const danikk_framework::SparsePool64<PlanetData>& planets = world.getPlanetSystem().getPlanets();

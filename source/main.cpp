@@ -25,6 +25,7 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
+#include <danikk_space_engine/systems/planet_render/system/system.h>
 #include <danikk_space_engine/systems/human/system.h>
 
 namespace danikk_engine_game
@@ -198,7 +199,7 @@ namespace danikk_engine_game
 			text << '\n';
 			double nearest_surface_distance = std::numeric_limits<double>::max();
 			double nearest_planet_height = 0.0;
-			bool nearest_planet_height_available = false;
+			const PlanetData* nearest_planet = nullptr;
 			for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
 			{
 				const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
@@ -207,17 +208,38 @@ namespace danikk_engine_game
 				const double height = world.getPlanetSystem().getPlanetHeightAboveSurface(
 					planet.id, planet_local_camera_position);
 				const double distance = std::abs(height);
-				if(distance >= nearest_surface_distance) continue;
+				if(distance >= nearest_surface_distance)
+				{
+					continue;
+				}
 				nearest_surface_distance = distance;
 				nearest_planet_height = height;
-				nearest_planet_height_available = true;
+				nearest_planet = &planet;
 			}
 			appendLocalizedText(text, LocalizationTextId::debug_planet_height_label);
 			text << ' ';
-			if(nearest_planet_height_available) appendGuiNumber(text, nearest_planet_height);
-			else appendLocalizedText(text, LocalizationTextId::debug_unavailable);
+			if(nearest_planet != nullptr)
+			{
+				appendGuiNumber(text, nearest_planet_height);
+			}
+			else
+			{
+				appendLocalizedText(text, LocalizationTextId::debug_unavailable);
+			}
 			text << ' ';
 			appendLocalizedText(text, LocalizationTextId::unit_meters);
+			text << '\n';
+			appendLocalizedText(text, LocalizationTextId::debug_target_terrain_depth_label);
+			text << ' ';
+			uint8 target_depth = 0;
+			if(nearest_planet != nullptr && world.getPlanetRenderSystem().getTargetTerrainDepth(nearest_planet->id, target_depth))
+			{
+				formatAppend(text, "%", static_cast<uint32>(target_depth));
+			}
+			else
+			{
+				appendLocalizedText(text, LocalizationTextId::debug_unavailable);
+			}
 			text << '\n';
 			const glm::dvec3 truncated_camera_position = glm::trunc(camera_position * 100.0) / 100.0;
 			appendLocalizedText(text, LocalizationTextId::debug_camera_position_label);

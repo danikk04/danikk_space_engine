@@ -107,6 +107,7 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_human_type_label, "Human type");
 		setText(LocalizationTextId::debug_camera_speed_label, "Camera speed");
 		setText(LocalizationTextId::debug_planet_height_label, "Planet height");
+		setText(LocalizationTextId::debug_target_terrain_depth_label, "Target LOD depth");
 		setText(LocalizationTextId::debug_unavailable, "Unavailable");
 		setText(LocalizationTextId::debug_camera_position_label, "Camera position");
 		setText(LocalizationTextId::selected_units_label, "Units");
@@ -193,6 +194,7 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_human_type_label, "Тип человека");
 		setText(LocalizationTextId::debug_camera_speed_label, "Скорость камеры");
 		setText(LocalizationTextId::debug_planet_height_label, "Высота над планетой");
+		setText(LocalizationTextId::debug_target_terrain_depth_label, "Целевая глубина LOD");
 		setText(LocalizationTextId::debug_unavailable, "Недоступно");
 		setText(LocalizationTextId::debug_camera_position_label, "Позиция камеры");
 		setText(LocalizationTextId::selected_units_label, "Юниты");

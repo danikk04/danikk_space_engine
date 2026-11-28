@@ -5,7 +5,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/system/internal.h>
 #include <danikk_space_engine/systems/planet_render/system/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
@@ -15,20 +14,6 @@ namespace danikk_space_engine
 		: planet_id(planet.id), runtime_generation_id(runtime_generation_id),
 		  terrain_tree_revision(planet.terrain_revision), terrain_tree(settings)
 	{
-	}
-
-	glm::dvec3 PlanetRenderSystem::getTerrainCoverageAnchor(const PlanetRenderData& render_data) const
-	{
-		glm::dvec3 anchor = render_data.planet_camera_position;
-		if(render_data.planet_camera_height >= 0.0)
-		{
-			const double camera_radius = glm::length(render_data.planet_camera_position);
-			if(camera_radius > 1e-9)
-			{
-				anchor *= (camera_radius - render_data.planet_camera_height) / camera_radius;
-			}
-		}
-		return anchor;
 	}
 
 	uint8 PlanetRenderSystem::getTerrainDepth(const PlanetRenderData& render_data, double height) const
@@ -64,8 +49,8 @@ namespace danikk_space_engine
 			static_cast<int32>(target_depths.base) + 1, static_cast<int32>(tree.maximum_depth)));
 		target_depths.coarsest_render = coarsest_depth;
 		target_depths.finest_render = finest_depth;
-		target_depths.coarsest_generate = coarsest_depth;
-		target_depths.finest_generate = finest_depth;
+		target_depths.coarsest_generate = static_cast<uint8>(glm::max(static_cast<int32>(coarsest_depth) - 1, 0));
+		target_depths.finest_generate = static_cast<uint8>(glm::min(static_cast<int32>(finest_depth) + 1, static_cast<int32>(tree.maximum_depth)));
 	}
 
 	PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id)
@@ -78,8 +63,18 @@ namespace danikk_space_engine
 		return planet_render_data.get(planet_id);
 	}
 
-	void PlanetRenderSystem::removePlanetRenderData(PlanetId planet_id,
-		MeshDeletionReason reason)
+	bool PlanetRenderSystem::getTargetTerrainDepth(PlanetId planet_id, uint8& depth) const
+	{
+		const PlanetRenderData* render_data = findPlanetRenderData(planet_id);
+		if(render_data == nullptr || !render_data->terrain_streaming_active)
+		{
+			return false;
+		}
+		depth = render_data->target_depths.base;
+		return true;
+	}
+
+	void PlanetRenderSystem::removePlanetRenderData(PlanetId planet_id)
 	{
 		PlanetRenderData* data = planet_render_data.get(planet_id);
 		if(data == nullptr)
@@ -87,14 +82,12 @@ namespace danikk_space_engine
 			return;
 		}
 		world.getMeshGenerationSystem().cancelPlanetJobs(planet_id);
-		destroyTerrainTree(*data, world.getTelemetrySystem().mesh_generation_telemetry, reason);
+		destroyTerrainTree(*data);
 		planet_render_data.erase(planet_id);
 	}
 
-	void PlanetRenderSystem::destroyTerrainTree(PlanetRenderData& render_data,
-		MeshGenerationTelemetry& telemetry, MeshDeletionReason reason)
+	void PlanetRenderSystem::destroyTerrainTree(PlanetRenderData& render_data)
 	{
-		DSE_WATCH();
 		for(PlanetTerrainTree::Iterator iterator = render_data.terrain_tree.begin();
 			iterator != render_data.terrain_tree.end(); ++iterator)
 		{
@@ -104,14 +97,13 @@ namespace danikk_space_engine
 				continue;
 			}
 			destroyMeshRenderData(node.mesh);
-			telemetry.recordMeshDeletion(reason);
 		}
 		render_data.terrain_tree.clear();
 	}
 
 	void PlanetRenderSystem::destroyPlanet(PlanetId planet_id)
 	{
-		removePlanetRenderData(planet_id, MeshDeletionReason::planet_removed);
+		removePlanetRenderData(planet_id);
 	}
 
 	void PlanetRenderSystem::markTerrainDirty(PlanetId planet_id,
@@ -129,7 +121,7 @@ namespace danikk_space_engine
 		while(!planet_render_data.empty())
 		{
 			const PlanetId planet_id = planet_render_data.begin().id();
-			removePlanetRenderData(planet_id, MeshDeletionReason::planet_system_shutdown);
+			removePlanetRenderData(planet_id);
 		}
 	}
 }

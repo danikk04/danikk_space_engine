@@ -35,7 +35,6 @@ namespace danikk_space_engine
 		 */
 		void generatePlanetTerrainNodeMesh(World& world, MeshGenerationJob& job)
 		{
-			DSE_WATCH();
 			const PlanetData* planet = world.getPlanetSystem().findPlanet(job.planet_id);
 			if(planet == nullptr || planet->terrain_revision != job.terrain_revision)
 			{

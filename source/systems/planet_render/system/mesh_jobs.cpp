@@ -1,7 +1,3 @@
-#include <cmath>
-#include <limits>
-
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/system/internal.h>
 #include <danikk_space_engine/systems/planet_render/system/system.h>
@@ -13,66 +9,34 @@
 
 namespace danikk_space_engine
 {
-	namespace
+	PlanetRenderSystem::TerrainRenderArea PlanetRenderSystem::checkNodeArea(
+		const PlanetRenderData& render_data, const glm::dvec3& node_center, uint32 depth) const
 	{
-		constexpr uint8 terrain_generation_diameter = 4;
-		constexpr uint8 terrain_render_center_cutout_diameter = 2;
-
-	}
-
-	bool PlanetRenderSystem::isTerrainNodeInGenerationCoverage(const PlanetRenderData& render_data,
-		const PlanetTerrainNode& node, const glm::dvec3& node_center,
-		const PlanetSettings& planet_settings) const
-	{
-		const uint8 current_depth = render_data.target_depths.base;
-		if(node.depth < render_data.target_depths.coarsest_generate
-			|| node.depth > render_data.target_depths.finest_generate)
-		{
-			return false;
-		}
-		const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(node.depth);
-		if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
-			render_data.render_window_maximum, node_center,
-			render_data.planet_camera_position, render_data.planet_camera_height,
-			planet_settings, node_half_extent))
-		{
-			return false;
-		}
-		const glm::dvec3 anchor = getTerrainCoverageAnchor(render_data);
-		if(node.depth <= current_depth)
-		{
-			if(current_depth - node.depth > 5)
-			{
-				return false;
-			}
-			const double coverage_half_extent = terrain_generation_diameter * node_half_extent;
-			const glm::dvec3 coverage_minimum = anchor - glm::dvec3(coverage_half_extent);
-			const glm::dvec3 coverage_maximum = anchor + glm::dvec3(coverage_half_extent);
-			return node.intersectsBounds(node_center, coverage_minimum, coverage_maximum,
-				node_half_extent);
-		}
-		if(planet_render_internal::target_terrain_depth_only
-			|| node.depth != current_depth + 1)
-		{
-			return false;
-		}
-		// Include child centers across the full bounds of parents intersecting the render cutout.
-		const double center_half_extent = terrain_render_center_cutout_diameter
-			* node_half_extent * 2.0 + node_half_extent * 3.0;
+		const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(depth);
+		const double node_width = node_half_extent * 2.0;
+		const double outer_half_extent = node_width * 2.0;
+		const double inner_half_extent = node_width;
+		const glm::dvec3 terrain_position_to_node = glm::abs(node_center - render_data.camera_terrain_position);
+		bool inside_inner_aabb = true;
+		// Keep the inner cut-out broad while retaining intersecting child cells at its outer edge.
 		for(uint8 axis = 0; axis < 3; ++axis)
 		{
-			if(std::abs(node_center[axis] - anchor[axis]) > center_half_extent)
+			if(terrain_position_to_node[axis] - node_half_extent > outer_half_extent)
 			{
-				return false;
+				return TerrainRenderArea::outside_outer_aabb;
+			}
+			if(terrain_position_to_node[axis] > inner_half_extent)
+			{
+				inside_inner_aabb = false;
 			}
 		}
-		return true;
+		return inside_inner_aabb ? TerrainRenderArea::inside_inner_aabb
+			: TerrainRenderArea::between_aabbs;
 	}
 
 	bool PlanetRenderSystem::findNextMeshGenerationJob(MeshGenerationJob& job,
 		double& distance_squared)
 	{
-		DSE_WATCH();
 		while(terrain_mesh_generation_candidate_count > 0)
 		{
 			const TerrainMeshGenerationCandidate& candidate = terrain_mesh_generation_candidates[0];
@@ -237,10 +201,10 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
 		const double node_half_extent = render_data->terrain_tree.getNodeHalfExtent(node.depth);
 		const glm::dvec3 node_center = job.node_minimum + glm::dvec3(node_half_extent);
-		return isTerrainNodeInGenerationCoverage(*render_data, node, node_center, planet_settings)
+		return checkNodeArea(*render_data, node_center, node.depth)
+			!= TerrainRenderArea::outside_outer_aabb
 			&& !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator);
 	}
 

@@ -1,8 +1,8 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/planet_render/system/internal.h>
 #include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/material.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 
@@ -10,17 +10,8 @@
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		void recordPlanetMeshAcceptance(World& world, PlanetMeshAcceptance outcome)
-		{
-			world.getTelemetrySystem().mesh_generation_telemetry.recordPlanetMeshAcceptance(outcome);
-		}
-	}
-
 	void PlanetRenderSystem::acceptGeneratedTerrainNodeMesh(const MeshGenerationJob& job)
 	{
-		DSE_WATCH();
 		if(job.source != MeshGenerationSource::planet_terrain_node)
 		{
 			return;
@@ -33,7 +24,6 @@ namespace danikk_space_engine
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=missing_planet planet=% node=% depth=%",
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth);
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::missing_planet);
 			return;
 		}
 		PlanetRenderData* render_data = findPlanetRenderData(job.planet_id);
@@ -47,7 +37,6 @@ namespace danikk_space_engine
 					job.planet_render_generation_id,
 					render_data == nullptr ? uint64(0) : render_data->runtime_generation_id);
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_node);
 			return;
 		}
 		if(!render_data->terrain_tree.nodes.isOccupied(job.terrain_node_index))
@@ -58,7 +47,6 @@ namespace danikk_space_engine
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth,
 					render_data->terrain_tree.nodes.size());
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::invalid_node);
 			return;
 		}
 		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
@@ -70,7 +58,6 @@ namespace danikk_space_engine
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth,
 					job.terrain_node_generation_id, node.generation_id);
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_node);
 			return;
 		}
 		if(planet->terrain_revision != job.terrain_revision)
@@ -81,7 +68,6 @@ namespace danikk_space_engine
 					job.planet_id, job.terrain_node_index, job.terrain_revision,
 					planet->terrain_revision);
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_terrain);
 			return;
 		}
 		if(job.planet_mesh_generator != settings.planet_mesh_generator)
@@ -93,7 +79,6 @@ namespace danikk_space_engine
 					static_cast<uint32>(job.planet_mesh_generator),
 					static_cast<uint32>(settings.planet_mesh_generator));
 			}
-			recordPlanetMeshAcceptance(world, PlanetMeshAcceptance::stale_generator);
 			return;
 		}
 		node.mesh_position = job.node_minimum;
@@ -119,13 +104,31 @@ namespace danikk_space_engine
 		node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
 		if(planet_render_internal::enable_terrain_streaming_diagnostics)
 		{
+			uint32 void_material_triangles = 0;
+			uint32 valid_material_triangles = 0;
+			uint32 invalid_material_triangles = 0;
+			for(MaterialId material_id : job.triangle_material_ids)
+			{
+				if(material_id == default_materials::void_material)
+				{
+					void_material_triangles++;
+				}
+				else if(material_id < getMaterialCount())
+				{
+					valid_material_triangles++;
+				}
+				else
+				{
+					invalid_material_triangles++;
+				}
+			}
 			danikk_framework::formatLogInfo(
-				"Planet terrain result accepted: planet=% node=% depth=% vertices=% triangles=% revision=%",
+				"Planet terrain result accepted: planet=% node=% depth=% vertices=% triangles=% void_material_triangles=% valid_material_triangles=% invalid_material_triangles=% material_ranges=% revision=%",
 				planet->id, job.terrain_node_index, job.terrain_node_depth,
 				job.point_positions.size(), job.triangle_point_indices.size() / 3,
+				void_material_triangles, valid_material_triangles, invalid_material_triangles,
+				node.mesh.material_ranges.size(),
 				job.terrain_revision);
 		}
-		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
-			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);
 	}
 }
