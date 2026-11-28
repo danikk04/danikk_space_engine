@@ -34,8 +34,8 @@ namespace danikk_space_engine
 		uint64 pending_node_generation_id = 0;
 		/** @brief Generator algorithm requested by the pending generation job. */
 		PlanetMeshGenerator pending_mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Engine millisecond timestamp when this mesh was last drawn; zero means never drawn. */
-		uint32 last_rendered_timestamp_ms = 0;
+		/** @brief Engine millisecond timestamp when this mesh was created or last drawn. */
+		uint32 last_used_timestamp_ms = 0;
 
 		/** @brief Tests this node's cubic bounds against an axis-aligned box. */
 		bool intersectsBounds(const glm::dvec3& center, const glm::dvec3& minimum,
@@ -73,7 +73,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates the canonical root and assigns it a fresh generation ID.
-		 * @details Called by PlanetRenderData::updateTerrainStreaming() when the tree is empty.
+		 * @details Called by PlanetRenderData::tick() when streaming needs an empty tree.
 		 */
 		PlanetTerrainNodeIndex createRoot();
 		/**
@@ -94,7 +94,7 @@ namespace danikk_space_engine
 			uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
-		 * @details Called by PlanetRenderData::updateTerrainStreaming() on each frame.
+		 * @details Called by PlanetRenderData::tick() to refresh the camera's terrain query window.
 		 */
 		void updateRenderWindow(const glm::dvec3& camera_position, double height,
 			const PlanetSettings& settings, glm::dvec3& render_window_minimum,

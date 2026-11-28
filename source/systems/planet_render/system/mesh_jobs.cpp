@@ -26,7 +26,7 @@ namespace danikk_space_engine
 			const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(node.depth);
 			if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
 				render_data.render_window_maximum, node_center,
-				render_data.streaming_camera_position, render_data.streaming_height,
+				render_data.planet_camera_position, render_data.planet_camera_height,
 				planet_settings, node_half_extent))
 			{
 				return false;
@@ -42,8 +42,9 @@ namespace danikk_space_engine
 			{
 				return false;
 			}
+			// Include child centers across the full bounds of parents intersecting the render cutout.
 			const double center_half_extent = terrain_render_center_cutout_diameter
-				* node_half_extent * 2.0;
+				* node_half_extent * 2.0 + node_half_extent * 3.0;
 			for(uint8 axis = 0; axis < 3; ++axis)
 			{
 				if(std::abs(node_center[axis] - anchor[axis]) > center_half_extent)
@@ -59,7 +60,6 @@ namespace danikk_space_engine
 		double& best_distance_squared)
 	{
 		DSE_WATCH();
-		const glm::dvec3 camera_world_position = world.getCameraSystem().getWorldPosition();
 		best_distance_squared = std::numeric_limits<double>::infinity();
 		bool has_candidate = false;
 		MeshGenerationJob nearest_job;
@@ -73,7 +73,7 @@ namespace danikk_space_engine
 			MeshGenerationJob candidate_job;
 			double candidate_distance_squared = std::numeric_limits<double>::infinity();
 			if(!findNextMeshGenerationJobInTree(*planet, render_data,
-				camera_world_position, candidate_job, candidate_distance_squared))
+				candidate_job, candidate_distance_squared))
 			{
 				continue;
 			}
@@ -93,11 +93,10 @@ namespace danikk_space_engine
 	}
 
 	bool PlanetRenderSystem::findNextMeshGenerationJobInTree(const PlanetData& planet,
-		PlanetRenderData& render_data,
-		const glm::dvec3& camera_world_position,
-		MeshGenerationJob& job, double& distance_squared)
+		PlanetRenderData& render_data, MeshGenerationJob& job, double& distance_squared)
 	{
 		distance_squared = std::numeric_limits<double>::infinity();
+		const glm::dvec3 camera_world_position = world.getCameraSystem().getWorldPosition();
 		PlanetTerrainTree& tree = render_data.terrain_tree;
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
@@ -134,7 +133,7 @@ namespace danikk_space_engine
 			const glm::dvec3 node_center = iterator.center();
 			if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
 				render_data.render_window_maximum, node_center,
-				render_data.streaming_camera_position, render_data.streaming_height,
+				render_data.planet_camera_position, render_data.planet_camera_height,
 				planet_settings, node_half_extent))
 			{
 				iterator.skipNode();

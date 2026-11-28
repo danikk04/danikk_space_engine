@@ -77,7 +77,7 @@ namespace danikk_space_engine
 		node.mesh_revision = job.terrain_revision;
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
-		node.last_rendered_timestamp_ms = 0;
+		node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
 		recordPlanetMeshAcceptance(world, job.triangle_point_indices.empty()
 			? PlanetMeshAcceptance::empty : PlanetMeshAcceptance::accepted);
 	}

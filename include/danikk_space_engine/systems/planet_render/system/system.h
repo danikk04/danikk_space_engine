@@ -8,12 +8,12 @@ namespace danikk_space_engine
 {
 	enum class MeshDeletionReason : uint8;
 
-	/** @brief Owns lazily allocated terrain render runtimes and draws active planet meshes. */
+	/** @brief Owns lazily allocated planet terrain render runtimes and draws their active meshes. */
 	class PlanetRenderSystem
 	{
 		/** @brief World providing canonical planets, camera state, generation, and telemetry. */
 		World& world;
-		/** @brief Runtime records exist only while a planet is relevant to the current view. */
+		/** @brief Runtime records are created for relevant planets and retained for cache maintenance. */
 		danikk_framework::SparsePool64<PlanetRenderData> planet_render_data;
 		/** @brief Monotonic token preventing stale jobs from targeting a re-created runtime. */
 		uint64 next_runtime_generation_id = 1;
@@ -23,22 +23,24 @@ namespace danikk_space_engine
 		/** @brief Finds the active terrain runtime without allowing mutation. */
 		const PlanetRenderData* findPlanetRenderData(PlanetId planet_id) const;
 		/** @brief Tests whether a planet is close or large enough in the view to need terrain meshes. */
-		bool isPlanetRenderRelevant(const PlanetData& planet, const glm::dvec3& camera_position,
-			const glm::dvec3& camera_front, double vertical_fov_degrees,
-			double& surface_height) const;
+		bool isPlanetRenderRelevant(const PlanetData& planet, double& surface_height) const;
 		/** @brief Creates a runtime record or returns the existing record for a planet. */
 		PlanetRenderData& ensurePlanetRenderData(const PlanetData& planet);
-		/** @brief Updates one active planet's terrain streaming and mesh cache. */
-		void tickPlanet(const PlanetData& planet, PlanetRenderData& render_data,
-			double surface_height);
+		/** @brief Processes one canonical planet and routes it to active streaming or cache maintenance. */
+		void tickPlanet(const PlanetData& planet);
+		/** @brief Updates one planet's render data for active streaming or inactive cache maintenance. */
+		void tickPlanetRender(const PlanetData& planet, PlanetRenderData& render_data,
+			bool relevant, double surface_height);
 		/** @brief Cancels mesh jobs and releases the runtime record for one planet ID. */
 		void removePlanetRenderData(PlanetId planet_id, MeshDeletionReason reason);
 		/** @brief Selects from the least-busy LOD by walking relevant octree branches directly. */
 		bool findNextMeshGenerationJobInTree(const PlanetData& planet,
-			PlanetRenderData& render_data, const glm::dvec3& camera_world_position,
-			MeshGenerationJob& job, double& distance_squared);
+			PlanetRenderData& render_data, MeshGenerationJob& job, double& distance_squared);
 		/** @brief Draws the active terrain meshes with the current shader matrices. */
-		void drawTerrainMeshes(const glm::dvec3& camera_position);
+		void drawTerrainMeshes();
+		/** @brief Checks whether every renderable child can replace its parent in the cutout. */
+		bool areChildrenReadyForCutout(const PlanetData& planet, PlanetRenderData& render_data,
+			const PlanetTerrainTree::Iterator& parent_iterator);
 
 	public:
 		/** @brief Binds this renderer to its owning world. */

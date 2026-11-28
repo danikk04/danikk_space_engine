@@ -6,6 +6,7 @@ sources += files(
 	'system/mesh_jobs.cpp',
 	'system/render.cpp',
 	'system/system.cpp',
+	'system/tick.cpp',
 	'tree/refinement.cpp',
 	'tree/tree.cpp',
 )

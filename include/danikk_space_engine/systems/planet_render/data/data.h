@@ -51,6 +51,9 @@ namespace danikk_space_engine
 		bool removeUnusedTerrainLeaf(PlanetTerrainTree::Iterator& iterator,
 			PlanetTerrainNodeIndex node_index, const PlanetTerrainNode& node,
 			bool needed_for_current_coverage, uint32 now);
+		/** @brief Processes the cached tree after streaming state has been refreshed or deactivated. */
+		size_t processTerrainNodes(const PlanetData& planet, const PlanetSettings& planet_settings,
+			MeshGenerationTelemetry& telemetry, bool expand_coverage);
 
 	public:
 		/** @brief Canonical planet whose terrain runtime this record owns. */
@@ -64,13 +67,13 @@ namespace danikk_space_engine
 		/** @brief Edited regions awaiting propagation into the cached octree. */
 		DynamicArray<PlanetTerrainDirtyRegion> pending_terrain_dirty_regions;
 		/** @brief Latest camera position in the planet's local frame. */
-		glm::dvec3 streaming_camera_position = glm::dvec3(0.0);
+		glm::dvec3 planet_camera_position = glm::dvec3(0.0);
 		/** @brief Minimum corner of the latest local AABB used to find relevant terrain nodes. */
 		glm::dvec3 render_window_minimum = glm::dvec3(0.0);
 		/** @brief Maximum corner of the latest local AABB used to find relevant terrain nodes. */
 		glm::dvec3 render_window_maximum = glm::dvec3(0.0);
 		/** @brief Latest camera height above the surface, negative when underground. */
-		double streaming_height = 0.0;
+		double planet_camera_height = 0.0;
 		/** @brief Whether camera data has initialized streaming for this runtime. */
 		bool terrain_streaming_active = false;
 
@@ -78,21 +81,14 @@ namespace danikk_space_engine
 		PlanetRenderData(const PlanetData& planet, const PlanetSettings& settings,
 			uint64 runtime_generation_id);
 
-		/** @brief Updates camera streaming state and expands the tree for current terrain coverage. */
-		void updateTerrainStreaming(const PlanetData& planet,
-			const glm::dvec3& camera_position,
-			double height, const PlanetSettings& settings, MeshGenerationTelemetry& telemetry);
-		/** @brief Maintains edits, coverage, mesh cache, pruning, and diagnostics in one tree pass. */
-		size_t processTerrainNodes(const PlanetData& planet, const PlanetSettings& planet_settings,
-			MeshGenerationTelemetry& telemetry, bool expand_coverage);
-		/** @brief Keeps an inactive runtime's cache maintained without requesting new coverage. */
-		void maintainTerrainCache(const PlanetData& planet, const PlanetSettings& planet_settings,
-			MeshGenerationTelemetry& telemetry);
+		/** @brief Marks this runtime active or inactive and processes its cached terrain nodes. */
+		void tick(const PlanetData& planet, const PlanetSettings& settings,
+			MeshGenerationTelemetry& telemetry, bool relevant);
 		/** @brief Returns the surface-projected camera anchor used by generation and render coverage. */
 		glm::dvec3 getTerrainCoverageAnchor() const;
 		/** @brief Computes the target octree depth from this runtime's camera height. */
 		uint8 getCurrentTerrainDepth() const;
-		/** @brief Computes the target octree depth from height using power-of-two node widths. */
+		/** @brief Chooses the largest power-of-two node width that does not exceed the camera height. */
 		uint8 getTerrainDepth(double height) const;
 		/** @brief Releases every cached GPU mesh and clears this runtime's octree. */
 		void destroyTerrainTree(MeshGenerationTelemetry& telemetry, MeshDeletionReason reason);

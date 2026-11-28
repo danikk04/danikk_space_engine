@@ -18,44 +18,45 @@ namespace danikk_space_engine
 	{
 		constexpr uint8 terrain_render_diameter = 4;
 		constexpr uint8 terrain_render_center_cutout_diameter = 2;
+	}
 
-		bool areTerrainChildrenReadyForRenderCutout(PlanetTerrainTree& terrain_tree,
-			const PlanetTerrainTree::Iterator& parent_iterator, uint64 terrain_revision,
-			PlanetMeshGenerator mesh_generator, const glm::dvec3& render_window_minimum,
-			const glm::dvec3& render_window_maximum, const glm::dvec3& camera_position,
-			double height, const PlanetSettings& planet_settings)
+	bool PlanetRenderSystem::areChildrenReadyForCutout(const PlanetData& planet,
+		PlanetRenderData& render_data, const PlanetTerrainTree::Iterator& parent_iterator)
+	{
+		PlanetTerrainTree& tree = render_data.terrain_tree;
+		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
+		if(!tree.ensureChildren(parent_iterator))
 		{
-			if(!terrain_tree.ensureChildren(parent_iterator))
+			return false;
+		}
+		bool has_renderable_child = false;
+		for(uint8 child_index = 0; child_index < 8; ++child_index)
+		{
+			PlanetTerrainTree::Iterator child_iterator = parent_iterator;
+			if(!child_iterator.descendToChild(child_index))
 			{
 				return false;
 			}
-			bool has_renderable_child = false;
-			for(uint8 child_index = 0; child_index < 8; ++child_index)
+			const PlanetTerrainNode& child = tree.nodes[*child_iterator];
+			if(!child.isInTerrainRenderRegion(render_data.render_window_minimum,
+				render_data.render_window_maximum, child_iterator.center(),
+				render_data.planet_camera_position, render_data.planet_camera_height,
+				planet_settings, tree.getNodeHalfExtent(child_iterator.depth())))
 			{
-				PlanetTerrainTree::Iterator child_iterator = parent_iterator;
-				if(!child_iterator.descendToChild(child_index))
-				{
-					return false;
-				}
-				const PlanetTerrainNode& child = terrain_tree.nodes[*child_iterator];
-				if(!child.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-					child_iterator.center(), camera_position, height, planet_settings,
-					terrain_tree.getNodeHalfExtent(child_iterator.depth())))
-				{
-					continue;
-				}
-				has_renderable_child = true;
-				if(!child.hasCurrentMesh(terrain_revision, mesh_generator))
-				{
-					return false;
-				}
+				continue;
 			}
-			return has_renderable_child;
+			has_renderable_child = true;
+			if(!child.hasCurrentMesh(planet.terrain_revision, settings.planet_mesh_generator))
+			{
+				return false;
+			}
 		}
+		return has_renderable_child;
 	}
 
-	void PlanetRenderSystem::drawTerrainMeshes(const glm::dvec3& camera_position)
+	void PlanetRenderSystem::drawTerrainMeshes()
 	{
+		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 		for(PlanetRenderData& planet : planet_render_data)
 		{
 			const PlanetData* planet_data = world.getPlanetSystem().findPlanet(planet.planet_id);
@@ -87,7 +88,7 @@ namespace danikk_space_engine
 				const glm::dvec3 node_center = iterator.center();
 				if(depth > finest_render_depth || !node.isInTerrainRenderRegion(
 					planet.render_window_minimum, planet.render_window_maximum, node_center,
-					planet.streaming_camera_position, planet.streaming_height,
+					planet.planet_camera_position, planet.planet_camera_height,
 					planet_settings, node_half_extent))
 				{
 					iterator.skipNode();
@@ -135,10 +136,7 @@ namespace danikk_space_engine
 					const glm::dvec3 center_maximum = anchor + glm::dvec3(center_half_extent);
 					refine_render_coverage = node.intersectsBounds(node_center, center_minimum,
 						center_maximum, node_half_extent)
-						&& areTerrainChildrenReadyForRenderCutout(tree, iterator,
-							planet_data->terrain_revision, settings.planet_mesh_generator,
-							planet.render_window_minimum, planet.render_window_maximum,
-							planet.streaming_camera_position, planet.streaming_height, planet_settings);
+						&& areChildrenReadyForCutout(*planet_data, planet, iterator);
 				}
 				if(refine_render_coverage)
 				{
@@ -157,7 +155,7 @@ namespace danikk_space_engine
 					body_rotation[2] = vec4(vec3(body.rotation * glm::dvec3(0.0, 0.0, 1.0)), 0.0f);
 					const mat4 world_matrix = glm::translate(mat4(1.0f), vec3(relative_position)) * body_rotation;
 					drawMeshRenderData(mesh, world_matrix);
-					draw_node.last_rendered_timestamp_ms = danikk_engine::getMsTimestamp();
+					draw_node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
 				}
 				iterator.skipNode();
 		}
@@ -193,17 +191,17 @@ namespace danikk_space_engine
 			camera.setProjectionMode(CameraProjectionMode::far_clip, near_clip, far_clip);
 			camera.applyProjection();
 			setDepthRange(0.5f, 1.0f);
-			drawTerrainMeshes(camera_position);
+			drawTerrainMeshes();
 			camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 			camera.applyProjection();
 			setDepthRange(0.0f, 0.5f);
-			drawTerrainMeshes(camera_position);
+			drawTerrainMeshes();
 		}
 		else
 		{
 			camera.applyProjection();
 			setDepthRange(0.0f, 1.0f);
-			drawTerrainMeshes(camera_position);
+			drawTerrainMeshes();
 		}
 
 		static_asset_collection.base3d_shader.use();

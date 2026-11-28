@@ -32,28 +32,11 @@ namespace danikk_space_engine
 		terrain_tree.clear();
 	}
 
-	void PlanetRenderData::updateTerrainStreaming(const PlanetData& planet,
-		const glm::dvec3& camera_position, double height,
-		const PlanetSettings& planet_settings, MeshGenerationTelemetry& telemetry)
+	void PlanetRenderData::tick(const PlanetData& planet, const PlanetSettings& planet_settings,
+		MeshGenerationTelemetry& telemetry, bool relevant)
 	{
 		DSE_WATCH();
-		glm::dvec3 requested_window_minimum;
-		glm::dvec3 requested_window_maximum;
-		terrain_tree.updateRenderWindow(camera_position, height, planet_settings,
-			requested_window_minimum, requested_window_maximum);
-		streaming_camera_position = camera_position;
-		streaming_height = height;
-		render_window_minimum = requested_window_minimum;
-		render_window_maximum = requested_window_maximum;
-		terrain_streaming_active = true;
-
-		processTerrainNodes(planet, planet_settings, telemetry, true);
-	}
-
-	void PlanetRenderData::maintainTerrainCache(const PlanetData& planet,
-		const PlanetSettings& planet_settings, MeshGenerationTelemetry& telemetry)
-	{
-		terrain_streaming_active = false;
-		processTerrainNodes(planet, planet_settings, telemetry, false);
+		terrain_streaming_active = relevant;
+		processTerrainNodes(planet, planet_settings, telemetry, relevant);
 	}
 }

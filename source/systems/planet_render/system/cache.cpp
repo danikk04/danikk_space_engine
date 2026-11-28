@@ -56,7 +56,7 @@ namespace danikk_space_engine
 		TerrainNodeCoverage coverage;
 		coverage.in_render_region = expand_coverage && depth <= current_depth
 			&& node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-				node_center, streaming_camera_position, streaming_height,
+				node_center, planet_camera_position, planet_camera_height,
 				planet_settings, node_half_extent);
 		coverage.generation_coverage = coverage.in_render_region
 			&& terrain_tree.isInRenderCoverage(node, node_center, node_half_extent, anchor,
@@ -70,11 +70,12 @@ namespace danikk_space_engine
 		if(expand_coverage && !planet_render_internal::target_terrain_depth_only
 			&& depth == current_depth + 1
 			&& node.isInTerrainRenderRegion(render_window_minimum, render_window_maximum,
-				node_center, streaming_camera_position, streaming_height,
+				node_center, planet_camera_position, planet_camera_height,
 				planet_settings, node_half_extent))
 		{
+			// Keep the whole child set of every parent that can overlap the render cutout.
 			const double center_half_extent = terrain_render_center_cutout_diameter
-				* node_half_extent * 2.0;
+				* node_half_extent * 2.0 + node_half_extent * 3.0;
 			coverage.needed_for_current_coverage = true;
 			for(uint8 axis = 0; axis < 3; ++axis)
 			{
@@ -105,8 +106,8 @@ namespace danikk_space_engine
 	void PlanetRenderData::recordTerrainNodeDiagnostics(const PlanetTerrainNode& node,
 		double node_half_extent, uint32 now, PlanetTerrainTreeTelemetry& snapshot) const
 	{
-		if(node.last_rendered_timestamp_ms != 0
-			&& now - node.last_rendered_timestamp_ms <= mesh_cache_timeout_ms)
+		if(node.last_used_timestamp_ms != 0
+			&& now - node.last_used_timestamp_ms <= mesh_cache_timeout_ms)
 		{
 			snapshot.active_nodes++;
 			if(snapshot.finest_active_half_extent == 0.0
@@ -133,8 +134,8 @@ namespace danikk_space_engine
 
 	bool PlanetRenderData::isTerrainNodeCacheExpired(const PlanetTerrainNode& node, uint32 now) const
 	{
-		return node.last_rendered_timestamp_ms == 0
-			|| now - node.last_rendered_timestamp_ms > mesh_cache_timeout_ms;
+		return node.last_used_timestamp_ms == 0
+			|| now - node.last_used_timestamp_ms > mesh_cache_timeout_ms;
 	}
 
 	void PlanetRenderData::evictExpiredTerrainNodeMesh(PlanetTerrainNode& node,
