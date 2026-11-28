@@ -82,47 +82,45 @@ namespace danikk_space_engine
 		return *render_data;
 	}
 
-	void PlanetRenderSystem::tickPlanet(const PlanetData& planet)
-	{
-		double surface_height = 0.0;
-		const bool relevant = isPlanetRenderRelevant(planet, surface_height);
-		PlanetRenderData* render_data = findPlanetRenderData(planet.id);
-		if(relevant && render_data == nullptr)
-		{
-			render_data = &ensurePlanetRenderData(planet);
-		}
-		if(render_data != nullptr)
-		{
-			tickPlanetRender(planet, *render_data, relevant, surface_height);
-		}
-	}
-
 	void PlanetRenderSystem::tickPlanetRender(const PlanetData& planet,
-		PlanetRenderData& render_data, bool relevant, double surface_height)
+		PlanetRenderData& render_data, bool relevant)
 	{
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
-		MeshGenerationTelemetry& telemetry = world.getTelemetrySystem().mesh_generation_telemetry;
 		if(relevant)
 		{
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dvec3 camera_position = glm::conjugate(body.rotation)
 				* (world.getCameraSystem().getWorldPosition() - body.position);
-			render_data.terrain_tree.updateRenderWindow(camera_position, surface_height,
+			render_data.terrain_tree.updateRenderWindow(camera_position, render_data.planet_camera_height,
 				planet_settings, render_data.render_window_minimum, render_data.render_window_maximum);
 			render_data.planet_camera_position = camera_position;
-			render_data.planet_camera_height = surface_height;
 		}
-		render_data.tick(planet, planet_settings, telemetry, relevant);
+		MeshGenerationTelemetry& telemetry = world.getTelemetrySystem().mesh_generation_telemetry;
+		render_data.terrain_streaming_active = relevant;
+		processTerrainNodes(render_data, planet, planet_settings, telemetry, relevant);
 	}
 
 	void PlanetRenderSystem::tick()
 	{
 		DSE_WATCH();
 		world.getCameraSystem().validateBinding();
+		terrain_mesh_generation_candidate_count = 0;
 		const danikk_framework::SparsePool64<PlanetData>& planets = world.getPlanetSystem().getPlanets();
 		for(const PlanetData& planet : planets)
 		{
-			tickPlanet(planet);
+			double surface_height = 0.0;
+			const bool relevant = isPlanetRenderRelevant(planet, surface_height);
+			PlanetRenderData* render_data = findPlanetRenderData(planet.id);
+			if(relevant && render_data == nullptr)
+			{
+				render_data = &ensurePlanetRenderData(planet);
+			}
+			if(render_data != nullptr)
+			{
+				render_data->planet_camera_height = surface_height;
+				updateTargetDepths(*render_data);
+				tickPlanetRender(planet, *render_data, relevant);
+			}
 		}
 	}
 }

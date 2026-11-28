@@ -1,6 +1,4 @@
 sources += files(
-	'data/selection.cpp',
-	'data/streaming.cpp',
 	'system/cache.cpp',
 	'system/mesh_accept.cpp',
 	'system/mesh_jobs.cpp',

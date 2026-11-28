@@ -18,235 +18,202 @@ namespace danikk_space_engine
 		constexpr uint8 terrain_generation_diameter = 4;
 		constexpr uint8 terrain_render_center_cutout_diameter = 2;
 
-		bool isTerrainNodeInGenerationCoverage(const PlanetRenderData& render_data,
-			const PlanetTerrainNode& node, const glm::dvec3& node_center,
-			const PlanetSettings& planet_settings)
+	}
+
+	bool PlanetRenderSystem::isTerrainNodeInGenerationCoverage(const PlanetRenderData& render_data,
+		const PlanetTerrainNode& node, const glm::dvec3& node_center,
+		const PlanetSettings& planet_settings) const
+	{
+		const uint8 current_depth = render_data.target_depths.base;
+		if(node.depth < render_data.target_depths.coarsest_generate
+			|| node.depth > render_data.target_depths.finest_generate)
 		{
-			const uint8 current_depth = render_data.getCurrentTerrainDepth();
-			const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(node.depth);
-			if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
-				render_data.render_window_maximum, node_center,
-				render_data.planet_camera_position, render_data.planet_camera_height,
-				planet_settings, node_half_extent))
-			{
-				return false;
-			}
-			const glm::dvec3 anchor = render_data.getTerrainCoverageAnchor();
-			if(node.depth <= current_depth)
-			{
-				return render_data.terrain_tree.isInRenderCoverage(node, node_center,
-					node_half_extent, anchor, current_depth, terrain_generation_diameter, 0);
-			}
-			if(planet_render_internal::target_terrain_depth_only
-				|| node.depth != current_depth + 1)
-			{
-				return false;
-			}
-			// Include child centers across the full bounds of parents intersecting the render cutout.
-			const double center_half_extent = terrain_render_center_cutout_diameter
-				* node_half_extent * 2.0 + node_half_extent * 3.0;
-			for(uint8 axis = 0; axis < 3; ++axis)
-			{
-				if(std::abs(node_center[axis] - anchor[axis]) > center_half_extent)
-				{
-					return false;
-				}
-			}
-			return true;
+			return false;
 		}
+		const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(node.depth);
+		if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
+			render_data.render_window_maximum, node_center,
+			render_data.planet_camera_position, render_data.planet_camera_height,
+			planet_settings, node_half_extent))
+		{
+			return false;
+		}
+		const glm::dvec3 anchor = getTerrainCoverageAnchor(render_data);
+		if(node.depth <= current_depth)
+		{
+			if(current_depth - node.depth > 5)
+			{
+				return false;
+			}
+			const double coverage_half_extent = terrain_generation_diameter * node_half_extent;
+			const glm::dvec3 coverage_minimum = anchor - glm::dvec3(coverage_half_extent);
+			const glm::dvec3 coverage_maximum = anchor + glm::dvec3(coverage_half_extent);
+			return node.intersectsBounds(node_center, coverage_minimum, coverage_maximum,
+				node_half_extent);
+		}
+		if(planet_render_internal::target_terrain_depth_only
+			|| node.depth != current_depth + 1)
+		{
+			return false;
+		}
+		// Include child centers across the full bounds of parents intersecting the render cutout.
+		const double center_half_extent = terrain_render_center_cutout_diameter
+			* node_half_extent * 2.0 + node_half_extent * 3.0;
+		for(uint8 axis = 0; axis < 3; ++axis)
+		{
+			if(std::abs(node_center[axis] - anchor[axis]) > center_half_extent)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	bool PlanetRenderSystem::findNextMeshGenerationJob(MeshGenerationJob& job,
-		double& best_distance_squared)
+		double& distance_squared)
 	{
 		DSE_WATCH();
-		best_distance_squared = std::numeric_limits<double>::infinity();
-		bool has_candidate = false;
-		MeshGenerationJob nearest_job;
-		for(PlanetRenderData& render_data : planet_render_data)
+		while(terrain_mesh_generation_candidate_count > 0)
 		{
-			PlanetData* planet = world.getPlanetSystem().findPlanet(render_data.planet_id);
-			if(planet == nullptr || !render_data.terrain_streaming_active)
+			const TerrainMeshGenerationCandidate& candidate = terrain_mesh_generation_candidates[0];
+			PlanetData* planet = world.getPlanetSystem().findPlanet(candidate.planet_id);
+			PlanetRenderData* render_data = findPlanetRenderData(candidate.planet_id);
+			if(planet == nullptr || render_data == nullptr || !render_data->terrain_streaming_active
+				|| render_data->runtime_generation_id != candidate.runtime_generation_id
+				|| !render_data->terrain_tree.nodes.isOccupied(candidate.node_index))
 			{
+				MeshGenerationJob stale_job;
+				stale_job.planet_id = candidate.planet_id;
+				stale_job.planet_render_generation_id = candidate.runtime_generation_id;
+				stale_job.terrain_node_index = candidate.node_index;
+				stale_job.terrain_node_generation_id = candidate.node_generation_id;
+				removeTerrainMeshGenerationCandidate(stale_job);
 				continue;
 			}
-			MeshGenerationJob candidate_job;
-			double candidate_distance_squared = std::numeric_limits<double>::infinity();
-			if(!findNextMeshGenerationJobInTree(*planet, render_data,
-				candidate_job, candidate_distance_squared))
+			const PlanetTerrainNode& node = render_data->terrain_tree.nodes[candidate.node_index];
+			if(node.generation_id != candidate.node_generation_id || node.generation_job_pending
+				|| node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator))
 			{
+				MeshGenerationJob stale_job;
+				stale_job.planet_id = candidate.planet_id;
+				stale_job.planet_render_generation_id = candidate.runtime_generation_id;
+				stale_job.terrain_node_index = candidate.node_index;
+				stale_job.terrain_node_generation_id = candidate.node_generation_id;
+				removeTerrainMeshGenerationCandidate(stale_job);
 				continue;
 			}
-			if(!has_candidate || candidate_distance_squared < best_distance_squared)
+			const double node_half_extent = render_data->terrain_tree.getNodeHalfExtent(node.depth);
+			job = MeshGenerationJob();
+			job.source = MeshGenerationSource::planet_terrain_node;
+			job.planet_id = planet->id;
+			job.planet_render_generation_id = render_data->runtime_generation_id;
+			job.terrain_revision = planet->terrain_revision;
+			job.terrain_node_index = candidate.node_index;
+			job.terrain_node_depth = node.depth;
+			job.terrain_node_generation_id = node.generation_id;
+			job.planet_mesh_generator = settings.planet_mesh_generator;
+			job.node_width = node_half_extent * 2.0;
+			job.voxel_size = glm::max(2.0, job.node_width / 16.0);
+			job.node_minimum = candidate.node_center - glm::dvec3(node_half_extent);
+			if(!isMeshGenerationJobWanted(job))
 			{
-				nearest_job = static_cast<MeshGenerationJob&&>(candidate_job);
-				best_distance_squared = candidate_distance_squared;
-				has_candidate = true;
+				removeTerrainMeshGenerationCandidate(job);
+				continue;
 			}
+			distance_squared = candidate.distance_squared;
+			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			{
+				danikk_framework::formatLogInfo(
+					"Planet terrain job selected: planet=% node=% depth=% width=% candidates_left=% generation_id=% terrain_revision=%",
+					planet->id, candidate.node_index, node.depth, job.node_width,
+					terrain_mesh_generation_candidate_count, job.terrain_node_generation_id,
+					job.terrain_revision);
+			}
+			return true;
 		}
-		if(!has_candidate)
-		{
-			return false;
-		}
-		job = static_cast<MeshGenerationJob&&>(nearest_job);
-		return true;
+		return false;
 	}
 
-	bool PlanetRenderSystem::findNextMeshGenerationJobInTree(const PlanetData& planet,
-		PlanetRenderData& render_data, MeshGenerationJob& job, double& distance_squared)
+	bool PlanetRenderSystem::isTerrainMeshGenerationCandidateHigherPriority(
+		const TerrainMeshGenerationCandidate& first,
+		const TerrainMeshGenerationCandidate& second) const
 	{
-		distance_squared = std::numeric_limits<double>::infinity();
-		const glm::dvec3 camera_world_position = world.getCameraSystem().getWorldPosition();
-		PlanetTerrainTree& tree = render_data.terrain_tree;
-		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
-		constexpr size_t maximum_depth_slots = 256;
-		uint32 level_pending_job_counts[maximum_depth_slots] = {};
-		PlanetTerrainNodeIndex level_nearest_node_indices[maximum_depth_slots] = {};
-		glm::dvec3 level_nearest_centers[maximum_depth_slots] = {};
-		double level_nearest_distances[maximum_depth_slots];
-		for(size_t depth = 0; depth < maximum_depth_slots; ++depth)
+		const bool first_blocks_render_cutout = first.pending_jobs_at_depth < 1000000;
+		const bool second_blocks_render_cutout = second.pending_jobs_at_depth < 1000000;
+		if(first_blocks_render_cutout != second_blocks_render_cutout)
 		{
-			level_nearest_node_indices[depth] = PlanetTerrainTree::invalid_node_index;
-			level_nearest_distances[depth] = std::numeric_limits<double>::infinity();
+			return first_blocks_render_cutout;
 		}
-		const int32 current_depth = render_data.getCurrentTerrainDepth();
-		const int32 maximum_depth = planet_render_internal::target_terrain_depth_only
-			? current_depth
-			: glm::min(current_depth + 1, static_cast<int32>(tree.maximum_depth));
-		const int32 minimum_depth = planet_render_internal::target_terrain_depth_only
-			? current_depth
-			: glm::max(0, current_depth - 5);
-		const glm::dvec3 anchor = render_data.getTerrainCoverageAnchor();
-		// Balance queued work across LODs while choosing coarser levels first on ties.
-		for(PlanetTerrainTree::Iterator iterator = tree.begin(); iterator != tree.end();)
+		if(first_blocks_render_cutout && first.depth != second.depth)
 		{
-			const PlanetTerrainNodeIndex node_index = *iterator;
-			PlanetTerrainNode& node = tree.nodes[node_index];
-			const uint8 depth = static_cast<uint8>(iterator.depth());
-			if(depth > maximum_depth || depth >= maximum_depth_slots)
-			{
-				iterator.skipNode();
-				continue;
-			}
-			const double node_half_extent = tree.getNodeHalfExtent(depth);
-			const glm::dvec3 node_center = iterator.center();
-			if(!node.isInTerrainRenderRegion(render_data.render_window_minimum,
-				render_data.render_window_maximum, node_center,
-				render_data.planet_camera_position, render_data.planet_camera_height,
-				planet_settings, node_half_extent))
-			{
-				iterator.skipNode();
-				continue;
-			}
-			if(depth < minimum_depth)
-			{
-				if(depth < current_depth && tree.intersectsTerrainCoverage(node, node_center,
-					node_half_extent, anchor, current_depth, terrain_generation_diameter))
-				{
-					++iterator;
-				}
-				else
-				{
-					iterator.skipNode();
-				}
-				continue;
-			}
-			if(depth >= minimum_depth && depth <= maximum_depth
-				&& isTerrainNodeInGenerationCoverage(render_data, node, node_center, planet_settings))
-			{
-				const bool mesh_current = node.hasCurrentMesh(planet.terrain_revision,
-					settings.planet_mesh_generator);
-				const bool job_current = node.generation_job_pending
-					&& node.pending_terrain_revision == planet.terrain_revision
-					&& node.pending_node_generation_id == node.generation_id
-					&& node.pending_mesh_generator == settings.planet_mesh_generator;
-				if(!mesh_current && node.generation_job_pending)
-				{
-					if(job_current)
-					{
-						level_pending_job_counts[depth]++;
-					}
-				}
-				else if(!mesh_current)
-				{
-					const glm::dvec3 node_world_position = body.position + body.rotation * node_center;
-					const double center_distance = glm::length(node_world_position - camera_world_position);
-					const double distance_to_node = glm::max(0.0,
-						center_distance - node_half_extent * 1.7320508075688772);
-					const double node_distance_squared = distance_to_node * distance_to_node;
-					if(node_distance_squared < level_nearest_distances[depth])
-					{
-						level_nearest_distances[depth] = node_distance_squared;
-						level_nearest_node_indices[depth] = node_index;
-						level_nearest_centers[depth] = node_center;
-					}
-				}
-			}
-			if(depth < maximum_depth)
-			{
-				const bool intersects_generation = depth < current_depth
-					&& tree.intersectsTerrainCoverage(node, node_center, node_half_extent,
-						anchor, current_depth, terrain_generation_diameter);
-				bool intersects_center = false;
-				if(!planet_render_internal::target_terrain_depth_only && depth == current_depth)
-				{
-					const double center_half_extent = terrain_render_center_cutout_diameter * node_half_extent;
-					const glm::dvec3 center_minimum = anchor - glm::dvec3(center_half_extent);
-					const glm::dvec3 center_maximum = anchor + glm::dvec3(center_half_extent);
-					intersects_center = node.intersectsBounds(node_center, center_minimum,
-						center_maximum, node_half_extent);
-				}
-				if(intersects_generation || intersects_center)
-				{
-					if(tree.ensureChildren(iterator))
-					{
-						++iterator;
-					}
-					else
-					{
-						iterator.skipNode();
-					}
-					continue;
-				}
-			}
-			iterator.skipNode();
+			return first.depth < second.depth;
 		}
+		if(first.pending_jobs_at_depth != second.pending_jobs_at_depth)
+		{
+			return first.pending_jobs_at_depth < second.pending_jobs_at_depth;
+		}
+		if(first.distance_squared != second.distance_squared)
+		{
+			return first.distance_squared < second.distance_squared;
+		}
+		if(first.depth != second.depth)
+		{
+			return first.depth > second.depth;
+		}
+		if(first.planet_id != second.planet_id)
+		{
+			return first.planet_id < second.planet_id;
+		}
+		return first.node_index < second.node_index;
+	}
 
-		size_t best_level_pending_job_count = std::numeric_limits<size_t>::max();
-		PlanetTerrainNodeIndex nearest_node_index = PlanetTerrainTree::invalid_node_index;
-		uint8 nearest_depth = 0;
-		for(int32 depth = minimum_depth; depth <= maximum_depth; ++depth)
+	void PlanetRenderSystem::addTerrainMeshGenerationCandidate(
+		const TerrainMeshGenerationCandidate& candidate)
+	{
+		uint8 insertion_index = 0;
+		while(insertion_index < terrain_mesh_generation_candidate_count
+			&& !isTerrainMeshGenerationCandidateHigherPriority(candidate,
+				terrain_mesh_generation_candidates[insertion_index]))
 		{
-			if(level_nearest_node_indices[depth] != PlanetTerrainTree::invalid_node_index
-				&& level_pending_job_counts[depth] < best_level_pending_job_count)
-			{
-				nearest_node_index = level_nearest_node_indices[depth];
-				nearest_depth = static_cast<uint8>(depth);
-				distance_squared = level_nearest_distances[depth];
-				best_level_pending_job_count = level_pending_job_counts[depth];
-			}
+			insertion_index++;
 		}
+		if(terrain_mesh_generation_candidate_count == 8 && insertion_index == 8)
+		{
+			return;
+		}
+		if(terrain_mesh_generation_candidate_count < 8)
+		{
+			terrain_mesh_generation_candidate_count++;
+		}
+		for(uint8 index = terrain_mesh_generation_candidate_count - 1;
+			index > insertion_index; --index)
+		{
+			terrain_mesh_generation_candidates[index] = terrain_mesh_generation_candidates[index - 1];
+		}
+		terrain_mesh_generation_candidates[insertion_index] = candidate;
+	}
 
-		if(nearest_node_index == PlanetTerrainTree::invalid_node_index)
+	void PlanetRenderSystem::removeTerrainMeshGenerationCandidate(const MeshGenerationJob& job)
+	{
+		for(uint8 candidate_index = 0; candidate_index < terrain_mesh_generation_candidate_count;
+			++candidate_index)
 		{
-			return false;
+			const TerrainMeshGenerationCandidate& candidate =
+				terrain_mesh_generation_candidates[candidate_index];
+			if(candidate.planet_id != job.planet_id || candidate.node_index != job.terrain_node_index
+				|| candidate.runtime_generation_id != job.planet_render_generation_id
+				|| candidate.node_generation_id != job.terrain_node_generation_id)
+			{
+				continue;
+			}
+			for(uint8 index = candidate_index + 1;
+				index < terrain_mesh_generation_candidate_count; ++index)
+			{
+				terrain_mesh_generation_candidates[index - 1] = terrain_mesh_generation_candidates[index];
+			}
+			terrain_mesh_generation_candidate_count--;
+			return;
 		}
-		const PlanetTerrainNode& node = tree.nodes[nearest_node_index];
-		const double node_half_extent = tree.getNodeHalfExtent(node.depth);
-		job = MeshGenerationJob();
-		job.source = MeshGenerationSource::planet_terrain_node;
-		job.planet_id = planet.id;
-		job.planet_render_generation_id = render_data.runtime_generation_id;
-		job.terrain_revision = planet.terrain_revision;
-		job.terrain_node_index = nearest_node_index;
-		job.terrain_node_depth = node.depth;
-		job.terrain_node_generation_id = node.generation_id;
-		job.planet_mesh_generator = settings.planet_mesh_generator;
-		job.node_width = node_half_extent * 2.0;
-		job.voxel_size = glm::max(2.0, job.node_width / 16.0);
-		job.node_minimum = level_nearest_centers[nearest_depth] - glm::dvec3(node_half_extent);
-		return true;
 	}
 
 	bool PlanetRenderSystem::isMeshGenerationJobWanted(const MeshGenerationJob& job) const
@@ -302,6 +269,7 @@ namespace danikk_space_engine
 			node.pending_terrain_revision = job.terrain_revision;
 			node.pending_node_generation_id = job.terrain_node_generation_id;
 			node.pending_mesh_generator = job.planet_mesh_generator;
+			removeTerrainMeshGenerationCandidate(job);
 			return;
 		}
 		if(!node.generation_job_pending

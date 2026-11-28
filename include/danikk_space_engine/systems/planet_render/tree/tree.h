@@ -73,7 +73,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates the canonical root and assigns it a fresh generation ID.
-		 * @details Called by PlanetRenderData::tick() when streaming needs an empty tree.
+		 * @details Creates the initial root node when terrain coverage becomes active.
 		 */
 		PlanetTerrainNodeIndex createRoot();
 		/**
@@ -94,7 +94,7 @@ namespace danikk_space_engine
 			uint8 target_depth, uint8 diameter) const;
 		/**
 		 * @brief Computes the terrain-tree query window for a camera and planet height.
-		 * @details Called by PlanetRenderData::tick() to refresh the camera's terrain query window.
+		 * @details Refreshes the camera's terrain query window for terrain coverage.
 		 */
 		void updateRenderWindow(const glm::dvec3& camera_position, double height,
 			const PlanetSettings& settings, glm::dvec3& render_window_minimum,

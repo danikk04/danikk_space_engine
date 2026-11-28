@@ -6,55 +6,19 @@
 
 namespace danikk_space_engine
 {
-	class MeshGenerationTelemetry;
-	struct PlanetTerrainTreeTelemetry;
-	enum class MeshDeletionReason : uint8;
+	/** @brief Target and depth bounds shared by terrain rendering and mesh generation. */
+	struct TargetTerrainNodeDepths
+	{
+		uint8 base = 0;
+		uint8 coarsest_render = 0;
+		uint8 finest_render = 0;
+		uint8 coarsest_generate = 0;
+		uint8 finest_generate = 0;
+	};
 
 	/** @brief Cached terrain rendering and streaming state for one currently relevant planet. */
 	struct PlanetRenderData
 	{
-	private:
-		/** @brief Per-node coverage decisions used by terrain streaming and cache maintenance. */
-		struct TerrainNodeCoverage
-		{
-			/** @brief Whether this node is inside the active terrain render window. */
-			bool in_render_region = false;
-			/** @brief Whether this node itself is a target for mesh generation. */
-			bool generation_coverage = false;
-			/** @brief Whether this node must expand to reach target-generation descendants. */
-			bool intersects_generation_coverage = false;
-			/** @brief Whether the node or its descendants are needed by current render coverage. */
-			bool needed_for_current_coverage = false;
-			/** @brief Whether the octree traversal should materialize this node's children. */
-			bool should_expand_node = false;
-		};
-
-		/** @brief Propagates the latest terrain revision into one cached node. */
-		void synchronizeTerrainNodeRevision(PlanetTerrainNode& node,
-			const glm::dvec3& node_center, double node_half_extent, const PlanetData& planet,
-			bool terrain_changed);
-		/** @brief Computes generation, render-retention, and child-expansion decisions for one node. */
-		TerrainNodeCoverage classifyTerrainNodeCoverage(PlanetTerrainNode& node,
-			const glm::dvec3& node_center, uint8 depth, double node_half_extent,
-			const glm::dvec3& anchor, uint8 current_depth,
-			const PlanetSettings& planet_settings, bool expand_coverage) const;
-		/** @brief Adds one node's active-mesh and pending-job state to the diagnostics snapshot. */
-		void recordTerrainNodeDiagnostics(const PlanetTerrainNode& node, double node_half_extent,
-			uint32 now, PlanetTerrainTreeTelemetry& snapshot) const;
-		/** @brief Checks whether this node's cached mesh has exceeded its retention time. */
-		bool isTerrainNodeCacheExpired(const PlanetTerrainNode& node, uint32 now) const;
-		/** @brief Evicts an expired mesh outside coverage and updates cache counters. */
-		void evictExpiredTerrainNodeMesh(PlanetTerrainNode& node, bool needed_for_current_coverage,
-			uint32 now, MeshGenerationTelemetry& telemetry, uint64& cached_mesh_count,
-			uint64& active_mesh_count, uint64& evicted_mesh_count);
-		/** @brief Removes an expired, unused leaf and advances traversal past the erased node. */
-		bool removeUnusedTerrainLeaf(PlanetTerrainTree::Iterator& iterator,
-			PlanetTerrainNodeIndex node_index, const PlanetTerrainNode& node,
-			bool needed_for_current_coverage, uint32 now);
-		/** @brief Processes the cached tree after streaming state has been refreshed or deactivated. */
-		size_t processTerrainNodes(const PlanetData& planet, const PlanetSettings& planet_settings,
-			MeshGenerationTelemetry& telemetry, bool expand_coverage);
-
 	public:
 		/** @brief Canonical planet whose terrain runtime this record owns. */
 		PlanetId planet_id;
@@ -74,6 +38,8 @@ namespace danikk_space_engine
 		glm::dvec3 render_window_maximum = glm::dvec3(0.0);
 		/** @brief Latest camera height above the surface, negative when underground. */
 		double planet_camera_height = 0.0;
+		/** @brief Target LOD depth bounds calculated during the planet render tick. */
+		TargetTerrainNodeDepths target_depths;
 		/** @brief Whether camera data has initialized streaming for this runtime. */
 		bool terrain_streaming_active = false;
 
@@ -81,16 +47,5 @@ namespace danikk_space_engine
 		PlanetRenderData(const PlanetData& planet, const PlanetSettings& settings,
 			uint64 runtime_generation_id);
 
-		/** @brief Marks this runtime active or inactive and processes its cached terrain nodes. */
-		void tick(const PlanetData& planet, const PlanetSettings& settings,
-			MeshGenerationTelemetry& telemetry, bool relevant);
-		/** @brief Returns the surface-projected camera anchor used by generation and render coverage. */
-		glm::dvec3 getTerrainCoverageAnchor() const;
-		/** @brief Computes the target octree depth from this runtime's camera height. */
-		uint8 getCurrentTerrainDepth() const;
-		/** @brief Chooses the largest power-of-two node width that does not exceed the camera height. */
-		uint8 getTerrainDepth(double height) const;
-		/** @brief Releases every cached GPU mesh and clears this runtime's octree. */
-		void destroyTerrainTree(MeshGenerationTelemetry& telemetry, MeshDeletionReason reason);
 	};
 }
