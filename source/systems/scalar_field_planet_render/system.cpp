@@ -36,11 +36,31 @@ namespace danikk_space_engine
 			return std::ldexp(1.0, lod);
 		}
 
-		int activeLodCount(const CameraSystem& camera, int capacity)
+		double terrainRayDistance(const PlanetData& planet, const PlanetSettings& settings, const glm::dvec3& camera_position)
+		{
+			// Allow for the procedural height range on both sides of the nominal sphere.
+			const double relief = 24000.0 * settings.radius / default_planet_radius;
+			const double inner_radius = glm::max(0.0, settings.radius - relief);
+			double outer_radius = glm::max(settings.radius + relief, settings.core_radius + relief);
+			for(PlanetTerrainEditId id : planet.terrain_edits.ids)
+			{
+				if(planet.terrain_edits.pool->isActive(id))
+				{
+					outer_radius = glm::max(outer_radius, (*planet.terrain_edits.pool)[id].getMaximumRadiusFromOrigin(1.0));
+				}
+			}
+			const double camera_radius = glm::length(camera_position);
+			const double camera_to_horizon = std::sqrt(glm::max(0.0, camera_radius - inner_radius) * (camera_radius + inner_radius));
+			const double horizon_to_outer_surface = std::sqrt((outer_radius - inner_radius) * (outer_radius + inner_radius));
+			return glm::min(camera_radius + outer_radius, camera_to_horizon + horizon_to_outer_surface);
+		}
+
+		int activeLodCount(const CameraSystem& camera, double terrain_ray_distance, int capacity)
 		{
 			const double vertical_scale = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5);
 			const double horizontal_scale = vertical_scale * screen_ratio_gz;
-			const double view_distance = camera.far_clip_distance * std::sqrt(1.0 + vertical_scale * vertical_scale + horizontal_scale * horizontal_scale);
+			const double object_view_distance = camera.far_clip_distance * std::sqrt(1.0 + vertical_scale * vertical_scale + horizontal_scale * horizontal_scale);
+			const double view_distance = glm::max(object_view_distance, terrain_ray_distance);
 			int count = 4;
 			while(count < capacity && lodStep(count - 1) * (half_side - movement_threshold) < view_distance)
 			{
@@ -63,9 +83,10 @@ namespace danikk_space_engine
 			return (sample & 0x8000) != 0 ? empty_density : solid_density;
 		}
 
-		uint16 encodeDensity(double value)
+		uint16 encodeDensity(double value, double step)
 		{
-			return glm::packHalf1x16(static_cast<float>(glm::clamp(value, -65504.0, 65504.0)));
+			// Store in units of this LOD's cells to keep large distances representable in R16F.
+			return glm::packHalf1x16(static_cast<float>(glm::clamp(value / step, -65504.0, 65504.0)));
 		}
 
 		void allocateAtlas(uint32& texture, GLenum format, GLint filter, int lod_count)
@@ -137,7 +158,7 @@ namespace danikk_space_engine
 						}
 						const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * step;
 						const double unedited = planets.getPlanetDensity(planet_id, position, PlanetTerrainMode::heightmap);
-						excavated[sample] = densityState(encodeDensity(unedited)) != empty_density;
+						excavated[sample] = densityState(encodeDensity(unedited, step)) != empty_density;
 					}
 				}
 			}
@@ -370,7 +391,7 @@ namespace danikk_space_engine
 					{
 						const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * step;
 						const double value = planets.getPlanetDensity(planet_id, position, PlanetTerrainMode::cave_field_with_edits);
-						const uint16 encoded = encodeDensity(value);
+						const uint16 encoded = encodeDensity(value, step);
 						if(lod.density[sample] != encoded)
 						{
 							lod.density[sample] = encoded;
@@ -470,7 +491,9 @@ namespace danikk_space_engine
 
 		const bool terrain_changed = selected_planet->terrain_revision != sampled_terrain_revision;
 		const bool full_invalidation = terrain_changed && pending_dirty_regions.empty();
-		const int lod_count = activeLodCount(camera, maximum_lod_count);
+		const PlanetSettings& planet_settings = planets.getPlanetSettings(selected_planet->settings_id);
+		const double terrain_ray_distance = terrainRayDistance(*selected_planet, planet_settings, window_center);
+		const int lod_count = activeLodCount(camera, terrain_ray_distance, maximum_lod_count);
 		bool moved_window = false;
 		for(int index = maximum_lod_count - 1; index >= 0; --index)
 		{
@@ -514,7 +537,9 @@ namespace danikk_space_engine
 			const float vertical_scale = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
-			const int lod_count = activeLodCount(camera, maximum_lod_count);
+			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
+			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
+			const int lod_count = activeLodCount(camera, terrain_ray_distance, maximum_lod_count);
 			glm::vec4 windows[maximum_lod_count] = {};
 			glm::vec3 window_minimums[maximum_lod_count] = {};
 			glm::vec3 window_maximums[maximum_lod_count] = {};
@@ -568,6 +593,8 @@ namespace danikk_space_engine
 				const GLfloat far_depth = 1.0f;
 				glClearBufferfv(GL_COLOR, 0, empty_color);
 				glClearBufferfv(GL_DEPTH, 0, &far_depth);
+				// Far terrain writes the background depth in both terrain passes.
+				glDepthFunc(GL_LEQUAL);
 
 				raycast_shader.use();
 				camera.applyProjection();
@@ -582,6 +609,7 @@ namespace danikk_space_engine
 				glUniform1i(90, lod_count);
 				glUniform3fv(91, lod_count, &window_minimums[0].x);
 				glUniform3fv(123, lod_count, &window_maximums[0].x);
+				glUniform1f(155, static_cast<float>(terrain_ray_distance));
 				glBindTextureUnit(0, density_texture);
 				glBindTextureUnit(1, material_texture);
 				for(unsigned id = 0; id < material_layer_count; ++id)
@@ -599,6 +627,7 @@ namespace danikk_space_engine
 				glBindTextureUnit(0, terrain_color_texture);
 				glBindTextureUnit(1, terrain_depth_texture);
 				fullscreen_mesh.draw();
+				glDepthFunc(GL_LESS);
 			}
 		}
 		static_asset_collection.base3d_shader.use();

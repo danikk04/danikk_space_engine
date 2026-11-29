@@ -14,6 +14,7 @@ layout(location = 89) uniform int first_raycast_lod;
 layout(location = 90) uniform int lod_count;
 layout(location = 91) uniform vec3 lod_minimums[32];
 layout(location = 123) uniform vec3 lod_maximums[32];
+layout(location = 155) uniform float terrain_ray_distance;
 
 layout(binding = 0) uniform sampler3D density_atlas;
 layout(binding = 1) uniform usampler3D material_atlas;
@@ -36,7 +37,7 @@ float rawDensity(int lod, vec3 position)
 {
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	texel.z += float(lod * samples_per_lod);
-	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r;
+	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * lod_windows[lod].w;
 }
 
 float transitionWeight(int lod, vec3 position)
@@ -189,7 +190,7 @@ void main()
 	vec3 direction = normalize(ray_forward + ray_ndc.x * ray_right + ray_ndc.y * ray_up);
 	float forward_fraction = dot(direction, ray_forward);
 	float start = near_clip / forward_fraction;
-	float maximum_distance = far_clip / forward_fraction;
+	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
 	float hit_distance = 0.0;
 	int hit_lod = lod_count;
 	int hit_parent = lod_count;
@@ -247,6 +248,11 @@ void main()
 	out_color = vec4(surface_color * brightness, 1.0);
 
 	float view_depth = hit_distance * forward_fraction;
+	if(view_depth >= far_clip)
+	{
+		gl_FragDepth = 1.0;
+		return;
+	}
 	vec4 clip = projection * vec4(0.0, 0.0, -view_depth, 1.0);
 	gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
 }
