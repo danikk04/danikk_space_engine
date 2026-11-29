@@ -10,7 +10,7 @@ namespace danikk_space_engine
 	class World;
 	class PlanetSystem;
 
-	/** @brief Draws nested windows of the planet's density field directly on the GPU. */
+	/** @brief Raycasts local density windows and a cached global density field. */
 	class ScalarFieldPlanetRenderSystem
 	{
 	public:
@@ -23,7 +23,7 @@ namespace danikk_space_engine
 		void forgetPlanet(PlanetId planet_id);
 
 	private:
-		static constexpr int maximum_lod_count = 32;
+		static constexpr int maximum_lod_count = 16;
 
 		struct LodWindow
 		{
@@ -37,7 +37,8 @@ namespace danikk_space_engine
 		Shader raycast_shader;
 		Shader terrain_composite_shader;
 		Mesh fullscreen_mesh;
-		uint32 density_texture = 0;
+		// Slot zero is the local atlas. Slots 1 to 64 match PlanetSystem's planet IDs.
+		Array<uint32, 65> density_textures;
 		uint32 material_texture = 0;
 		uint32 terrain_framebuffer = 0;
 		uint32 terrain_color_texture = 0;

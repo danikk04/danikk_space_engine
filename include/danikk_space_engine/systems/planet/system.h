@@ -97,10 +97,10 @@ namespace danikk_space_engine
 		const PlanetSettings& getPlanetSettings(PlanetSettingsId id) const;
 
 		/**
-		 * @brief Samples signed terrain density using the requested cave/edit mode.
+		 * @brief Samples signed terrain density. A positive sample step filters detail for rendering.
 		 */
 		double getPlanetDensity(PlanetId planet_id, const glm::dvec3& position,
-			PlanetTerrainMode mode) const;
+			PlanetTerrainMode mode, double sample_step = 0.0) const;
 		/**
 		 * @brief Samples the terrain material using the requested cave/edit mode.
 		 */

@@ -17,6 +17,32 @@ namespace danikk_space_engine
 {
 	namespace
 	{
+		glm::dvec3 findSkyCameraPosition(const PlanetSystem& planets, PlanetId planet_id, double sea_radius)
+		{
+			constexpr double camera_altitude = 10.0;
+			const glm::dvec3 north(0.0, 0.0, 1.0);
+			const double north_surface = planets.getPlanetSurfaceRadius(planet_id, north, PlanetTerrainMode::heightmap_with_edits);
+			if(north_surface >= sea_radius)
+			{
+				return north * (north_surface + camera_altitude);
+			}
+			constexpr int direction_count = 128;
+			constexpr double golden_angle = 2.39996322972865332;
+			for(int index = 0; index < direction_count; ++index)
+			{
+				const double z = 1.0 - 2.0 * (index + 0.5) / direction_count;
+				const double xy = std::sqrt(1.0 - z * z);
+				const double angle = index * golden_angle;
+				const glm::dvec3 direction(xy * std::cos(angle), xy * std::sin(angle), z);
+				const double surface = planets.getPlanetSurfaceRadius(planet_id, direction, PlanetTerrainMode::heightmap_with_edits);
+				if(surface >= sea_radius + 1.0)
+				{
+					return direction * (surface + camera_altitude);
+				}
+			}
+			return north * (sea_radius + camera_altitude);
+		}
+
 		/**
 		 * @brief Finds a deterministic camera sample just below the surface in solid terrain.
 		 * @param planet_id Planet whose persisted terrain edits are loaded for sampling.
@@ -107,11 +133,7 @@ namespace danikk_space_engine
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet_settings_ids::earth);
 		PlanetData& planet = world.getPlanetSystem().createPlanet(
 			planet_settings_ids::earth, planet_frame_id);
-		constexpr double camera_altitude = 10.0;
-		const glm::dvec3 camera_direction(0.0, 0.0, 1.0);
-		glm::dvec3 camera_body_local_position = camera_direction
-			* (world.getPlanetSystem().getPlanetSurfaceRadius(planet.id, camera_direction,
-				PlanetTerrainMode::heightmap_with_edits) + camera_altitude);
+		glm::dvec3 camera_body_local_position = findSkyCameraPosition(world.getPlanetSystem(), planet.id, planet_settings.radius);
 		if(settings.default_camera_position == DefaultCameraPosition::ground
 			&& !findGroundCameraPosition(world, planet.id, planet_settings, camera_body_local_position))
 		{
