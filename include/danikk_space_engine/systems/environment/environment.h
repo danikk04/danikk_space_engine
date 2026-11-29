@@ -50,6 +50,8 @@ namespace danikk_space_engine
 		void init();
 		/** @brief Logs shutdown of the environment subsystem. */
 		void shutdown();
+		/** @brief Sets the clear color from the atmosphere at the camera's position. */
+		void render() const;
 
 		/**
 		 * @brief Samples the temperature field at a world-space position and time.

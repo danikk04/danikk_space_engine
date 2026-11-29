@@ -146,9 +146,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		getCameraSystem().validateBinding();
-		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(
-			getCameraSystem().getWorldPosition());
-		setClearColor(atmosphere_color);
+		getEnvironmentSystem().render();
 		getScalarFieldPlanetRenderSystem().render();
 		getBuildObjectSystem().render();
 		getBulletRenderSystem().render();

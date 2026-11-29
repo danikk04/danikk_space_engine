@@ -1,6 +1,8 @@
 #include <danikk_space_engine/systems/environment/environment.h>
+#include <danikk_engine/texture_methods.h>
 #include <danikk_framework/log.h>
 
+#include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -10,6 +12,14 @@ namespace danikk_space_engine
 {
 	void EnvironmentSystem::init() { danikk_framework::formatLogInfo("Init EnvironmentSystem"); }
 	void EnvironmentSystem::shutdown() { danikk_framework::formatLogInfo("Shutdown EnvironmentSystem"); }
+
+	void EnvironmentSystem::render() const
+	{
+		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
+		const glm::vec3 atmosphere_color = world.getPlanetSystem().getAtmosphereBackgroundColor(camera_position);
+		danikk_engine::setClearColor(atmosphere_color);
+	}
+
 	/**
 	 * @brief Returns unavailable until a temperature provider is registered.
 	 * @param world_position Unused sample position.
