@@ -17,23 +17,6 @@ namespace danikk_space_engine
 		ground
 	};
 
-	/** @brief Selects the algorithm used to extract planet meshes from the scalar field. */
-	enum class PlanetMeshGenerator : uint8
-	{
-		/** @brief Splits scalar-grid cubes into tetrahedra and polygonizes each tetrahedron. */
-		marching_tetrahedra,
-		/** @brief Polygonizes scalar-grid cubes with the modified Marching Cubes lookup tables. */
-		marching_cubes,
-		transvoxel
-	};
-
-	/** @brief Chooses the terrain renderer used for the world. */
-	enum class PlanetRenderMode : uint8
-	{
-		mesh_octree,
-		scalar_field
-	};
-
 	/**
 	 * @brief Stores the process-wide settings and their defaults before configuration is loaded.
 	 */
@@ -43,10 +26,6 @@ namespace danikk_space_engine
 		bool show_world_body_preview = true;
 		/** @brief Initial camera placement mode; defaults to sky for a fresh application start. */
 		DefaultCameraPosition default_camera_position = DefaultCameraPosition::sky;
-		/** @brief Global planet surface meshing algorithm. */
-		PlanetMeshGenerator planet_mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Selects polygonal rendering or the experimental local density window. */
-		PlanetRenderMode planet_render_mode = PlanetRenderMode::mesh_octree;
 		/** @brief Minimum profiler average or peak per frame to include a function in the report, in milliseconds. */
 		float minimum_profile_time_ms = 1.0f;
 	};
@@ -59,10 +38,9 @@ namespace danikk_space_engine
 	 * on the normal first application start those values are the Settings defaults.
 	 * The keys are `show_world_body_preview`,
 	 * `default_camera_position` (`sky` or `ground`), and
-	 * `planet_mesh_generator` (`marching_tetrahedra`, `marching_cubes`, or `transvoxel`; legacy `surface_nets` values are migrated),
-	 * `planet_render_mode` (`mesh_octree` or `scalar_field`), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.
+	 * Old terrain renderer keys are accepted when reading and omitted when saving.
 	 */
 	class Config
 	{

@@ -13,7 +13,6 @@ namespace danikk_space_engine
 		WorldResourcePool<BuildObject, BuildObjectId> build_objects{"BuildObject"};
 		/** @brief Direct WorldBodyId-to-BuildObjectId lookup; absent entries use the invalid ID. */
 		DynamicArray<BuildObjectId> world_body_to_build_object;
-		uint64 next_generation_id = 1;
 
 	public:
 		explicit BuildObjectSystem(World& world) : world(world) {}

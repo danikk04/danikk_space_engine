@@ -32,7 +32,7 @@ namespace danikk_space_engine
 		 */
 		PlanetData& createPlanet(PlanetSettingsId settings_id, WorldBodyId world_body_id);
 		/**
-		 * @brief Removes a registered planet and asks MeshOctreePlanetRenderSystem to discard its cached runtime.
+		 * @brief Removes a registered planet and invalidates its scalar field render cache.
 		 */
 		void destroyPlanet(PlanetId planet_id);
 		/**
@@ -75,8 +75,6 @@ namespace danikk_space_engine
 		 * @brief Returns all registered planets as read-only data.
 		 */
 		const danikk_framework::SparsePool64<PlanetData>& getPlanets() const { return planets; }
-		/** @brief Initializes and calculates the farthest planet extent and nearest surface distance from a camera position. */
-		void updateRenderDistances(const glm::dvec3& camera_position, double camera_far_clip_distance, double& far_render_distance, double& closest_planet_surface_distance) const;
 
 		/**
 		 * @brief Applies and persists a spherical terrain edit on a registered planet.

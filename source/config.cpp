@@ -34,61 +34,12 @@ namespace danikk_space_engine
 			return false;
 		}
 
-		/**
-		 * @brief Parses a mesh generator token into the global setting.
-		 * @param destination Address of a PlanetMeshGenerator setting.
-		 * @param value Configuration value bytes, without a required null terminator.
-		 * @param value_size Number of bytes in value.
-		 * @return True for a supported generator token; false otherwise.
-		 */
-		bool parsePlanetMeshGenerator(void* destination, const char* value, size_t value_size)
+		// Recognize removed keys so the strict parser still reads settings that follow them.
+		bool ignoreRemovedSetting(void*, const char*, size_t)
 		{
-			constexpr char marching_tetrahedra[] = "marching_tetrahedra";
-			constexpr char marching_cubes[] = "marching_cubes";
-			constexpr char transvoxel[] = "transvoxel";
-			constexpr char legacy_surface_nets[] = "surface_nets";
-			if(value_size == sizeof(marching_tetrahedra) - 1
-				&& std::memcmp(value, marching_tetrahedra, sizeof(marching_tetrahedra) - 1) == 0)
-			{
-				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::marching_tetrahedra;
-				return true;
-			}
-			if(value_size == sizeof(marching_cubes) - 1
-				&& std::memcmp(value, marching_cubes, sizeof(marching_cubes) - 1) == 0)
-			{
-				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::marching_cubes;
-				return true;
-			}
-			if(value_size == sizeof(legacy_surface_nets) - 1
-				&& std::memcmp(value, legacy_surface_nets, sizeof(legacy_surface_nets) - 1) == 0)
-			{
-				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::marching_tetrahedra;
-				return true;
-			}
-			if(value_size == sizeof(transvoxel) - 1 && std::memcmp(value, transvoxel, sizeof(transvoxel) - 1) == 0)
-			{
-				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::transvoxel;
-				return true;
-			}
-			return false;
+			return true;
 		}
 
-		bool parsePlanetRenderMode(void* destination, const char* value, size_t value_size)
-		{
-			constexpr char mesh_octree[] = "mesh_octree";
-			constexpr char scalar_field[] = "scalar_field";
-			if(value_size == sizeof(mesh_octree) - 1 && std::memcmp(value, mesh_octree, value_size) == 0)
-			{
-				*static_cast<PlanetRenderMode*>(destination) = PlanetRenderMode::mesh_octree;
-				return true;
-			}
-			if(value_size == sizeof(scalar_field) - 1 && std::memcmp(value, scalar_field, value_size) == 0)
-			{
-				*static_cast<PlanetRenderMode*>(destination) = PlanetRenderMode::scalar_field;
-				return true;
-			}
-			return false;
-		}
 	}
 
 	/**
@@ -102,8 +53,8 @@ namespace danikk_space_engine
 		path.setFileName("settings.cfg");
 		values.bind("show_world_body_preview", settings.show_world_body_preview);
 		values.bind("default_camera_position", &settings.default_camera_position, &parseDefaultCameraPosition);
-		values.bind("planet_mesh_generator", &settings.planet_mesh_generator, &parsePlanetMeshGenerator);
-		values.bind("planet_render_mode", &settings.planet_render_mode, &parsePlanetRenderMode);
+		values.bind("planet_mesh_generator", this, &ignoreRemovedSetting);
+		values.bind("planet_render_mode", this, &ignoreRemovedSetting);
 		values.bind("minimum_average_profile_time_ms", settings.minimum_profile_time_ms);
 	}
 
@@ -173,17 +124,6 @@ namespace danikk_space_engine
 		contents << "show_world_body_preview=" << (settings.show_world_body_preview ? "true" : "false") << '\n';
 		contents << "default_camera_position="
 			<< (settings.default_camera_position == DefaultCameraPosition::ground ? "ground" : "sky") << '\n';
-		const char* mesh_generator = "marching_tetrahedra";
-		if(settings.planet_mesh_generator == PlanetMeshGenerator::marching_cubes)
-		{
-			mesh_generator = "marching_cubes";
-		}
-		else if(settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
-		{
-			mesh_generator = "transvoxel";
-		}
-		contents << "planet_mesh_generator=" << mesh_generator << '\n';
-		contents << "planet_render_mode=" << (settings.planet_render_mode == PlanetRenderMode::scalar_field ? "scalar_field" : "mesh_octree") << '\n';
 		contents << "minimum_average_profile_time_ms="
 			<< settings.minimum_profile_time_ms << '\n';
 

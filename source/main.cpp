@@ -22,11 +22,9 @@
 #include <danikk_framework/memory.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/human/system.h>
 
 namespace danikk_engine_game
@@ -137,23 +135,6 @@ namespace danikk_engine_game
 			appendLocalizedText(text, controller.mode == PlayerMode::commander
 				? LocalizationTextId::mode_commander : LocalizationTextId::mode_god);
 			text << '\n';
-			float average_mesh_generation_time_ms = 0.0f;
-			appendLocalizedText(text, LocalizationTextId::debug_mesh_generation_average_label);
-			text << ' ';
-			if(world.getMeshGenerationSystem().getAverageGenerationTimeMilliseconds(
-				average_mesh_generation_time_ms))
-			{
-				appendGuiNumber(text, average_mesh_generation_time_ms);
-				text << ' ';
-				appendLocalizedText(text, LocalizationTextId::unit_milliseconds);
-				text << '\n';
-			}
-			else
-			{
-				appendLocalizedText(text, LocalizationTextId::debug_collecting);
-				text << '\n';
-			}
-
 			const WorldActionDefinition& active_action = controller.getActiveAction();
 			if(active_action.category_id == 2 && active_action.input != nullptr)
 			{
@@ -229,18 +210,6 @@ namespace danikk_engine_game
 			}
 			text << ' ';
 			appendLocalizedText(text, LocalizationTextId::unit_meters);
-			text << '\n';
-			appendLocalizedText(text, LocalizationTextId::debug_target_terrain_depth_label);
-			text << ' ';
-			uint8 target_depth = 0;
-			if(nearest_planet != nullptr && world.getMeshOctreePlanetRenderSystem().getTargetTerrainDepth(nearest_planet->id, target_depth))
-			{
-				formatAppend(text, "%", static_cast<uint32>(target_depth));
-			}
-			else
-			{
-				appendLocalizedText(text, LocalizationTextId::debug_unavailable);
-			}
 			text << '\n';
 			const glm::dvec3 truncated_camera_position = glm::trunc(camera_position * 100.0) / 100.0;
 			appendLocalizedText(text, LocalizationTextId::debug_camera_position_label);
@@ -321,8 +290,7 @@ namespace danikk_engine_game
 	/**
 	 * @brief Saves configuration and shuts down world-owned resources.
 	 *
-	 * Configuration is persisted before World::shutdown() stops and joins the mesh worker, rejects
-	 * outstanding generation results, and releases meshes while the graphics context is still alive.
+	 * Configuration is persisted before World::shutdown() releases meshes while the graphics context is still alive.
 	 */
 	void end()
 	{

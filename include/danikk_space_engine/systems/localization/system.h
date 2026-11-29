@@ -18,8 +18,6 @@ namespace danikk_space_engine
 		debug_mode_label,
 		mode_god,
 		mode_commander,
-		debug_mesh_generation_average_label,
-		debug_collecting,
 		debug_build_size_label,
 		debug_build_rotation_label,
 		debug_wheel_hint,
@@ -29,7 +27,6 @@ namespace danikk_space_engine
 	debug_human_type_label,
 		debug_camera_speed_label,
 		debug_planet_height_label,
-		debug_target_terrain_depth_label,
 		debug_unavailable,
 		debug_camera_position_label,
 		selected_units_label,
@@ -67,7 +64,6 @@ namespace danikk_space_engine
 		unit_meters,
 		unit_meters_per_second,
 		unit_mebibytes,
-		unit_milliseconds,
 		unit_degrees,
 		count
 	};

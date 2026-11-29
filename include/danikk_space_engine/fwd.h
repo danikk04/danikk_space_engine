@@ -22,7 +22,6 @@ namespace danikk_space_engine
 	class WorldBodySystem;
 	class BuildObjectSystem;
 	class BuildPartSystem;
-	class MeshGenerationSystem;
 	class RaycastSystem;
 	class FactionSystem;
 	class UnitSystem;
@@ -33,7 +32,6 @@ namespace danikk_space_engine
 
 	/** @brief Owns planet state and provides terrain queries and streaming. */
 	class PlanetSystem;
-	class MeshOctreePlanetRenderSystem;
 	class ScalarFieldPlanetRenderSystem;
 	class WorldActionSystem;
 
@@ -64,11 +62,6 @@ namespace danikk_space_engine
 	 * @brief Stores a human character’s state, orientation, pose, and appearance.
 	 */
 	struct HumanState;
-
-	/**
-	 * @brief Holds worker-generated mesh data before main-thread resource creation.
-	 */
-	struct MeshGenerationJob;
 
 	/**
 	 * @brief Associates component data and callbacks with a world point.

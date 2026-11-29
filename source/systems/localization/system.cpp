@@ -96,8 +96,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_mode_label, "Mode");
 		setText(LocalizationTextId::mode_god, "God");
 		setText(LocalizationTextId::mode_commander, "Commander");
-		setText(LocalizationTextId::debug_mesh_generation_average_label, "Mesh generation average (50)");
-		setText(LocalizationTextId::debug_collecting, "Collecting");
 		setText(LocalizationTextId::debug_build_size_label, "Build size");
 		setText(LocalizationTextId::debug_build_rotation_label, "Build rotation");
 		setText(LocalizationTextId::debug_wheel_hint, "(Wheel)");
@@ -107,7 +105,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_human_type_label, "Human type");
 		setText(LocalizationTextId::debug_camera_speed_label, "Camera speed");
 		setText(LocalizationTextId::debug_planet_height_label, "Planet height");
-		setText(LocalizationTextId::debug_target_terrain_depth_label, "Target LOD depth");
 		setText(LocalizationTextId::debug_unavailable, "Unavailable");
 		setText(LocalizationTextId::debug_camera_position_label, "Camera position");
 		setText(LocalizationTextId::selected_units_label, "Units");
@@ -145,7 +142,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::unit_meters, "m");
 		setText(LocalizationTextId::unit_meters_per_second, "m/s");
 		setText(LocalizationTextId::unit_mebibytes, "MiB");
-		setText(LocalizationTextId::unit_milliseconds, "ms");
 		setText(LocalizationTextId::unit_degrees, "deg");
 	}
 
@@ -183,8 +179,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_mode_label, "Режим");
 		setText(LocalizationTextId::mode_god, "Бог");
 		setText(LocalizationTextId::mode_commander, "Командир");
-		setText(LocalizationTextId::debug_mesh_generation_average_label, "Среднее время генерации меша (50)");
-		setText(LocalizationTextId::debug_collecting, "Сбор данных");
 		setText(LocalizationTextId::debug_build_size_label, "Размер объекта");
 		setText(LocalizationTextId::debug_build_rotation_label, "Поворот объекта");
 		setText(LocalizationTextId::debug_wheel_hint, "(Колёсико)");
@@ -194,7 +188,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_human_type_label, "Тип человека");
 		setText(LocalizationTextId::debug_camera_speed_label, "Скорость камеры");
 		setText(LocalizationTextId::debug_planet_height_label, "Высота над планетой");
-		setText(LocalizationTextId::debug_target_terrain_depth_label, "Целевая глубина LOD");
 		setText(LocalizationTextId::debug_unavailable, "Недоступно");
 		setText(LocalizationTextId::debug_camera_position_label, "Позиция камеры");
 		setText(LocalizationTextId::selected_units_label, "Юниты");
@@ -232,7 +225,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::unit_meters, "м");
 		setText(LocalizationTextId::unit_meters_per_second, "м/с");
 		setText(LocalizationTextId::unit_mebibytes, "МиБ");
-		setText(LocalizationTextId::unit_milliseconds, "мс");
 		setText(LocalizationTextId::unit_degrees, "град");
 	}
 }

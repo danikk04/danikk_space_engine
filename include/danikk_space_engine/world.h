@@ -12,8 +12,6 @@ namespace danikk_space_engine
 	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
 	 *
 	 * PointData and WorldBodySystem own point and body lifecycles. World orders simulation and physics updates.
-	 * Mesh generation runs on a worker; completed data is validated
-	 * and accepted by the main thread before mesh creation and drawing.
 	 */
 	class World
 	{
@@ -33,9 +31,6 @@ namespace danikk_space_engine
 		const BuildObjectSystem& getBuildObjectSystem() const;
 		BuildPartSystem& getBuildPartSystem();
 		const BuildPartSystem& getBuildPartSystem() const;
-		/** @brief Returns the asynchronous mesh generation system. */
-		MeshGenerationSystem& getMeshGenerationSystem();
-		const MeshGenerationSystem& getMeshGenerationSystem() const;
 		/** @brief Returns the environment simulation system. */
 		EnvironmentSystem& getEnvironmentSystem();
 		const EnvironmentSystem& getEnvironmentSystem() const;
@@ -51,9 +46,6 @@ namespace danikk_space_engine
 		/** @brief Returns the planet and terrain system. */
 		PlanetSystem& getPlanetSystem();
 		const PlanetSystem& getPlanetSystem() const;
-		/** @brief Returns the renderer and mesh cache for planet terrain octrees. */
-		MeshOctreePlanetRenderSystem& getMeshOctreePlanetRenderSystem();
-		const MeshOctreePlanetRenderSystem& getMeshOctreePlanetRenderSystem() const;
 		/** @brief Returns the renderer for the local scalar field window. */
 		ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();
 		/** @brief Returns the raycast system. */
@@ -95,16 +87,12 @@ namespace danikk_space_engine
 		void render();
 
 		/**
-		 * @brief Resets world state, initializes asynchronous mesh generation, and creates the base scenario.
-		 * Clears old bodies and resets the owning subsystems, then calls
-		 * `startBaseScenario()` to repopulate point and body data. The mesh-generation
-		 * subsystem advances its token so results from an earlier initialization are stale.
+		 * @brief Resets world state, creates the base scenario, and initializes the terrain renderer.
 		 */
 		void init();
 
 		/**
-		 * @brief Stops mesh generation, invalidates outstanding results, and releases world data.
-		 * The mesh-generation subsystem joins its worker and clears requests before point and body pools are released.
+		 * @brief Shuts down world subsystems and releases world data.
 		 * Call before destroying the graphics context so owned meshes can
 		 * release their GPU resources safely.
 		 */

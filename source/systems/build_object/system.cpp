@@ -32,8 +32,6 @@ namespace danikk_space_engine
 		const BuildObjectId id = build_objects.create();
 		BuildObject& object = build_objects[id];
 		object.world_body_id = world_body_id;
-		object.generation_id = next_generation_id++;
-		if(next_generation_id == 0) next_generation_id++;
 		world_body_to_build_object[world_body_id] = id;
 		return id;
 	}
@@ -47,7 +45,6 @@ namespace danikk_space_engine
 		{
 			destroyMeshRenderData(object.detail_mesh);
 		}
-		object.detail_mesh_bounds_valid = false;
 		const WorldBodyId body_id = object.world_body_id;
 		if(body_id < world_body_to_build_object.size()
 			&& world_body_to_build_object[body_id] == id)

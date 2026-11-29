@@ -3,9 +3,7 @@
 
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -46,7 +44,6 @@ namespace danikk_space_engine
 		if(!planet->terrain_edits.remove(edit_id)) return false;
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		world.getScalarFieldPlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		world.getSaveSystem().savePlanetTerrainEdits(planet_id);
 		return true;
@@ -57,21 +54,6 @@ namespace danikk_space_engine
 		if(id >= planet_settings_ids::count)
 			danikk_engine::formatFatalError("Invalid planet settings ID %", id);
 		return planet_settings[id];
-	}
-
-	void PlanetSystem::updateRenderDistances(const glm::dvec3& camera_position, double camera_far_clip_distance, double& far_render_distance, double& closest_planet_surface_distance) const
-	{
-		far_render_distance = camera_far_clip_distance;
-		closest_planet_surface_distance = std::numeric_limits<double>::max();
-		for(const PlanetData& planet : planets)
-		{
-			const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
-			const glm::dvec3 local_camera = glm::conjugate(body.rotation) * (camera_position - body.position);
-			const double surface_height = getPlanetHeightAboveSurface(planet.id, local_camera);
-			closest_planet_surface_distance = glm::min(closest_planet_surface_distance, std::abs(surface_height));
-			far_render_distance = glm::max(far_render_distance, glm::length(body.position - camera_position) + settings.radius);
-		}
 	}
 
 	PlanetData& PlanetSystem::createPlanet(PlanetSettingsId settings_id,
@@ -94,10 +76,7 @@ namespace danikk_space_engine
 
 	void PlanetSystem::destroyPlanet(PlanetId planet_id)
 	{
-		// TODO: Wait for the planet's active mesh-generation jobs before erasing its PlanetData.
-		// Workers sample PlanetSystem while generating, so removal is not safe until they finish.
 		if(planets.get(planet_id) == nullptr) return;
-		world.getMeshOctreePlanetRenderSystem().destroyPlanet(planet_id);
 		world.getScalarFieldPlanetRenderSystem().forgetPlanet(planet_id);
 		planets.erase(planet_id);
 	}
@@ -224,7 +203,6 @@ namespace danikk_space_engine
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
 		const PlanetTerrainDirtyRegion dirty_region{center, radius};
-		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		world.getScalarFieldPlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		if constexpr(enable_terrain_edit_system_logs)
 			danikk_framework::formatLogInfo(

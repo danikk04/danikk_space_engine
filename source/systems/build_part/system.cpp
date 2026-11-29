@@ -5,7 +5,6 @@
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_object/data.h>
-#include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/geometry/build_part.h>
@@ -37,7 +36,7 @@ namespace danikk_space_engine
 		part.size = size;
 		BuildObject& object = world.getBuildObjectSystem().getBuildObject(build_object_id);
 		object.build_part_ids.push(id);
-		world.getMeshGenerationSystem().invalidateBuildObjectMesh(build_object_id);
+		object.detail_mesh_dirty = true;
 		return id;
 	}
 
@@ -54,7 +53,7 @@ namespace danikk_space_engine
 		part.rotation = rotation;
 		part.size = size;
 		part.construction_progress = construction_progress;
-		const BuildObject& object = world.getBuildObjectSystem().getBuildObject(part.build_object_id);
+		BuildObject& object = world.getBuildObjectSystem().getBuildObject(part.build_object_id);
 		if(world.getWorldBodySystem().isWorldBodyActive(object.world_body_id))
 		{
 			WorldBody& body = world.getWorldBodySystem().getWorldBody(object.world_body_id);
@@ -65,7 +64,7 @@ namespace danikk_space_engine
 			body.collision_radius = glm::max(body.collision_radius,
 				glm::length(body_local_position) + shape_radius);
 		}
-		world.getMeshGenerationSystem().invalidateBuildObjectMesh(part.build_object_id);
+		object.detail_mesh_dirty = true;
 	}
 
 	void BuildPartSystem::destroyBuildPart(BuildPartId id)
@@ -81,7 +80,7 @@ namespace danikk_space_engine
 				for(size_t move = index + 1; move < object.build_part_ids.size(); ++move)
 					object.build_part_ids[move - 1] = object.build_part_ids[move];
 				object.build_part_ids.resize(object.build_part_ids.size() - 1);
-				world.getMeshGenerationSystem().invalidateBuildObjectMesh(object_id);
+				object.detail_mesh_dirty = true;
 				break;
 			}
 		}
