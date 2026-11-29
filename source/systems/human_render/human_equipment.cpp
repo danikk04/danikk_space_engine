@@ -9,9 +9,9 @@
 #include <danikk_space_engine/item/item.h>
 #include <danikk_space_engine/world.h>
 
-#include <danikk_space_engine/systems/human/internal.h>
+#include "internal.h"
 
-namespace danikk_space_engine::human_internal
+namespace danikk_space_engine::human_render_internal
 {
 		/**
 		 * @brief Draws equipped MG-42 items at the shoulder using the current weapon-ready pose.
@@ -23,11 +23,16 @@ namespace danikk_space_engine::human_internal
 			const mat4& body_matrix)
 		{
 			DSE_WATCH();
-			if(human.arm_pose != HumanArmPose::weapon_ready) return;
+			if(human.arm_pose != HumanArmPose::weapon_ready)
+			{
+				return;
+			}
 			for(const InventorySlot& inventory_slot : inventory.slots)
 			{
-				if(!inventory_slot.is_equipped || inventory_slot.isEmpty()) continue;
-				if(inventory_slot.item_definition_id != item_definition_ids::mg42) continue;
+				if(!inventory_slot.is_equipped || inventory_slot.isEmpty() || inventory_slot.item_definition_id != item_definition_ids::mg42)
+				{
+					continue;
+				}
 
 				mat4 weapon_orientation(1.0f);
 				weapon_orientation[0] = vec4(0, 1, 0, 0);

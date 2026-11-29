@@ -16,7 +16,6 @@
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/environment/environment.h>
-#include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/human/system.h>
 
 namespace danikk_space_engine
@@ -45,7 +44,6 @@ namespace danikk_space_engine
 	}
 
 	using human_internal::moveWithGround;
-	using human_internal::drawEquippedWeapons;
 
 
 	void tickHumanData(HumanData& human, World& world)
@@ -113,47 +111,4 @@ namespace danikk_space_engine
 		human.walk_amplitude = glm::mix(human.walk_amplitude, target_amplitude, glm::min(dt * 10.0f, 1.0f));
 	}
 
-	void renderHumanData(const HumanData& human, World& world)
-	{
-		DSE_WATCH();
-		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id)) return;
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
-		vec3 local_up = human.body_pose == HumanBodyPose::standing ? human.up : human.ground_normal;
-		if(glm::length(local_up) <= 1e-6f) local_up = human.up;
-		local_up = glm::normalize(local_up);
-		vec3 local_forward = human.getForward() - local_up * glm::dot(human.getForward(), local_up);
-		if(glm::length(local_forward) <= 1e-6f)
-		{
-			local_forward = vec3(0.0f, 1.0f, 0.0f)
-				- local_up * glm::dot(vec3(0.0f, 1.0f, 0.0f), local_up);
-			if(glm::length(local_forward) <= 1e-6f)
-				local_forward = vec3(1.0f, 0.0f, 0.0f)
-					- local_up * glm::dot(vec3(1.0f, 0.0f, 0.0f), local_up);
-		}
-		local_forward = glm::normalize(local_forward);
-		const vec3 local_right = glm::normalize(glm::cross(local_forward, local_up));
-		local_forward = glm::normalize(glm::cross(local_up, local_right));
-		const vec3 up = vec3(body.rotation * glm::dvec3(local_up));
-		const vec3 forward = vec3(body.rotation * glm::dvec3(local_forward));
-		const vec3 right = vec3(body.rotation * glm::dvec3(local_right));
-		mat4 orientation(1.0f);
-		orientation[0] = vec4(right, 0);
-		orientation[1] = vec4(forward, 0);
-		orientation[2] = vec4(up, 0);
-		const glm::dvec3 position = world.getHumanSystem().getWorldPosition(human);
-		mat4 body_matrix = glm::translate(mat4(1.0f), vec3(position - world.getCameraSystem().getWorldPosition()))
-			* orientation;
-		if(human.body_pose != HumanBodyPose::standing)
-		{
-			const float angle = human.body_pose == HumanBodyPose::lying_on_back
-				? glm::radians(90.0f) : glm::radians(-90.0f);
-			body_matrix = body_matrix
-				* glm::rotate(mat4(1.0f), angle, vec3(1.0f, 0.0f, 0.0f));
-		}
-		const mat4 feet_matrix = body_matrix
-			* glm::translate(mat4(1.0f), vec3(0.0f, 0.0f, -0.5f))
-			* glm::scale(mat4(1.0f), vec3(human.getHeight()));
-		drawHumanAppearance(human, feet_matrix);
-		human_internal::drawEquippedWeapons(human.inventory, human, body_matrix);
-	}
 }

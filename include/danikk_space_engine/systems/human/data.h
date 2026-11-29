@@ -25,5 +25,4 @@ namespace danikk_space_engine
 	};
 
 	void tickHumanData(HumanData& human, World& world);
-	void renderHumanData(const HumanData& human, World& world);
 }

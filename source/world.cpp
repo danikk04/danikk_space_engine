@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		  mesh_generation(world), environment(world),
 		  physics(world), controller(world), camera(world), components(world), planets(world),
 		  planet_render(world),
-		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), world_actions(world)
+		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), human_render_system(world), world_actions(world)
 	{
 	}
 
@@ -87,6 +87,7 @@ namespace danikk_space_engine
 		getComponentSystem().init();
 		getUnitSystem().init();
 		getHumanSystem().init();
+		system_container->human_render_system.init();
 		getFactionSystem().init();
 		getEnvironmentSystem().init();
 		getPhysicsSystem().init();
@@ -122,6 +123,7 @@ namespace danikk_space_engine
 		getComponentSystem().shutdown();
 		getUnitSystem().shutdown();
 		getHumanSystem().shutdown();
+		system_container->human_render_system.deinit();
 	}
 
 	/**
@@ -158,7 +160,7 @@ namespace danikk_space_engine
 		getPlanetRenderSystem().renderPlanetTerrainMeshes();
 		getBuildObjectSystem().renderMeshes();
 		getComponentSystem().render();
-		getHumanSystem().render();
+		system_container->human_render_system.render();
 		getUnitSystem().renderSelectionIndicators();
 		getUnitSystem().renderOrderIndicators();
 		getControllerSystem().renderPreview();

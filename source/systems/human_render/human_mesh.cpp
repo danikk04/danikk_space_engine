@@ -1,9 +1,11 @@
 #include <danikk_space_engine/systems/human/human.h>
+#include "internal.h"
 
 namespace danikk_space_engine
 {
 	namespace
 	{
+		DefaultVertex part_vertices[2][2][static_cast<size_t>(HumanPart::count)][24];
 		/**
 		 * @brief Builds a unit-box mesh with six face UV rectangles from a 64x64 Minecraft skin atlas.
 		 *
@@ -12,13 +14,14 @@ namespace danikk_space_engine
 		 * net for the supplied body-part dimensions. Geometry remains unit-sized; rendering later
 		 * scales and positions it around the part's joint.
 		 * @param mesh Mesh that receives 24 vertices and 36 triangle indices.
+		 * @param vertices Shared CPU geometry for the batch renderer.
 		 * @param u Horizontal pixel origin of this part's atlas net.
 		 * @param v Vertical pixel origin of this part's atlas net.
 		 * @param width Part width in skin pixels.
 		 * @param height Part height in skin pixels.
 		 * @param depth Part depth in skin pixels.
 		 */
-		void loadPartMesh(Mesh& mesh, int u, int v, int width, int height, int depth)
+		void loadPartMesh(Mesh& mesh, DefaultVertex (&vertices)[24], int u, int v, int width, int height, int depth)
 		{
 			const vec3 normals[] = {
 				vec3(0, 1, 0), vec3(0, -1, 0), vec3(1, 0, 0),
@@ -37,7 +40,6 @@ namespace danikk_space_engine
 				{u + depth, v, width, depth},
 				{u + depth + width, v, width, depth}};
 			const vec2 corners[] = {vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 1)};
-			DefaultVertex vertices[24];
 			gl_point_index_t indices[36];
 			for(uint32 face = 0; face < 6; face++)
 			{
@@ -53,11 +55,19 @@ namespace danikk_space_engine
 				}
 				const uint32 base = face * 4;
 				const gl_point_index_t quad[] = {base, base + 1, base + 2, base, base + 2, base + 3};
-				for(uint32 index = 0; index < 6; index++) indices[face * 6 + index] = quad[index];
+				for(uint32 index = 0; index < 6; index++)
+				{
+					indices[face * 6 + index] = quad[index];
+				}
 			}
 			mesh.setData(reinterpret_cast<const float*>(vertices), 24 * sizeof(DefaultVertex) / sizeof(float), indices, 36);
 			DefaultVertex::setAttributes();
 		}
+	}
+
+	const DefaultVertex* human_render_internal::getPartVertices(HumanPart part, bool slim, bool overlay)
+	{
+		return part_vertices[slim][overlay][static_cast<size_t>(part)];
 	}
 
 	/**
@@ -82,23 +92,27 @@ namespace danikk_space_engine
 			const int width = head || torso ? 8 : 4;
 			const int height = head ? 8 : 12;
 			const int depth = head ? 8 : 4;
-			loadPartMesh(part.mesh, origins[index].x, origins[index].y, width, height, depth);
-			loadPartMesh(part.overlay_mesh,
-				overlay_origins[index].x, overlay_origins[index].y, width, height, depth);
+			loadPartMesh(part.mesh, part_vertices[0][0][index], origins[index].x, origins[index].y, width, height, depth);
+			loadPartMesh(part.overlay_mesh, part_vertices[0][1][index], overlay_origins[index].x, overlay_origins[index].y, width, height, depth);
 			const bool arm = index == static_cast<size_t>(HumanPart::right_arm)
 				|| index == static_cast<size_t>(HumanPart::left_arm);
 			if(arm)
 			{
-				loadPartMesh(part.slim_mesh, origins[index].x, origins[index].y, 3, height, depth);
-				loadPartMesh(part.slim_overlay_mesh,
-					overlay_origins[index].x, overlay_origins[index].y, 3, height, depth);
+				loadPartMesh(part.slim_mesh, part_vertices[1][0][index], origins[index].x, origins[index].y, 3, height, depth);
+				loadPartMesh(part.slim_overlay_mesh, part_vertices[1][1][index], overlay_origins[index].x, overlay_origins[index].y, 3, height, depth);
 			}
 			part.size = vec3(width, depth, height) / 32.0f;
 			const float pivot_height = head || torso ? 0.75f : arm ? 0.6875f : 0.375f;
 			part.pivot = vec3(0.0f, 0.0f, pivot_height);
 			part.center_offset = vec3(0.0f, 0.0f, head ? 0.125f : -0.1875f);
-			if(index == 2 || index == 3) part.pivot.x = index == 2 ? 0.1875f : -0.1875f;
-			if(index == 4 || index == 5) part.pivot.x = index == 4 ? 0.0625f : -0.0625f;
+			if(index == 2 || index == 3)
+			{
+				part.pivot.x = index == 2 ? 0.1875f : -0.1875f;
+			}
+			if(index == 4 || index == 5)
+			{
+				part.pivot.x = index == 4 ? 0.0625f : -0.0625f;
+			}
 			part.color = head ? vec3(0.65f, 0.43f, 0.28f)
 				: index < 4 ? vec3(0.15f, 0.35f, 0.45f) : vec3(0.12f, 0.15f, 0.26f);
 		}

@@ -96,9 +96,4 @@ namespace danikk_space_engine
 		for(HumanData& human : humans) tickHumanData(human, world);
 	}
 
-	void HumanSystem::render()
-	{
-		DSE_WATCH();
-		for(const HumanData& human : humans) renderHumanData(human, world);
-	}
 }

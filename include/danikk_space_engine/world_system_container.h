@@ -10,6 +10,7 @@
 #include <danikk_space_engine/systems/environment/environment.h>
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/human/system.h>
+#include <danikk_space_engine/systems/human_render/system.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -45,6 +46,7 @@ namespace danikk_space_engine
 		FactionSystem factions;
 		UnitSystem unit_system;
 		HumanSystem humans;
+		HumanRenderSystem human_render_system;
 		WorldActionSystem world_actions;
 
 		explicit WorldSystemContainer(World& world);
