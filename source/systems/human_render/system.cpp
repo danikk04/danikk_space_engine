@@ -3,7 +3,7 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/human_render/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -75,7 +75,7 @@ namespace danikk_space_engine
 
 	void HumanRenderSystem::render()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const HumanSystem& humans = world.getHumanSystem();
 		const CameraSystem& camera = world.getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();

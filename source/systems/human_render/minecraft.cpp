@@ -1,7 +1,7 @@
 #include <danikk_engine/texture_methods.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human_render/minecraft.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 
 #include "internal.h"
 
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 
 	void MinecraftHumanRenderSystem::render()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(body_geometry.empty())
 		{
 			return;

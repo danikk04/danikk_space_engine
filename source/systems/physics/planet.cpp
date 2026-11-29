@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/physics/internal.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -245,7 +245,7 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::resolvePlanetCollisions()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		DynamicArray<PlanetCollisionTarget> planets;
 
 		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())

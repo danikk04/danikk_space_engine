@@ -5,7 +5,7 @@
 
 #include <danikk_space_engine/mesh_render_data.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 
 #include <danikk_engine/danikk_engine.h>
 #include <danikk_engine/texture_methods.h>
@@ -29,7 +29,7 @@ namespace danikk_space_engine
 		const uint32* triangle_indices, size_t index_count,
 		const MaterialId* triangle_material_ids, size_t material_count)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(index_count % 3 != 0 || material_count != index_count / 3
 			|| (index_count > 0 && (positions == nullptr || triangle_indices == nullptr || triangle_material_ids == nullptr)))
 			danikk_engine::formatFatalError("Invalid temporary mesh buffer");
@@ -82,7 +82,7 @@ namespace danikk_space_engine
 
 	MeshDrawResult drawMeshRenderData(const MeshRenderData& record, const mat4& world_matrix)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(record.mesh == nullptr) return MeshDrawResult::missing_mesh;
 		if(record.material_ranges.size() == 0) return MeshDrawResult::empty_mesh;
 		setWorldMatrix(world_matrix);
@@ -102,7 +102,7 @@ namespace danikk_space_engine
 
 	void destroyMeshRenderData(MeshRenderData& record)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(record.mesh != nullptr)
 		{
 			record.mesh->free();

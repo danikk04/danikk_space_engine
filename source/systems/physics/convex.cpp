@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -240,7 +240,7 @@ namespace danikk_space_engine
 		const glm::dvec3& world_position, const mat4& body_local_rotation,
 		const vec3& size, double penetration_tolerance) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return true;
 		return !collision_internal::hasOverlappingBuildPart(
 			world, body_id, shape, world_position, body_local_rotation, size, penetration_tolerance);

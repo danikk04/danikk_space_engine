@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/human/human.h>
@@ -80,7 +80,7 @@ namespace danikk_space_engine
 	/** @copydoc UnitSystem::renderActivityLabels */
 	void UnitSystem::renderActivityLabels() const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		static FontMesh text_mesh;
 		static Mesh panel_mesh;
 		static DynamicArray<DefaultVertex> panel_vertices;

@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/unit/internal/battle.h>
@@ -90,7 +90,7 @@ namespace danikk_space_engine
 	/** @brief Shares hostile fire with the threatened faction as fresh attacker intel. */
 	void UnitSystem::reportAttack(HumanId attacker_human_id, HumanId victim_human_id)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		HumanData* attacker_data = world.getHumanSystem().findHuman(attacker_human_id);
 		HumanData* victim_data = world.getHumanSystem().findHuman(victim_human_id);
 		if(attacker_data == nullptr || victim_data == nullptr) return;
@@ -138,7 +138,7 @@ namespace danikk_space_engine
 	/** @brief Updates each faction group's perception and orders for the current world tick. */
 	void UnitSystem::tick(float dt)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
 		unit_system_internal::rebuildUnitSpatialIndex(world, impl->spatial_index);
 		for(UnitGroup& group : impl->groups)
@@ -176,7 +176,7 @@ namespace danikk_space_engine
 	/** @brief Registers a human in the tactical group associated with its current faction. */
 	void UnitSystem::registerAgent(HumanId human_id, bool enabled)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		HumanData* data = world.getHumanSystem().findHuman(human_id);
 		if(data == nullptr) return;
 		HumanState& human = *data;
@@ -200,7 +200,7 @@ namespace danikk_space_engine
 	bool UnitSystem::getMoveTarget(HumanId human_id,
 		uint64 generation_id, glm::dvec3& target_world) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		for(const UnitGroup& group : impl->groups)
 			for(const UnitAgentState& agent : group.agents)
 				if(agent.enabled && agent.human_id == human_id
@@ -216,7 +216,7 @@ namespace danikk_space_engine
 	bool UnitSystem::getState(HumanId human_id, uint64 generation_id,
 		UnitGlobalState& global_state, UnitSubstate& substate) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		for(const UnitGroup& group : impl->groups)
 			for(const UnitAgentState& agent : group.agents)
 				if(agent.enabled && agent.human_id == human_id

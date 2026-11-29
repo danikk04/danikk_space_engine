@@ -3,7 +3,7 @@
 
 #include <danikk_engine/danikk_engine.h>
 #include <danikk_framework/random.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
@@ -48,7 +48,7 @@ namespace danikk_space_engine
 
 	void tickHumanData(HumanData& human, World& world)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
 			formatFatalError("Human % references an invalid WorldBody", human.id);
 		WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);

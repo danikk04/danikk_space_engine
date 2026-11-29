@@ -1,6 +1,6 @@
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 
 	void HumanSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		for(HumanData& human : humans) tickHumanData(human, world);
 	}
 

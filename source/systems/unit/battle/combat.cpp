@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <limits>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_engine/danikk_engine.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
@@ -251,7 +251,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Assigns commands to every active NPC using the latest faction intelligence. */
 	void assignOrders(World& world, UnitGroup& system)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		DynamicArray<TargetAllocation> allocations;
 		for(UnitAgentState& agent : system.agents)
 		{

@@ -45,7 +45,7 @@ namespace danikk_space_engine
 		uint64 planet_render_generation_id = 0;
 		uint64 terrain_revision = 0;
 		PlanetTerrainNodeIndex terrain_node_index = static_cast<PlanetTerrainNodeIndex>(-1);
-		/** @brief Octree depth used for per-level mesh-generation telemetry. */
+		/** @brief Octree depth of the terrain node being generated. */
 		uint8 terrain_node_depth = 0;
 		uint64 terrain_node_generation_id = 0;
 		MeshGenerationSource source = MeshGenerationSource::build_parts;

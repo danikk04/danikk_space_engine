@@ -4,7 +4,7 @@
 #include <danikk_engine/texture_methods.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 
 #include "internal.h"
 
@@ -84,7 +84,7 @@ namespace danikk_space_engine
 
 	void drawHumanAppearance(const HumanState& human, const mat4& world_matrix, const vec4& color_tint)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		HumanSkin& skin = getHumanSkin(human_render_internal::getMinecraftAppearanceSkinId(human));
 		const bool slim = skin.model_type == HumanSkinModelType::slim;
 		const bool has_skin = !skin.texture.isNull();

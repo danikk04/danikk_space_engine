@@ -19,7 +19,6 @@
 #include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/save/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 
@@ -30,7 +29,6 @@ namespace danikk_space_engine
 	/** @brief Owns World data containers and subsystems without exposing their headers through world.h. */
 	struct WorldSystemContainer
 	{
-		TelemetrySystem telemetry;
 		PointData point_data;
 		WorldBodySystem world_body;
 		BuildObjectSystem build_objects;

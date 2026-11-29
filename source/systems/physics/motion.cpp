@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/controller/controller.h>
@@ -41,7 +41,7 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::integrateMotion()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const float delta_time = danikk_engine::getTargetFrameDelay();
 		if(delta_time <= 0.0f) return;
 

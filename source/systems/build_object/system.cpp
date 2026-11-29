@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine
@@ -46,8 +45,6 @@ namespace danikk_space_engine
 		world.getBuildPartSystem().destroyBuildPartsForObject(id);
 		if(object.detail_mesh.mesh != nullptr)
 		{
-			world.getTelemetrySystem().mesh_generation_telemetry.recordMeshDeletion(
-				MeshDeletionReason::world_body_destroyed);
 			destroyMeshRenderData(object.detail_mesh);
 		}
 		object.detail_mesh_bounds_valid = false;

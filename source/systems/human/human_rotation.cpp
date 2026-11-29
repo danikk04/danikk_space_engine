@@ -1,13 +1,13 @@
 #include <cmath>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 
 namespace danikk_space_engine
 {
 	void HumanState::setInitialForward(const vec3& direction)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		vec3 horizontal = direction - up * glm::dot(direction, up);
 		if(glm::length(horizontal) < 1e-6f)
 		{
@@ -19,7 +19,7 @@ namespace danikk_space_engine
 
 	void HumanState::lookAtDirection(const vec3& direction, float target_distance)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(glm::length(direction) > 1e-6f)
 		{
 			target_look_direction = glm::normalize(direction);
@@ -29,13 +29,13 @@ namespace danikk_space_engine
 
 	vec3 HumanState::getWeaponDirection() const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		return glm::normalize(forward * std::cos(weapon_aim_pitch) + up * std::sin(weapon_aim_pitch));
 	}
 
 	void HumanState::updateOrientation(const vec3& displacement, float dt)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		setInitialForward(forward);
 		const bool looking = glm::length(target_look_direction) > 1e-6f;
 		const vec3 requested = looking ? target_look_direction : displacement;

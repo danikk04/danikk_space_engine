@@ -18,7 +18,6 @@ namespace danikk_space_engine
 	 */
 	class World;
 	struct WorldSystemContainer;
-	class TelemetrySystem;
 	class PointData;
 	class WorldBodySystem;
 	class BuildObjectSystem;

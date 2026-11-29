@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 
 #include <danikk_engine/danikk_engine.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/unit/internal/battle.h>
@@ -25,7 +25,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Spreads units and scans surroundings while the group searches for hostiles. */
 	void assignBattleReconnaissanceOrders(World& world, UnitGroup& system)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		DynamicArray<UnitPostCombatAssignment>& assignments = system.post_combat_assignments;
 		if(!system.has_had_enemy_contact || !system.war_active || system.enemy_seen_this_tick)
 		{

@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <limits>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_framework/glm.h>
 
 #include <danikk_space_engine/world.h>
@@ -46,7 +46,7 @@ namespace danikk_space_engine
 
 	RaycastHit RaycastSystem::cast(const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const auto& body_ids = world.getWorldBodySystem().getUsedWorldBodyIds();
 		return castBodies(body_ids.begin(), body_ids.size(), origin, direction, max_distance);
 	}
@@ -54,7 +54,7 @@ namespace danikk_space_engine
 	RaycastHit RaycastSystem::castBody(WorldBodyId body_id, const glm::dvec3& origin,
 		const vec3& direction, float max_distance) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return RaycastHit{};
 		return castBodies(&body_id, 1, origin, direction, max_distance);
 	}
@@ -64,7 +64,7 @@ namespace danikk_space_engine
 		const glm::dvec3& origin, const glm::dvec3& direction, double max_distance,
 		PlanetTerrainMode mode, double& distance, glm::dvec3& normal) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const double direction_length = glm::length(direction);
 		if(direction_length <= 1e-12 || max_distance < 0.0) return false;
 		const glm::dvec3 ray_direction = direction / direction_length;

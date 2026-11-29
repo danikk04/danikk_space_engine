@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <limits>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/gui/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
@@ -36,23 +36,6 @@ namespace danikk_engine_game
 	namespace
 	{
 		World world;
-
-		void profileEngineFrame(danikk_engine::FrameProfileEvent event, const char* name, uint64 elapsed_nanoseconds)
-		{
-			TelemetrySystem& telemetry = world.getTelemetrySystem();
-			switch(event)
-			{
-				case danikk_engine::FrameProfileEvent::begin_frame:
-					telemetry.beginTick();
-					return;
-				case danikk_engine::FrameProfileEvent::measured_scope:
-					telemetry.profiling_system.recordScope(name, elapsed_nanoseconds);
-					return;
-				case danikk_engine::FrameProfileEvent::end_frame:
-					telemetry.endTick();
-					return;
-			}
-		}
 
 		/** @brief Appends a fixed two-decimal value using a dot regardless of the active locale. */
 		void appendGuiNumber(String& text, double value)
@@ -343,7 +326,6 @@ namespace danikk_engine_game
 	 */
 	void end()
 	{
-		danikk_engine::setFrameProfileCallback(nullptr);
 		config.save();
 		world.shutdown();
 	}
@@ -363,6 +345,7 @@ namespace danikk_engine_game
 		getLocalizationSystem().init();
 		setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 		config.load();
+		danikk_engine::profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 		launchCheckRSSDiff(static_asset_collection.load());
 		loadHumanSkins();
 		loadMaterials();
@@ -376,7 +359,6 @@ namespace danikk_engine_game
 			&world.getControllerSystem().selected_hotbar_slot, &world.getControllerSystem().world_action_catalog_open);
 		gui.bindPreviewCamera(&world.getCameraSystem(), readPreviewCamera);
     	static_asset_collection.base2d_shader.use();
-		danikk_engine::setFrameProfileCallback(profileEngineFrame);
     }
 
     /**
@@ -384,7 +366,7 @@ namespace danikk_engine_game
      */
     void frame()
     {
-		DSE_WATCH();
+		PROFILER_WATCH();
 		gui.tick();
 		applyGUIActions(world, gui);
 		if(getKeyboardState(keyboard_buttons::escape) == button_states::press)

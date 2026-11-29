@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <limits>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 
@@ -71,7 +71,7 @@ namespace danikk_space_engine::unit_system_internal
 		const UnitSearchLocation& location, const glm::dvec3& search_position,
 		DynamicArray<HumanId>& pending_destruction)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const glm::dvec3 eye_position = world.getHumanSystem().getWorldPosition(inspector)
 			+ glm::dvec3(inspector_component.up * (inspector_component.getHeight() * 0.25f));
 		constexpr double search_radius = 2.5;
@@ -83,7 +83,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Assigns agents to the selected category of persistent search locations. */
 	void assignSearchTasks(World& world, UnitGroup& system, UnitSearchTaskType task_type)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const bool corpse_recovery = task_type == UnitSearchTaskType::corpse_recovery;
 		if(!system.has_had_enemy_contact) return;
 		if(corpse_recovery ? system.war_active : (!system.war_active || system.enemy_seen_this_tick)) return;

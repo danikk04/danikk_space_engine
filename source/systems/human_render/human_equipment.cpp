@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human/damageable.h>
@@ -22,7 +22,7 @@ namespace danikk_space_engine::human_render_internal
 		void drawEquippedWeapons(const InventoryComponent& inventory, const HumanState& human,
 			const mat4& body_matrix)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			if(human.arm_pose != HumanArmPose::weapon_ready)
 			{
 				return;

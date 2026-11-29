@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
@@ -39,7 +39,7 @@ namespace danikk_space_engine
 	/** @copydoc MeshGenerationSystem::init */
 	void MeshGenerationSystem::init()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(initialized)
 		{
 			return;
@@ -93,7 +93,7 @@ namespace danikk_space_engine
 	/** @copydoc MeshGenerationSystem::shutdown */
 	void MeshGenerationSystem::shutdown()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!initialized)
 		{
 			return;
@@ -128,13 +128,13 @@ namespace danikk_space_engine
 	/** @copydoc MeshGenerationSystem::cancelPlanetJobs */
 	void MeshGenerationSystem::cancelPlanetJobs(PlanetId planet_id)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		cancelJobsForPlanet(planet_id);
 	}
 
 	void MeshGenerationSystem::invalidateBuildObjectMesh(BuildObjectId build_object_id)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
 		{
 			return;
@@ -250,11 +250,6 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		if(object.detail_mesh.mesh != nullptr)
-		{
-			world.getTelemetrySystem().mesh_generation_telemetry.recordMeshDeletion(
-				MeshDeletionReason::detail_mesh_rebuild);
-		}
 		destroyMeshRenderData(object.detail_mesh);
 		object.detail_mesh_dirty = false;
 		object.detail_mesh_queued = true;
@@ -263,7 +258,7 @@ namespace danikk_space_engine
 	/** @copydoc MeshGenerationSystem::tick */
 	void MeshGenerationSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		MeshGenerationJob generated;
 		if(tryTakeCompletedJob(generated))
 		{
@@ -446,16 +441,11 @@ namespace danikk_space_engine
 
 	void MeshGenerationSystem::updateMeshJobs()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!initialized)
 		{
 			return;
 		}
-		PlanetMeshQueueTelemetry snapshot;
-		uint32 build_part_queued = 0;
-		uint32 build_part_active = 0;
-		uint32 build_part_completed = 0;
-		uint32 snapshot_empty_slots = 0;
 		size_t empty_job_indices[8] = {};
 		size_t empty_job_count = 0;
 		{
@@ -527,66 +517,44 @@ namespace danikk_space_engine
 			jobs_added = true;
 		}
 
-		{
-			std::lock_guard<std::mutex> guard(task_mutex);
-			for(const MeshGenerationJob& job : jobs)
-			{
-				if(job.state == MeshGenerationJobState::empty)
-				{
-					snapshot_empty_slots++;
-					continue;
-				}
-				if(job.source == MeshGenerationSource::planet_terrain_node)
-				{
-					if(job.state == MeshGenerationJobState::queued)
-					{
-						snapshot.queued++;
-						if(job.node_width <= 128.0)
-						{
-							snapshot.fine_queued++;
-						}
-					}
-					else if(job.state == MeshGenerationJobState::processing)
-					{
-						snapshot.active++;
-						if(job.node_width <= 128.0)
-						{
-							snapshot.fine_active++;
-						}
-					}
-					else if(job.state == MeshGenerationJobState::completed)
-					{
-						snapshot.completed++;
-					}
-				}
-				else
-				{
-					if(job.state == MeshGenerationJobState::queued)
-					{
-						build_part_queued++;
-					}
-					else if(job.state == MeshGenerationJobState::processing)
-					{
-						build_part_active++;
-					}
-					else if(job.state == MeshGenerationJobState::completed)
-					{
-						build_part_completed++;
-					}
-				}
-			}
-		}
 		static uint32 last_queue_diagnostics_timestamp_ms = 0;
 		const uint32 now = danikk_engine::getMsTimestamp();
 		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
-			&& (last_queue_diagnostics_timestamp_ms == 0
-				|| now - last_queue_diagnostics_timestamp_ms >= 1000))
+			&& (last_queue_diagnostics_timestamp_ms == 0 || now - last_queue_diagnostics_timestamp_ms >= 1000))
 		{
 			last_queue_diagnostics_timestamp_ms = now;
+			uint32 planet_queued = 0;
+			uint32 planet_active = 0;
+			uint32 planet_completed = 0;
+			uint32 build_part_queued = 0;
+			uint32 build_part_active = 0;
+			uint32 build_part_completed = 0;
+			uint32 empty_slots = 0;
+			{
+				std::lock_guard<std::mutex> guard(task_mutex);
+				for(const MeshGenerationJob& job : jobs)
+				{
+					const bool is_planet_job = job.source == MeshGenerationSource::planet_terrain_node;
+					switch(job.state)
+					{
+						case MeshGenerationJobState::empty:
+							++empty_slots;
+							break;
+						case MeshGenerationJobState::queued:
+							++(is_planet_job ? planet_queued : build_part_queued);
+							break;
+						case MeshGenerationJobState::processing:
+							++(is_planet_job ? planet_active : build_part_active);
+							break;
+						case MeshGenerationJobState::completed:
+							++(is_planet_job ? planet_completed : build_part_completed);
+							break;
+					}
+				}
+			}
 			danikk_framework::formatLogInfo(
 				"Mesh generation queue: planet queued=% active=% completed=% build_part queued=% active=% completed=% empty_slots=%",
-				snapshot.queued, snapshot.active, snapshot.completed, build_part_queued,
-				build_part_active, build_part_completed, snapshot_empty_slots);
+				planet_queued, planet_active, planet_completed, build_part_queued, build_part_active, build_part_completed, empty_slots);
 		}
 		if(jobs_added)
 		{

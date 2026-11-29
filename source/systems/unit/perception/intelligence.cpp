@@ -1,6 +1,6 @@
 #include <danikk_engine/danikk_engine.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 
@@ -127,7 +127,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Records contacts that were lost, expires stale intelligence, and tracks visible corpses. */
 	void updateTacticalMemory(World& world, UnitGroup& system)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		for(size_t index = 0; index < system.known_sightings.size();)
 		{
 			UnitSighting& sighting = system.known_sightings[index];

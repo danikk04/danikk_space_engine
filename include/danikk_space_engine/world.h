@@ -24,9 +24,6 @@ namespace danikk_space_engine
 		World(const World&) = delete;
 		World& operator=(const World&) = delete;
 
-		/** @brief Returns the telemetry system owned by this world. */
-		TelemetrySystem& getTelemetrySystem();
-		const TelemetrySystem& getTelemetrySystem() const;
 		/** @brief Returns the point and WorldBody data containers. */
 		PointData& getPointData();
 		const PointData& getPointData() const;

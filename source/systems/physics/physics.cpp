@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_framework/log.h>
 
@@ -16,7 +16,7 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		integrateMotion();
 		destroyEntitiesInsidePlanetCore();
 		resolvePlanetCollisions();

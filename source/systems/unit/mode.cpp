@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/unit/internal/mode.h>
 #include <danikk_space_engine/systems/unit/internal/state.h>
 
@@ -7,7 +7,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Applies group-wide combat entry and exit rules after perception updates. */
 	void updateGroupMode(UnitGroup& group, float dt)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const bool was_in_battle = group.war_active;
 		if(group.enemy_seen_this_tick || group.attack_reported_this_tick)
 		{

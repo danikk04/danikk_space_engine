@@ -3,7 +3,7 @@
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/bullet_render/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -56,7 +56,7 @@ namespace danikk_space_engine
 
 	void BulletRenderSystem::render()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		tracer_geometry.clear();
 		const auto& bullets = world.getBulletSystem().getBullets();
 		if(bullets.empty())

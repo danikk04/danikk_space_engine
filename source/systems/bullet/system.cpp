@@ -4,7 +4,7 @@
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -127,7 +127,7 @@ namespace danikk_space_engine
 
 	void BulletSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const float delta_time = getTargetFrameDelay();
 		if(delta_time <= 0.0f)
 		{

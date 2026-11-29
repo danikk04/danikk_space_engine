@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
@@ -36,7 +36,7 @@ namespace danikk_space_engine::human_internal
 			const glm::dvec3& proposed, glm::dvec3& supported, vec3& surface_normal,
 			float step_height, float maximum_drop)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			const double capsule_radius = human_height * 0.14;
 			const double half_axis = human_height * 0.5 - capsule_radius;
 			const glm::dvec3 bottom_center = proposed - glm::dvec3(up) * half_axis;
@@ -105,7 +105,7 @@ namespace danikk_space_engine::human_internal
 			const vec3& up, float human_height, const glm::dvec3& proposed, glm::dvec3& supported,
 			vec3& surface_normal, float step_height = 0.5f, float maximum_drop = 0.75f)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			if(planet != nullptr)
 				return findPlanetGroundPosition(world, planet->id, up, human_height,
 					proposed, supported, surface_normal, step_height, maximum_drop);
@@ -145,7 +145,7 @@ namespace danikk_space_engine::human_internal
 		void moveWithGround(World& world, WorldBodyId body_id, const WorldBody& body,
 			HumanState& human, glm::dvec3& position, const vec3& velocity, float gravity, float dt)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			const glm::dvec3 step = glm::dvec3(velocity) * static_cast<double>(dt);
 			auto& cache = human.ground_support;
 			if(!human.follow_ground)

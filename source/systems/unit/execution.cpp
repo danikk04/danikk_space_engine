@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 
 #include <danikk_engine/danikk_engine.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
@@ -21,7 +21,7 @@ namespace danikk_space_engine::unit_system_internal
 		/** @brief Applies movement, look, equipment, and firing actions stored in one unit order. */
 		void executeOrder(World& world, HumanData& data, UnitAgentState& agent, HumanState& human)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			const float dt = glm::max(getTargetFrameDelay(), 0.0f);
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(data.world_body_id);
 			const glm::dvec3 own_position = world.getHumanSystem().getWorldPosition(data);
@@ -72,7 +72,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Executes current unit orders against body-local positions. */
 	void executeUnitOrders(World& world, UnitGroup& system)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		for(UnitAgentState& agent : system.agents)
 		{
 			HumanData* human = nullptr;

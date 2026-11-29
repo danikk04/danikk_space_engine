@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -22,14 +22,12 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleModeInput()
 	{
-		DSE_PROFILE_CONTROLLER()
 		if(getKeyboardState(keyboard_buttons::slash) == button_states::press)
 			mode = mode == PlayerMode::god ? PlayerMode::commander : PlayerMode::god;
 	}
 
 	ControllerSystem::InputState ControllerSystem::readInputState() const
 	{
-		DSE_PROFILE_CONTROLLER()
 		InputState input;
 		const int left_alt_state = getKeyboardState(keyboard_buttons::left_alt);
 		const int right_alt_state = getKeyboardState(keyboard_buttons::right_alt);
@@ -59,14 +57,12 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleWorldActionInput(InputState& input)
 	{
-		DSE_PROFILE_CONTROLLER()
 		input.action_consumed_scroll = world.getWorldActionSystem().handleInput(active_action_id, *this,
 			input.alt_pressed, input.control_pressed, input.shift_pressed, input.mouse_scroll_delta);
 	}
 
 	void ControllerSystem::handleHotbarInput(const InputState& input)
 	{
-		DSE_PROFILE_CONTROLLER()
 		if(input.alt_pressed || (input.control_pressed && input.shift_pressed))
 		{
 			return;
@@ -89,7 +85,6 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleCameraInput(const InputState& input)
 	{
-		DSE_PROFILE_CONTROLLER()
 		CameraSystem& camera = world.getCameraSystem();
 		const bool has_controller = controls();
 		if(has_controller && input.control_pressed && input.mouse_scroll_delta != 0.0f)
@@ -186,7 +181,6 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleWorldInteraction(const InputState& input)
 	{
-		DSE_PROFILE_CONTROLLER()
 		const float action_mouse_scroll_delta = input.control_pressed || input.action_consumed_scroll
 			? 0.0f : input.mouse_scroll_delta;
 		const WorldActionDefinition& active_action = getActiveAction();
@@ -222,7 +216,7 @@ namespace danikk_space_engine
 	 */
 	void ControllerSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		world.getCameraSystem().validateBinding();
 		const bool has_controller = controls();
 		if(has_controller && world_action_catalog_open)

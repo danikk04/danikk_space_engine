@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/item/item.h>
 
@@ -6,7 +6,7 @@ namespace danikk_space_engine
 {
 	void tickInventory(InventoryComponent& inventory, float dt)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		dt = glm::max(dt, 0.0f);
 		for(InventorySlot& item : inventory.slots)
 		{

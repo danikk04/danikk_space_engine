@@ -8,7 +8,7 @@
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/effects/world_body_preview.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_engine/texture_methods.h>
 #include <danikk_framework/log.h>
 
@@ -80,7 +80,7 @@ namespace danikk_space_engine
 	/** @copydoc ControllerSystem::renderPreview */
 	void ControllerSystem::renderPreview() const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!settings.show_world_body_preview)
 		{
 			return;

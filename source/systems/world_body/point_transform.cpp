@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/point.h>
@@ -8,7 +8,7 @@ namespace danikk_space_engine
 {
 	glm::dvec3 WorldBodySystem::getPointWorldPosition(PointId point_id) const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const Point& point = world.getPointData().getPoint(point_id);
 		const WorldBody& body = getWorldBody(point.world_body_id);
 		return body.position + body.rotation * point.body_local_position;

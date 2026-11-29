@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
@@ -18,7 +18,7 @@ namespace danikk_space_engine
 	HumanId HumanSystem::createNpc(WorldBodyId body_id, const glm::dvec3& feet_position,
 		const vec3& up, const vec3& forward, FactionId faction_id)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
 			formatFatalError("Cannot create NPC on an invalid WorldBody");
 

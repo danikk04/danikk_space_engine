@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/gui/gui.h>
 
@@ -19,7 +19,7 @@ namespace danikk_space_engine
 	 */
 	void GUI::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
 		updateMessages(dt);
 		debug_overlay.memory_sample_timer += dt;

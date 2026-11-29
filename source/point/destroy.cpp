@@ -1,5 +1,5 @@
 #include <danikk_space_engine/point.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -8,7 +8,7 @@ namespace danikk_space_engine
 {
 	void PointData::destroyPoint(PointId id)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		if(!isPointActive(id))
 		{
 			return;

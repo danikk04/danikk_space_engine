@@ -4,7 +4,7 @@
 
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/config.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
 #include <danikk_space_engine/scenario/base.h>
@@ -16,7 +16,7 @@
 namespace danikk_space_engine
 {
 	WorldSystemContainer::WorldSystemContainer(World& world)
-		: telemetry(), point_data(world), world_body(world), build_objects(world), build_parts(world),
+		: point_data(world), world_body(world), build_objects(world), build_parts(world),
 		  mesh_generation(world), environment(world),
 		  physics(world), controller(world), camera(world), bullet_system(world), bullet_render_system(world), planets(world),
 		  mesh_octree_planet_render(world), scalar_field_planet_render_system(world),
@@ -31,8 +31,6 @@ namespace danikk_space_engine
 
 	World::~World() = default;
 
-	TelemetrySystem& World::getTelemetrySystem() { return system_container->telemetry; }
-	const TelemetrySystem& World::getTelemetrySystem() const { return system_container->telemetry; }
 	PointData& World::getPointData() { return system_container->point_data; }
 	const PointData& World::getPointData() const { return system_container->point_data; }
 	WorldBodySystem& World::getWorldBodySystem() { return system_container->world_body; }
@@ -140,7 +138,7 @@ namespace danikk_space_engine
 	void World::tick()
 	{
 		getCameraSystem().validateBinding();
-		DSE_WATCH();
+		PROFILER_WATCH();
 		getBulletSystem().tick();
 		getControllerSystem().tick();
 		getHumanSystem().tick();
@@ -162,7 +160,7 @@ namespace danikk_space_engine
 	 */
 	void World::render()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		getCameraSystem().validateBinding();
 		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(
 			getCameraSystem().getWorldPosition());

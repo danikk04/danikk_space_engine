@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/unit/internal/orders.h>
@@ -31,7 +31,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Ages and prunes faction intelligence, then performs the scheduled NPC visibility raycasts. */
 	void updatePerception(World& world, UnitGroup& system, const UnitSpatialIndex& spatial_index)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		system.enemy_seen_this_tick = false;
 		for(UnitSighting& sighting : system.known_sightings)
 		{

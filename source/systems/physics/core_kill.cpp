@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/world.h>
@@ -46,7 +46,7 @@ namespace danikk_space_engine
 	/** @brief Destroys loaded non-planet bodies whose origins enter a planet core. */
 	void PhysicsSystem::destroyEntitiesInsidePlanetCore()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		DynamicArray<PlanetCoreTarget> planets;
 		const DynamicArray<WorldBodyId> world_body_ids(world.getWorldBodySystem().getUsedWorldBodyIds());
 		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())

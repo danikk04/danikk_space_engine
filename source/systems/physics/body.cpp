@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -23,7 +23,7 @@ namespace danikk_space_engine
 	 */
 	void PhysicsSystem::resolveBodyCollisions()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		WorldBodyId dragged_id = static_cast<WorldBodyId>(-1);
 		if(world.getControllerSystem().controls()) dragged_id = world.getControllerSystem().dragged_world_body_id;
 		DynamicArray<BodyCollider> colliders;

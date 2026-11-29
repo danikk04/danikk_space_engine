@@ -1,4 +1,4 @@
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/world.h>
@@ -140,7 +140,7 @@ namespace danikk_space_engine
 	/** @copydoc CameraSystem::applyViewMatrix */
 	void CameraSystem::applyViewMatrix() const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		validateBinding();
 		setViewMatrix(glm::lookAt(vec3(0.0f), getFront(), getUp()));
 	}
@@ -148,7 +148,7 @@ namespace danikk_space_engine
 	/** @copydoc CameraSystem::applyProjection */
 	void CameraSystem::applyProjection() const
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		validateBinding();
 		if(vertical_fov_degrees <= 0.0f || vertical_fov_degrees >= 180.0f
 			|| projection_near_clip_distance <= 0.0f

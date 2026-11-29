@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <algorithm>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
@@ -168,7 +168,7 @@ namespace danikk_space_engine
 		 */
 		void restoreHumanGroundClearance(World& world, HumanCollider& human)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			const glm::dvec3 foot_position = human.center - human.up * (human.height * 0.5);
 			constexpr double probe_height = 1.0;
 			constexpr double maximum_lift = 1.0;
@@ -288,7 +288,7 @@ namespace danikk_space_engine
 	/** @brief Separates overlapping human capsules using the UnitSystem's adaptive spatial index. */
 	void PhysicsSystem::resolveHumanCollisions()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		DynamicArray<HumanId> human_slot_ids;
 		DynamicArray<WorldBodyId> human_body_ids;
 		bool has_multiple_bodies = false;

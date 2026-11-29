@@ -9,7 +9,7 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -134,7 +134,7 @@ namespace danikk_space_engine
 			const glm::ivec3& first_sample, const glm::ivec3& last_sample, bool full_chunk,
 			DynamicArray<float>& density, DynamicArray<uint8>& sample_mask)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			bool has_solid_samples = false;
 			bool has_empty_samples = false;
 			size_t index = 0;
@@ -164,7 +164,7 @@ namespace danikk_space_engine
 		void sampleChunkMaterials(const PlanetSystem& planets, PlanetId planet_id, const glm::dvec3& first_position,
 			const glm::ivec3& extent, bool full_chunk, const DynamicArray<float>& density, DynamicArray<uint8>& materials)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			if(full_chunk)
 			{
 				markSurfaceSamples(density, materials);
@@ -184,7 +184,7 @@ namespace danikk_space_engine
 		void uploadChunkTextures(uint32 density_texture, uint32 material_texture, const glm::ivec3& slot,
 			const glm::ivec3& extent, const DynamicArray<float>& density, const DynamicArray<uint8>& materials)
 		{
-			DSE_WATCH();
+			PROFILER_WATCH();
 			glTextureSubImage3D(density_texture, 0, slot.x, slot.y, slot.z, extent.x, extent.y, extent.z, GL_RED, GL_FLOAT, density.data());
 			glTextureSubImage3D(material_texture, 0, slot.x, slot.y, slot.z, extent.x, extent.y, extent.z, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data());
 		}
@@ -260,7 +260,7 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::uploadChunk(PlanetId planet_id, const glm::ivec3& chunk, const glm::ivec3& first_sample, const glm::ivec3& last_sample)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const PlanetSystem& planets = world.getPlanetSystem();
 		const glm::dvec3 minimum = glm::dvec3(chunk) * static_cast<double>(cells_per_chunk);
 		const glm::ivec3 extent = last_sample - first_sample + glm::ivec3(1);
@@ -281,7 +281,7 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::tick()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		const PlanetSystem& planets = world.getPlanetSystem();
 		const WorldBodySystem& bodies = world.getWorldBodySystem();
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
@@ -363,7 +363,7 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::render()
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		CameraSystem& camera = world.getCameraSystem();
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		setDepthRange(0.0f, 1.0f);

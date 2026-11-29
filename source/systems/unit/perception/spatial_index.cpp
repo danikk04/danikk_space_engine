@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_space_engine/systems/telemetry/telemetry.h>
+#include <danikk_engine/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/unit/internal/perception.h>
 #include <danikk_space_engine/systems/unit/internal/state.h>
@@ -19,7 +19,7 @@ namespace danikk_space_engine::unit_system_internal
 	/** @brief Rebuilds the flat tactical index from HumanSystem's authoritative array. */
 	void rebuildUnitSpatialIndex(World& world, UnitSpatialIndex& index)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		index.entries.clear();
 		for(const HumanData& human : world.getHumanSystem().getHumans())
 		{
@@ -35,7 +35,7 @@ namespace danikk_space_engine::unit_system_internal
 	void collectEnemyTargets(World& world, WorldBodyId body_id, FactionId faction,
 		const UnitSpatialIndex&, UnitAgentState& agent)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		agent.enemy_candidates.clear();
 		agent.candidate_index = 0;
 		const HumanData* own = world.getHumanSystem().findHuman(agent.human_id);
@@ -59,7 +59,7 @@ namespace danikk_space_engine::unit_system_internal
 		const glm::dvec3& center, double half_extent,
 		DynamicArray<HumanId>& result)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		result.clear();
 		if(half_extent < 0.0 || !world.getWorldBodySystem().isWorldBodyActive(body_id)) return;
 		const glm::dvec3 extent(half_extent);
@@ -76,7 +76,7 @@ namespace danikk_space_engine::unit_system_internal
 	void collectHumanIds(const UnitSpatialIndex& index,
 		DynamicArray<HumanId>& human_ids, DynamicArray<WorldBodyId>& body_ids)
 	{
-		DSE_WATCH();
+		PROFILER_WATCH();
 		human_ids.clear();
 		body_ids.clear();
 		for(const UnitSpatialEntry& entry : index.entries)
