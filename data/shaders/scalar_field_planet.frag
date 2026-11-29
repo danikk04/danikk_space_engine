@@ -36,6 +36,7 @@ const int mixed_density = 3;
 const int maximum_steps = 56;
 // The 256-sample cube has 255 cells per axis.
 const int maximum_global_steps = 884;
+const float water_trace_distance = 5.0;
 
 vec3 ray_radial_up;
 float ray_sea_altitude;
@@ -355,14 +356,17 @@ float seaAltitudeAt(vec3 offset)
 	return squared_difference / (length(ray_radial_up * camera_radius + offset) + radius);
 }
 
-vec3 shadeWater(vec3 direction, float distance, float depth, bool underwater)
+vec3 shadeWater(vec3 direction, float distance)
 {
 	vec3 normal = normalize(ray_radial_up * (sea_sphere.w + ray_sea_altitude) + direction * distance);
 	vec3 deep_color = vec3(0.025, 0.13, 0.28);
-	vec3 shallow_color = vec3(0.12, 0.42, 0.46);
 	float grazing = pow(1.0 - clamp(abs(dot(normal, direction)), 0.0, 1.0), 5.0);
-	vec3 color = underwater ? deep_color : mix(shallow_color, deep_color, smoothstep(0.0, 90.0, depth));
-	return mix(color, vec3(0.29, 0.46, 0.65), grazing * 0.65);
+	return mix(deep_color, vec3(0.29, 0.46, 0.65), grazing * 0.65);
+}
+
+float waterTransmission(float path_length)
+{
+	return 0.5 * clamp(1.0 - path_length / water_trace_distance, 0.0, 1.0);
 }
 
 void main()
@@ -412,16 +416,20 @@ void main()
 		maximum_distance = float(2.0 * outer_radius);
 	}
 	vec2 sea_interval;
-	bool intersects_sea = intersectSphere(direction, sea_sphere.w, ray_sea_altitude, sea_interval) && sea_interval.y > start;
-	bool underwater = intersects_sea && sea_interval.x <= start;
-	float water_distance = maximum_distance;
-	if(intersects_sea)
+	bool water_hit = intersectSphere(direction, sea_sphere.w, ray_sea_altitude, sea_interval)
+		&& sea_interval.y > start && sea_interval.x <= maximum_distance;
+	float water_entry = maximum_distance;
+	float water_exit = maximum_distance;
+	if(water_hit)
 	{
-		water_distance = underwater ? sea_interval.y : sea_interval.x;
+		water_entry = max(0.0, sea_interval.x);
+		water_exit = sea_interval.y;
 	}
+	bool underwater = water_hit && water_entry <= start;
 
-	// Opaque water only needs terrain in front of it or within the visible shallows.
-	float terrain_limit = intersects_sea ? min(maximum_distance, water_distance + (underwater ? 0.0 : 120.0)) : maximum_distance;
+	// Stop only after five metres in water. A shorter crossing leaves the rest of the ray in air.
+	float water_cutoff = water_entry + water_trace_distance;
+	float terrain_limit = water_hit && water_cutoff <= water_exit ? min(maximum_distance, water_cutoff) : maximum_distance;
 	float ground_distance;
 	int hit_lod;
 	int hit_parent;
@@ -436,44 +444,51 @@ void main()
 	{
 		ground_hit = findTerrain(direction, start, terrain_limit, ground_distance, hit_lod, hit_parent);
 	}
-	bool water_hit = intersects_sea && water_distance <= maximum_distance;
 	vec3 color;
+	float opacity = 1.0;
 	float hit_distance;
-	if(water_hit && (!ground_hit || water_distance < ground_distance))
-	{
-		hit_distance = water_distance;
-		float water_depth = min(sea_interval.y, ground_hit ? ground_distance : terrain_limit) - water_distance;
-		if(ground_hit && ground_distance <= sea_interval.y && !underwater)
-		{
-			float seabed_depth = -seaAltitudeAt(direction * ground_distance);
-			// At grazing angles ray length is large even when the two surfaces almost touch.
-			water_depth *= smoothstep(0.0, 0.15, seabed_depth);
-		}
-		color = shadeWater(direction, water_distance, water_depth, underwater);
-	}
-	else if(ground_hit)
+	if(ground_hit && (!water_hit || ground_distance < water_entry))
 	{
 		hit_distance = ground_distance;
-		color = shadeTerrain(hit_lod, hit_parent, direction * hit_distance, direction);
-		if(underwater && hit_distance < sea_interval.y)
-		{
-			float visibility = exp(-0.025 * hit_distance);
-			color = mix(vec3(0.025, 0.13, 0.20), color, visibility);
-		}
-		else if(water_hit && !underwater)
+		color = shadeTerrain(hit_lod, hit_parent, direction * ground_distance, direction);
+		if(water_hit)
 		{
 			float shore = 1.0 - smoothstep(0.0, 0.15, seaAltitudeAt(direction * ground_distance));
 			if(shore > 0.0)
 			{
-				color = mix(color, shadeWater(direction, water_distance, 0.0, false), shore);
+				color = mix(color, shadeWater(direction, water_entry), 0.5 * shore);
 			}
+		}
+	}
+	else if(water_hit)
+	{
+		hit_distance = underwater ? min(water_exit, terrain_limit) : water_entry;
+		vec3 water_color = underwater ? vec3(0.025, 0.13, 0.20) : shadeWater(direction, water_entry);
+		color = water_color;
+		if(ground_hit)
+		{
+			float path_length = min(ground_distance, water_exit) - water_entry;
+			float transmission = waterTransmission(path_length);
+			if(transmission > 0.0)
+			{
+				vec3 surface_color = shadeTerrain(hit_lod, hit_parent, direction * ground_distance, direction);
+				color = mix(water_color, surface_color, transmission);
+			}
+			if(underwater)
+			{
+				hit_distance = min(hit_distance, ground_distance);
+			}
+		}
+		else if(water_exit <= terrain_limit)
+		{
+			opacity -= waterTransmission(water_exit - water_entry);
 		}
 	}
 	else
 	{
 		discard;
 	}
-	out_color = vec4(color, 1.0);
+	out_color = vec4(color, opacity);
 	float view_depth = float(ray_base_distance + double(hit_distance)) * forward_fraction;
 	if(view_depth >= far_clip)
 	{

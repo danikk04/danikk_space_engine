@@ -665,6 +665,9 @@ namespace danikk_space_engine
 				glClearBufferfv(GL_DEPTH, 0, &far_depth);
 				// Far terrain writes the background depth in both terrain passes.
 				glDepthFunc(GL_LEQUAL);
+				const bool blend_was_enabled = glIsEnabled(GL_BLEND);
+				// Store straight alpha so a ray that exits shallow water can blend with the scene once.
+				glDisable(GL_BLEND);
 
 				raycast_shader.use();
 				camera.applyProjection();
@@ -706,9 +709,14 @@ namespace danikk_space_engine
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
 				terrain_composite_shader.use();
+				glEnable(GL_BLEND);
 				glBindTextureUnit(0, terrain_color_texture);
 				glBindTextureUnit(1, terrain_depth_texture);
 				fullscreen_mesh.draw();
+				if(!blend_was_enabled)
+				{
+					glDisable(GL_BLEND);
+				}
 				glDepthFunc(GL_LESS);
 			}
 		}
