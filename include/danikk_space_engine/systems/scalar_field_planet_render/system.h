@@ -8,8 +8,9 @@
 namespace danikk_space_engine
 {
 	class World;
+	class PlanetSystem;
 
-	/** @brief Draws a local window of the planet's density field directly on the GPU. */
+	/** @brief Draws nested windows of the planet's density field directly on the GPU. */
 	class ScalarFieldPlanetRenderSystem
 	{
 	public:
@@ -22,6 +23,16 @@ namespace danikk_space_engine
 		void forgetPlanet(PlanetId planet_id);
 
 	private:
+		static constexpr int maximum_lod_count = 32;
+
+		struct LodWindow
+		{
+			glm::dvec3 center = glm::dvec3(0.0);
+			DynamicArray<uint16> density;
+			DynamicArray<uint8> materials;
+			int density_state = 0;
+		};
+
 		World& world;
 		Shader raycast_shader;
 		Shader terrain_composite_shader;
@@ -33,13 +44,13 @@ namespace danikk_space_engine
 		uint32 terrain_depth_texture = 0;
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		PlanetId sampled_planet_id = 0;
-		glm::ivec3 window_minimum_chunk = glm::ivec3(0);
+		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
 		uint64 sampled_terrain_revision = 0;
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
 
 		void resetWindow();
 		void resizeTerrainFramebuffer(const glm::ivec2& size);
 		void releaseTerrainFramebuffer();
-		void uploadChunk(PlanetId planet_id, const glm::ivec3& chunk, const glm::ivec3& first_sample, const glm::ivec3& last_sample);
+		void refreshLod(const PlanetSystem& planets, PlanetId planet_id, int lod, const glm::dvec3& center, bool rebuild);
 	};
 }

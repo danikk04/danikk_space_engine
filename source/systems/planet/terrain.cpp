@@ -209,7 +209,8 @@ namespace danikk_space_engine
 	}
 
 	DynamicArray<MaterialId> PlanetSystem::getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
-		const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode, std::span<const uint8> sample_mask) const
+		const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode,
+		std::span<const uint8> sample_mask, std::span<const uint8> exterior_mask) const
 	{
 		if(!std::isfinite(step) || step <= 0.0 || glm::any(glm::lessThanEqual(sample_counts, glm::ivec3(0))))
 		{
@@ -222,7 +223,7 @@ namespace danikk_space_engine
 			return {};
 		}
 		const size_t count = row * sample_counts.y * sample_counts.z;
-		if(!sample_mask.empty() && sample_mask.size() != count)
+		if((!sample_mask.empty() && sample_mask.size() != count) || (!exterior_mask.empty() && exterior_mask.size() != count))
 		{
 			return {};
 		}
@@ -242,8 +243,15 @@ namespace danikk_space_engine
 				{
 					if(materials[index] == default_materials::void_material && (sample_mask.empty() || sample_mask[index] != 0))
 					{
-						const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
-						materials[index] = sampleBasePlanetMaterial(position, settings, planet.terrain_edits);
+						if(!exterior_mask.empty() && exterior_mask[index] != 0)
+						{
+							materials[index] = default_materials::grass;
+						}
+						else
+						{
+							const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
+							materials[index] = sampleBasePlanetMaterial(position, settings, planet.terrain_edits);
+						}
 					}
 				}
 			}
