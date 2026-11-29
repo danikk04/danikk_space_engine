@@ -18,6 +18,7 @@ namespace danikk_space_engine
 		explicit BuildObjectSystem(World& world) : world(world) {}
 		void init();
 		void shutdown();
+		void tick();
 		BuildObjectId createBuildObject(WorldBodyId world_body_id);
 		void destroyBuildObject(BuildObjectId id);
 		void destroyBuildObjectForWorldBody(WorldBodyId world_body_id);
@@ -28,7 +29,6 @@ namespace danikk_space_engine
 		const BuildObject& getBuildObject(BuildObjectId id) const;
 		const DynamicArray<BuildObjectId>& getUsedBuildObjectIds() const;
 		/** @brief Draws each resident combined mesh when its owning WorldBody is within 10 km. */
-		void renderMeshes() const;
-		void release();
+		void render() const;
 	};
 }

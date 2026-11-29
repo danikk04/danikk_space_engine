@@ -13,7 +13,7 @@
 
 namespace danikk_space_engine
 {
-	void BuildPartMeshGenerator::tick(World& world)
+	void BuildPartMeshGenerator::rebuildNearestDirtyMesh(World& world)
 	{
 		PROFILER_WATCH();
 		BuildObjectSystem& objects = world.getBuildObjectSystem();

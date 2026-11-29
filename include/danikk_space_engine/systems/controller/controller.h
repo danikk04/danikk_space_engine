@@ -123,7 +123,7 @@ namespace danikk_space_engine
 		/** @brief Processes local input and applies the selected command to the world. */
 		void tick();
 		/** @brief Draws the placement or unit-spawn preview selected by the active world action. */
-		void renderPreview() const;
+		void render() const;
 
 		/** @brief Binds this controller to its owning World. */
 		explicit ControllerSystem(World& world) : world(world) {}

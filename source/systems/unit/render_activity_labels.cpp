@@ -77,8 +77,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc UnitSystem::renderActivityLabels */
-	void UnitSystem::renderActivityLabels() const
+	/** @copydoc UnitSystem::drawActivityLabels */
+	void UnitSystem::drawActivityLabels() const
 	{
 		PROFILER_WATCH();
 		static FontMesh text_mesh;

@@ -7,6 +7,7 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
+#include <danikk_space_engine/systems/build_part_mesh_generator/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine
@@ -18,6 +19,12 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::shutdown()
 	{
+		while(!build_objects.usedIds().empty())
+		{
+			destroyBuildObject(build_objects.usedIds()[build_objects.usedIds().size() - 1]);
+		}
+		build_objects.releaseMemory();
+		world_body_to_build_object = DynamicArray<BuildObjectId>();
 		danikk_framework::formatLogInfo("Shutdown BuildObjectSystem");
 	}
 
@@ -89,7 +96,12 @@ namespace danikk_space_engine
 		return build_objects.usedIds();
 	}
 
-	void BuildObjectSystem::renderMeshes() const
+	void BuildObjectSystem::tick()
+	{
+		BuildPartMeshGenerator::rebuildNearestDirtyMesh(world);
+	}
+
+	void BuildObjectSystem::render() const
 	{
 		const CameraSystem& camera = world.getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
@@ -114,13 +126,5 @@ namespace danikk_space_engine
 			drawMeshRenderData(object.detail_mesh,
 				glm::translate(mat4(1.0f), vec3(relative_position)) * rotation);
 		}
-	}
-
-	void BuildObjectSystem::release()
-	{
-		while(build_objects.usedIds().size() > 0)
-			destroyBuildObject(build_objects.usedIds()[build_objects.usedIds().size() - 1]);
-		build_objects.releaseMemory();
-		world_body_to_build_object = DynamicArray<BuildObjectId>();
 	}
 }

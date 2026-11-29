@@ -6,7 +6,6 @@
 #include <danikk_engine/profiler.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
-#include <danikk_space_engine/systems/build_part_mesh_generator/system.h>
 #include <danikk_space_engine/scenario/base.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/unit/unit.h>
@@ -60,8 +59,12 @@ namespace danikk_space_engine
 	const UnitSystem& World::getUnitSystem() const { return system_container->unit_system; }
 	HumanSystem& World::getHumanSystem() { return system_container->humans; }
 	const HumanSystem& World::getHumanSystem() const { return system_container->humans; }
+	HumanRenderSystem& World::getHumanRenderSystem() { return system_container->human_render_system; }
+	const HumanRenderSystem& World::getHumanRenderSystem() const { return system_container->human_render_system; }
 	BulletSystem& World::getBulletSystem() { return system_container->bullet_system; }
 	const BulletSystem& World::getBulletSystem() const { return system_container->bullet_system; }
+	BulletRenderSystem& World::getBulletRenderSystem() { return system_container->bullet_render_system; }
+	const BulletRenderSystem& World::getBulletRenderSystem() const { return system_container->bullet_render_system; }
 	WorldActionSystem& World::getWorldActionSystem() { return system_container->world_actions; }
 	const WorldActionSystem& World::getWorldActionSystem() const { return system_container->world_actions; }
 
@@ -74,10 +77,13 @@ namespace danikk_space_engine
 		getPlanetSystem().init();
 		getBuildObjectSystem().init();
 		getBuildPartSystem().init();
-		getWorldBodySystem().destroyAllWorldBodies();
+		getWorldBodySystem().init();
+		getBulletSystem().init();
+		getBulletRenderSystem().init();
+		getWorldActionSystem().init();
 		getUnitSystem().init();
 		getHumanSystem().init();
-		system_container->human_render_system.init();
+		getHumanRenderSystem().init();
 		getFactionSystem().init();
 		getEnvironmentSystem().init();
 		getPhysicsSystem().init();
@@ -101,25 +107,24 @@ namespace danikk_space_engine
 		getPhysicsSystem().shutdown();
 		getRaycastSystem().shutdown();
 		getSaveSystem().shutdown();
-		getWorldBodySystem().destroyAllWorldBodies();
+		getWorldBodySystem().shutdown();
 		getPointData().release();
-		getWorldBodySystem().release();
-		getBuildObjectSystem().release();
-		getBuildPartSystem().release();
+		getBulletSystem().shutdown();
+		getWorldActionSystem().shutdown();
 		getBuildObjectSystem().shutdown();
 		getBuildPartSystem().shutdown();
 		getFactionSystem().shutdown();
 		getUnitSystem().shutdown();
 		getHumanSystem().shutdown();
-		system_container->human_render_system.deinit();
-		system_container->bullet_render_system.deinit();
+		getHumanRenderSystem().shutdown();
+		getBulletRenderSystem().shutdown();
 	}
 
 	/**
 	 * @brief Advances projectiles, controls, humans, unit orders, and physics.
 	 * UnitSystem updates faction intelligence and orders. PhysicsSystem
 	 * then advances motion and resolves contacts. The scalar field renderer updates its terrain textures,
-	 * and BuildPartMeshGenerator rebuilds one dirty construction.
+	 * and BuildObjectSystem rebuilds one dirty construction.
 	 */
 	void World::tick()
 	{
@@ -128,10 +133,10 @@ namespace danikk_space_engine
 		getBulletSystem().tick();
 		getControllerSystem().tick();
 		getHumanSystem().tick();
-		getUnitSystem().tick(glm::max(getTargetFrameDelay(), 0.0f));
+		getUnitSystem().tick();
 		getPhysicsSystem().tick();
 		getScalarFieldPlanetRenderSystem().tick();
-		BuildPartMeshGenerator::tick(*this);
+		getBuildObjectSystem().tick();
 	}
 
 	/**
@@ -145,13 +150,11 @@ namespace danikk_space_engine
 			getCameraSystem().getWorldPosition());
 		setClearColor(atmosphere_color);
 		getScalarFieldPlanetRenderSystem().render();
-		getBuildObjectSystem().renderMeshes();
-		system_container->bullet_render_system.render();
-		system_container->human_render_system.render();
-		getUnitSystem().renderSelectionIndicators();
-		getUnitSystem().renderOrderIndicators();
-		getControllerSystem().renderPreview();
-		getUnitSystem().renderActivityLabels();
+		getBuildObjectSystem().render();
+		getBulletRenderSystem().render();
+		getHumanRenderSystem().render();
+		getControllerSystem().render();
+		getUnitSystem().render();
 		setDepthRange(0.0f, 1.0f);
 	}
 

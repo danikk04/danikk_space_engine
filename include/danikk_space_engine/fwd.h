@@ -53,7 +53,9 @@ namespace danikk_space_engine
 
 	/** @brief Owns people, their local positions, inventory, health, and lifecycle. */
 	class HumanSystem;
+	class HumanRenderSystem;
 	class BulletSystem;
+	class BulletRenderSystem;
 
 	/** @brief Owns active camera state, movement, and projection. */
 	class CameraSystem;

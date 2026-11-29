@@ -18,6 +18,11 @@ namespace danikk_space_engine
 
 	void BuildPartSystem::shutdown()
 	{
+		while(!build_parts.usedIds().empty())
+		{
+			destroyBuildPart(build_parts.usedIds()[build_parts.usedIds().size() - 1]);
+		}
+		build_parts.releaseMemory();
 		danikk_framework::formatLogInfo("Shutdown BuildPartSystem");
 	}
 
@@ -106,12 +111,5 @@ namespace danikk_space_engine
 	const DynamicArray<BuildPartId>& BuildPartSystem::getUsedBuildPartIds() const
 	{
 		return build_parts.usedIds();
-	}
-
-	void BuildPartSystem::release()
-	{
-		while(build_parts.usedIds().size() > 0)
-			destroyBuildPart(build_parts.usedIds()[build_parts.usedIds().size() - 1]);
-		build_parts.releaseMemory();
 	}
 }

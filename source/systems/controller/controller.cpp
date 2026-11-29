@@ -77,8 +77,8 @@ namespace danikk_space_engine
 		dragged_human_id = static_cast<HumanId>(-1);
 	}
 
-	/** @copydoc ControllerSystem::renderPreview */
-	void ControllerSystem::renderPreview() const
+	/** @copydoc ControllerSystem::render */
+	void ControllerSystem::render() const
 	{
 		PROFILER_WATCH();
 		if(!settings.show_world_body_preview)

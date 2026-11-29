@@ -166,6 +166,11 @@ namespace danikk_space_engine
 		bullets.resize(surviving_count);
 	}
 
+	void BulletSystem::shutdown()
+	{
+		bullets = DynamicArray<BulletData>();
+	}
+
 	void BulletSystem::clear()
 	{
 		bullets.clear();

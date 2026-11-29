@@ -13,7 +13,7 @@ namespace danikk_space_engine
 	public:
 		explicit HumanRenderSystem(World& world);
 		void init();
-		void deinit();
+		void shutdown();
 		void render();
 
 	private:

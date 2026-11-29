@@ -307,6 +307,7 @@ namespace danikk_engine_game
 	{
 		config.save();
 		world.shutdown();
+		getLocalizationSystem().shutdown();
 	}
 
     /**

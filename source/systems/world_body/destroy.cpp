@@ -84,10 +84,15 @@ namespace danikk_space_engine
 		clearPools(world_bodies);
 	}
 
-	/** @copydoc WorldBodySystem::release */
-	void WorldBodySystem::release()
+	void WorldBodySystem::init()
 	{
-		clear();
+		destroyAllWorldBodies();
+	}
+
+	void WorldBodySystem::shutdown()
+	{
+		destroyAllWorldBodies();
+		world.getBulletSystem().clear();
 		releasePools(world_bodies);
 	}
 }

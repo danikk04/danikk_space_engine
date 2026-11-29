@@ -43,6 +43,8 @@ namespace danikk_space_engine
 	public:
 		/** @brief Binds action dispatch to the owning World. */
 		explicit WorldActionSystem(World& world) : world(world) {}
+		void init() {}
+		void shutdown() {}
 
 		/** @brief Returns an action by its stable catalog index; zero is the inert action. */
 		static const WorldActionDefinition& getAction(WorldActionId id);
@@ -67,7 +69,7 @@ namespace danikk_space_engine
 		bool handleInput(WorldActionId id, ControllerSystem& controller,
 			bool alt_pressed, bool control_pressed, bool shift_pressed, float scroll_delta) const;
 		/** @brief Advances continuous behavior or releases drag captures when no action owns the tick. */
-		void tick(WorldActionId id, ControllerSystem& controller, const RaycastHit& hit,
+		void dispatchContinuousAction(WorldActionId id, ControllerSystem& controller, const RaycastHit& hit,
 			bool enabled, int mouse_state, float scroll_delta, bool alt_pressed,
 			const vec2& cursor_delta) const;
 		/** @brief Tests whether the selected action currently owns camera rotation input. */

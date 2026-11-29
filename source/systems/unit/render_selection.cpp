@@ -60,8 +60,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc UnitSystem::renderSelectionIndicators */
-	void UnitSystem::renderSelectionIndicators() const
+	/** @copydoc UnitSystem::drawSelectionIndicators */
+	void UnitSystem::drawSelectionIndicators() const
 	{
 		const ControllerSystem& controller = world.getControllerSystem();
 		if(controller.selected_unit_refs.size() == 0) return;

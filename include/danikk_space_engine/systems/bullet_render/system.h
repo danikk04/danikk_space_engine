@@ -12,8 +12,9 @@ namespace danikk_space_engine
 	{
 	public:
 		explicit BulletRenderSystem(World& world);
+		void init() {}
+		void shutdown();
 		void render();
-		void deinit();
 
 	private:
 		World& world;

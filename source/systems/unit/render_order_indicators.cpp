@@ -78,8 +78,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc UnitSystem::renderOrderIndicators */
-	void UnitSystem::renderOrderIndicators() const
+	/** @copydoc UnitSystem::drawOrderIndicators */
+	void UnitSystem::drawOrderIndicators() const
 	{
 		const ControllerSystem& player = world.getControllerSystem();
 		if(player.selected_unit_refs.size() == 0) return;

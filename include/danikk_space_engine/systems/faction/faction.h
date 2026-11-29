@@ -80,6 +80,5 @@ namespace danikk_space_engine
 		/** @brief Removes all factions while retaining allocated storage. */
 		void clear();
 		/** @brief Removes all factions and releases their storage. */
-		void release();
 	};
 }

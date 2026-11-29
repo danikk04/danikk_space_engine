@@ -157,7 +157,7 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	void WorldActionSystem::tick(WorldActionId id, ControllerSystem& controller,
+	void WorldActionSystem::dispatchContinuousAction(WorldActionId id, ControllerSystem& controller,
 		const RaycastHit& hit, bool enabled, int mouse_state, float scroll_delta,
 		bool alt_pressed, const vec2& cursor_delta) const
 	{

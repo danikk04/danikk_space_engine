@@ -21,9 +21,9 @@ namespace danikk_space_engine
 		minecraft_renderer.init();
 	}
 
-	void HumanRenderSystem::deinit()
+	void HumanRenderSystem::shutdown()
 	{
-		minecraft_renderer.deinit();
+		minecraft_renderer.shutdown();
 	}
 
 	bool HumanRenderSystem::isHumanVisible(const glm::dvec3& relative_position, double radius, const glm::dvec4 (&planes)[6]) const
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 			{glm::normalize(front * vertical + up), 0.0},
 			{glm::normalize(front * vertical - up), 0.0},
 		};
-		minecraft_renderer.beginFrame();
+		minecraft_renderer.beginBatch();
 		for(const HumanData& human : humans.getHumans())
 		{
 			if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))

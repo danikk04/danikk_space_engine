@@ -12,7 +12,7 @@ namespace danikk_space_engine
 		static void rebuildMesh(const BuildPartSystem& parts, BuildObject& object);
 
 	public:
-		/** @brief Rebuilds the nearest dirty BuildObject, at most one per tick. */
-		static void tick(World& world);
+		/** @brief Rebuilds the nearest dirty BuildObject, at most one per call. */
+		static void rebuildNearestDirtyMesh(World& world);
 	};
 }

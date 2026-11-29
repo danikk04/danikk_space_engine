@@ -191,7 +191,7 @@ namespace danikk_space_engine
 		const bool unit_selection_click = input.left_mouse_state == button_states::press
 			&& !(mode == PlayerMode::god && has_continuous_behavior)
 			&& selectOwnHumanUnderCursor(hit, input.shift_pressed);
-		world.getWorldActionSystem().tick(active_action_id, *this, hit,
+		world.getWorldActionSystem().dispatchContinuousAction(active_action_id, *this, hit,
 			mode == PlayerMode::god && input.left_mouse_down, input.left_mouse_state,
 			action_mouse_scroll_delta, input.alt_pressed, input.cursor_delta);
 		if(mode == PlayerMode::god && !unit_selection_click

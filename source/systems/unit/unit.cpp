@@ -136,9 +136,10 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Updates each faction group's perception and orders for the current world tick. */
-	void UnitSystem::tick(float dt)
+	void UnitSystem::tick()
 	{
 		PROFILER_WATCH();
+		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
 		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
 		unit_system_internal::rebuildUnitSpatialIndex(world, impl->spatial_index);
 		for(UnitGroup& group : impl->groups)
@@ -156,6 +157,13 @@ namespace danikk_space_engine
 				unit_system_internal::tickRest(group);
 			}
 		}
+	}
+
+	void UnitSystem::render() const
+	{
+		drawSelectionIndicators();
+		drawOrderIndicators();
+		drawActivityLabels();
 	}
 
 	/** @copydoc UnitSystem::collectNearbyHumanIds */

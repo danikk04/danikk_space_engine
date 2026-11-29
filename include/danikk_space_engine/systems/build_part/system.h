@@ -26,6 +26,5 @@ namespace danikk_space_engine
 		bool isBuildPartActive(BuildPartId id) const;
 		const BuildPart& getBuildPart(BuildPartId id) const;
 		const DynamicArray<BuildPartId>& getUsedBuildPartIds() const;
-		void release();
 	};
 }

@@ -13,8 +13,8 @@ namespace danikk_space_engine
 	{
 	public:
 		void init();
-		void deinit();
-		void beginFrame();
+		void shutdown();
+		void beginBatch();
 		void appendHuman(const HumanState& human, const mat4& body_matrix, HumanSkinId skin_id);
 		void render();
 

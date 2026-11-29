@@ -11,7 +11,7 @@ namespace danikk_space_engine
 	void FactionSystem::shutdown()
 	{
 		danikk_framework::formatLogInfo("Shutdown FactionSystem");
-		release();
+		factions = DynamicArray<Faction>();
 	}
 	namespace
 	{
@@ -78,8 +78,4 @@ namespace danikk_space_engine
 	}
 
 	void FactionSystem::clear() { factions.clear(); }
-	void FactionSystem::release()
-	{
-		factions = DynamicArray<Faction>();
-	}
 }

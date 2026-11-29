@@ -63,9 +63,15 @@ namespace danikk_space_engine
 		/** @brief Returns the human entity system. */
 		HumanSystem& getHumanSystem();
 		const HumanSystem& getHumanSystem() const;
+		/** @brief Returns the human rendering system. */
+		HumanRenderSystem& getHumanRenderSystem();
+		const HumanRenderSystem& getHumanRenderSystem() const;
 		/** @brief Returns the projectile simulation owned by this world. */
 		BulletSystem& getBulletSystem();
 		const BulletSystem& getBulletSystem() const;
+		/** @brief Returns the bullet rendering system. */
+		BulletRenderSystem& getBulletRenderSystem();
+		const BulletRenderSystem& getBulletRenderSystem() const;
 		/** @brief Returns the system that registers and dispatches player world actions. */
 		WorldActionSystem& getWorldActionSystem();
 		const WorldActionSystem& getWorldActionSystem() const;

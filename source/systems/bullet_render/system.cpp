@@ -90,7 +90,7 @@ namespace danikk_space_engine
 		static_asset_collection.base3d_shader.use(true);
 	}
 
-	void BulletRenderSystem::deinit()
+	void BulletRenderSystem::shutdown()
 	{
 		tracer_mesh.free();
 		tracer_geometry = DynamicMesh<DefaultVertex>();

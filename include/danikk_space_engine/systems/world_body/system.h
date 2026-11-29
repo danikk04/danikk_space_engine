@@ -17,6 +17,10 @@ namespace danikk_space_engine
 	public:
 		/** @brief Binds body lifecycle operations to their owning World. */
 		explicit WorldBodySystem(World& world) : world(world) {}
+		/** @brief Destroys bodies left from the previous world. */
+		void init();
+		/** @brief Destroys active bodies and releases the pool. */
+		void shutdown();
 		/** @brief Creates a default WorldBody and returns its ID. */
 		WorldBodyId createWorldBody();
 		/** @brief Attaches a point to a body's local frame and spatial tree. */
@@ -44,7 +48,5 @@ namespace danikk_space_engine
 		size_t getWorldBodySlotCount() const;
 		/** @brief Destroys active body resources while retaining capacity. */
 		void clear();
-		/** @brief Destroys active body resources and releases capacity. */
-		void release();
 	};
 }

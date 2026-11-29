@@ -46,7 +46,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void MinecraftHumanRenderSystem::deinit()
+	void MinecraftHumanRenderSystem::shutdown()
 	{
 		body_mesh.free();
 		overlay_mesh.free();
@@ -56,7 +56,7 @@ namespace danikk_space_engine
 		overlay_geometry = DynamicMesh<DefaultVertex>();
 	}
 
-	void MinecraftHumanRenderSystem::beginFrame()
+	void MinecraftHumanRenderSystem::beginBatch()
 	{
 		body_geometry.clear();
 		overlay_geometry.clear();

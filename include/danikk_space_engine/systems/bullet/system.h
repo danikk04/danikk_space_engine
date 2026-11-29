@@ -13,6 +13,8 @@ namespace danikk_space_engine
 		explicit BulletSystem(World& world);
 
 		void spawnBullet(WorldBodyId body_id, const glm::dvec3& body_local_position, const vec3& velocity, HumanId owner_human_id, float damage, float lifetime);
+		void init() {}
+		void shutdown();
 		void tick();
 		void clear();
 		void destroyWorldBodyBullets(WorldBodyId body_id);
