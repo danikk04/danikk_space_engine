@@ -209,6 +209,7 @@ namespace danikk_space_engine
 		}
 
 		raycast_shader.load("scalar_field_planet");
+		terrain_composite_shader.load("scalar_field_planet_composite");
 		const DefaultVertex vertices[] = {
 			{vec3(-1, -1, 0), vec3(0), vec2(0)},
 			{vec3(3, -1, 0), vec3(0), vec2(0)},
@@ -232,6 +233,7 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::shutdown()
 	{
 		resetWindow();
+		releaseTerrainFramebuffer();
 		if(density_texture != 0)
 		{
 			glDeleteTextures(1, &density_texture);
@@ -240,6 +242,48 @@ namespace danikk_space_engine
 			density_texture = 0;
 			material_texture = 0;
 		}
+	}
+
+	void ScalarFieldPlanetRenderSystem::resizeTerrainFramebuffer(const glm::ivec2& size)
+	{
+		if(terrain_framebuffer_size == size)
+		{
+			return;
+		}
+		releaseTerrainFramebuffer();
+		glCreateFramebuffers(1, &terrain_framebuffer);
+		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_color_texture);
+		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_depth_texture);
+		glTextureStorage2D(terrain_color_texture, 1, GL_RGBA8, size.x, size.y);
+		glTextureStorage2D(terrain_depth_texture, 1, GL_DEPTH_COMPONENT24, size.x, size.y);
+		glTextureParameteri(terrain_color_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTextureParameteri(terrain_color_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glNamedFramebufferTexture(terrain_framebuffer, GL_COLOR_ATTACHMENT0, terrain_color_texture, 0);
+		glNamedFramebufferTexture(terrain_framebuffer, GL_DEPTH_ATTACHMENT, terrain_depth_texture, 0);
+		glNamedFramebufferDrawBuffer(terrain_framebuffer, GL_COLOR_ATTACHMENT0);
+		const GLenum status = glCheckNamedFramebufferStatus(terrain_framebuffer, GL_DRAW_FRAMEBUFFER);
+		if(status != GL_FRAMEBUFFER_COMPLETE)
+		{
+			danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
+		}
+		terrain_framebuffer_size = size;
+	}
+
+	void ScalarFieldPlanetRenderSystem::releaseTerrainFramebuffer()
+	{
+		if(terrain_framebuffer == 0)
+		{
+			return;
+		}
+		glDeleteFramebuffers(1, &terrain_framebuffer);
+		glDeleteTextures(1, &terrain_color_texture);
+		glDeleteTextures(1, &terrain_depth_texture);
+		terrain_framebuffer = 0;
+		terrain_color_texture = 0;
+		terrain_depth_texture = 0;
+		terrain_framebuffer_size = glm::ivec2(0);
 	}
 
 	void ScalarFieldPlanetRenderSystem::markTerrainDirty(PlanetId planet_id, const PlanetTerrainDirtyRegion& region)
@@ -368,7 +412,10 @@ namespace danikk_space_engine
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		setDepthRange(0.0f, 1.0f);
 		const PlanetData* planet = world.getPlanetSystem().findPlanet(sampled_planet_id);
-		if(planet != nullptr)
+		GLint viewport[4];
+		glGetIntegerv(GL_VIEWPORT, viewport);
+		const glm::ivec2 viewport_size(viewport[2], viewport[3]);
+		if(planet != nullptr && viewport_size.x > 0 && viewport_size.y > 0)
 		{
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet->world_body_id);
 			const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
@@ -381,6 +428,14 @@ namespace danikk_space_engine
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
 			const glm::ivec3 first_slot = wrapChunk(window_minimum_chunk);
+
+			resizeTerrainFramebuffer(glm::max(viewport_size / 2, glm::ivec2(1)));
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffer);
+			glViewport(0, 0, terrain_framebuffer_size.x, terrain_framebuffer_size.y);
+			const GLfloat empty_color[4] = {};
+			const GLfloat far_depth = 1.0f;
+			glClearBufferfv(GL_COLOR, 0, empty_color);
+			glClearBufferfv(GL_DEPTH, 0, &far_depth);
 
 			raycast_shader.use();
 			camera.applyProjection();
@@ -400,6 +455,13 @@ namespace danikk_space_engine
 				glBindTextureUnit(2 + id, texture.handle());
 				glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
 			}
+			fullscreen_mesh.draw();
+
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+			glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
+			terrain_composite_shader.use();
+			glBindTextureUnit(0, terrain_color_texture);
+			glBindTextureUnit(1, terrain_depth_texture);
 			fullscreen_mesh.draw();
 		}
 		static_asset_collection.base3d_shader.use();

@@ -24,15 +24,22 @@ namespace danikk_space_engine
 	private:
 		World& world;
 		Shader raycast_shader;
+		Shader terrain_composite_shader;
 		Mesh fullscreen_mesh;
 		uint32 density_texture = 0;
 		uint32 material_texture = 0;
+		uint32 terrain_framebuffer = 0;
+		uint32 terrain_color_texture = 0;
+		uint32 terrain_depth_texture = 0;
+		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		PlanetId sampled_planet_id = 0;
 		glm::ivec3 window_minimum_chunk = glm::ivec3(0);
 		uint64 sampled_terrain_revision = 0;
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
 
 		void resetWindow();
+		void resizeTerrainFramebuffer(const glm::ivec2& size);
+		void releaseTerrainFramebuffer();
 		void uploadChunk(PlanetId planet_id, const glm::ivec3& chunk, const glm::ivec3& first_sample, const glm::ivec3& last_sample);
 	};
 }
