@@ -112,6 +112,55 @@ namespace danikk_engine_game
 			return LocalizationTextId::human_skin_usmc_marpat_woodland;
 		}
 
+		/** @brief Formats the selected action and its current placement parameters. */
+		String getWorldActionInfo(const ControllerSystem& controller)
+		{
+			String text;
+			if(controller.active_action_id == no_world_action)
+			{
+				return text;
+			}
+
+			const LocalizationTextId action_name = controller.getActiveAction().text_id;
+			appendLocalizedText(text, action_name);
+			if(action_name == LocalizationTextId::action_cube || action_name == LocalizationTextId::action_slope)
+			{
+				const char* size_axis = controller.build_part_size_axis == 0 ? "X" : controller.build_part_size_axis == 1 ? "Y" : "Z";
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::build_size_label);
+				text << ' ';
+				appendGuiNumber(text, controller.build_part_size.x);
+				text << " x ";
+				appendGuiNumber(text, controller.build_part_size.y);
+				text << " x ";
+				appendGuiNumber(text, controller.build_part_size.z);
+				text << ' ';
+				appendLocalizedText(text, LocalizationTextId::unit_meters);
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::build_rotation_label);
+				text << ' ';
+				formatAppend(text, "% ", static_cast<uint32>(controller.build_part_rotation_step) * 90);
+				appendLocalizedText(text, LocalizationTextId::unit_degrees);
+				text << ' ';
+				appendLocalizedText(text, LocalizationTextId::build_rotation_hint);
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::build_size_axis_label);
+				text << ' ' << size_axis << ' ';
+				appendLocalizedText(text, LocalizationTextId::build_size_axis_hint);
+			}
+			else if(action_name == LocalizationTextId::action_create_human)
+			{
+				text << '\n';
+				appendLocalizedText(text, LocalizationTextId::human_group_label);
+				text << ' ';
+				formatAppend(text, "% x %\n", static_cast<uint32>(controller.human_spawn_columns), static_cast<uint32>(controller.human_spawn_rows));
+				appendLocalizedText(text, LocalizationTextId::human_type_label);
+				text << ' ';
+				appendLocalizedText(text, getHumanSkinTextId(controller.selected_human_skin_id));
+			}
+			return text;
+		}
+
 		/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
 		void writeWorldDebugInfo(const void* source, String& text)
 		{
@@ -135,44 +184,6 @@ namespace danikk_engine_game
 			appendLocalizedText(text, controller.mode == PlayerMode::commander
 				? LocalizationTextId::mode_commander : LocalizationTextId::mode_god);
 			text << '\n';
-			const WorldActionDefinition& active_action = controller.getActiveAction();
-			if(active_action.category_id == 2 && active_action.input != nullptr)
-			{
-				const char* size_axis_name = controller.build_part_size_axis == 0 ? "X"
-					: controller.build_part_size_axis == 1 ? "Y" : "Z";
-				appendLocalizedText(text, LocalizationTextId::debug_build_size_label);
-				text << ' ';
-				appendGuiNumber(text, controller.build_part_size.x);
-				text << " x ";
-				appendGuiNumber(text, controller.build_part_size.y);
-				text << " x ";
-				appendGuiNumber(text, controller.build_part_size.z);
-				text << ' ';
-				appendLocalizedText(text, LocalizationTextId::unit_meters);
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::debug_build_rotation_label);
-				text << ' ';
-				formatAppend(text, "% ", static_cast<uint32>(controller.build_part_rotation_step) * 90);
-				appendLocalizedText(text, LocalizationTextId::unit_degrees);
-				text << ' ';
-				appendLocalizedText(text, LocalizationTextId::debug_wheel_hint);
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::debug_size_axis_label);
-				text << ' ' << size_axis_name << ' ';
-				appendLocalizedText(text, LocalizationTextId::debug_size_axis_hint);
-				text << '\n';
-			}
-			else if(active_action.category_id == 3)
-			{
-				appendLocalizedText(text, LocalizationTextId::debug_human_group_label);
-				text << ' ';
-				formatAppend(text, "% x %\n", controller.human_spawn_columns, controller.human_spawn_rows);
-				appendLocalizedText(text, LocalizationTextId::debug_human_type_label);
-				text << ' ';
-				appendLocalizedText(text, getHumanSkinTextId(controller.selected_human_skin_id));
-				text << '\n';
-			}
-
 			appendLocalizedText(text, LocalizationTextId::debug_camera_speed_label);
 			text << ' ';
 			appendGuiNumber(text, controller.camera_movement_speed);
@@ -342,6 +353,7 @@ namespace danikk_engine_game
 			exit();
 		}
 		world.tick();
+		gui.setWorldActionInfo(getWorldActionInfo(world.getControllerSystem()));
 		world.render();
     }
 }

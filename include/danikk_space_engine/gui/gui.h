@@ -10,9 +10,9 @@
 namespace danikk_space_engine
 {
 	/**
-	 * @brief Owns the debug overlay, selected-unit summary, message list, hotbar, and world-action catalog.
+	 * @brief Manages the debug overlay, HUD panels, message list, hotbar, and world-action catalog.
 	 *
-	 * The GUI text reports FPS, process memory, BuildPart size when applicable, camera speed,
+	 * The debug overlay reports FPS, process memory, camera speed,
 	 * signed height above the nearest planet, and camera position. Process memory is sampled at roughly one-second
 	 * intervals; a zero reading is displayed as unavailable.
 	 */
@@ -57,7 +57,7 @@ namespace danikk_space_engine
 		 * @brief Advances GUI state and refreshes debug text, hotbar selection, catalog visibility, and sampled memory.
 		 *
 		 * Samples process memory when the accumulated target-frame delay reaches one second, then
-		 * builds one multiline string containing FPS, RAM in MiB, relevant BuildPart controls,
+		 * builds one multiline string containing FPS, RAM in MiB,
 		 * camera speed in m/s, signed nearest-planet height, and camera position truncated to hundredths. A zero memory sample is
 		 * shown as unavailable. Bound sources provide current world values without making the GUI
 		 * depend on World or requiring a copied per-frame data structure. GUI input is queued as actions
@@ -67,6 +67,8 @@ namespace danikk_space_engine
 
 		/** @brief Binds game-specific debug values appended after FPS and memory. */
 		void bindDebugInfo(const void* source, GUIElement::TextWriter writer);
+		/** @brief Shows the active world-action text during play. An empty string hides the panel. */
+		void setWorldActionInfo(String text);
 		/** @brief Binds the selected-unit label and its panel visibility predicate. */
 		void bindSelectedUnits(const void* source, GUIElement::TextWriter writer,
 			const void* visibility_source, bool (*visibility_reader)(const void*));

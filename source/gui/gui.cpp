@@ -1,3 +1,5 @@
+#include <utility>
+
 #include <danikk_space_engine/gui/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/localization/system.h>
@@ -15,6 +17,9 @@ namespace danikk_space_engine
 		constexpr float hotbar_slot_height = 0.070f;
 		constexpr float hotbar_slot_gap = 0.0045f;
 		constexpr float hotbar_bottom_margin = 0.025f;
+		constexpr float world_action_info_padding = 0.010f;
+		GUIElement world_action_info_panel;
+		GUIElement world_action_info_label;
 
 		void writeHotbarEntryName(const void* source, String& text)
 		{
@@ -92,6 +97,16 @@ namespace danikk_space_engine
 		shared_styles.border.shader = static_asset_collection.base2d_shader;
 		shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		shared_styles.border.width = getPixelSize() * 2.0f;
+		world_action_info_panel.anchor = GUIAnchor::center;
+		world_action_info_panel.pos = vec2(0.0f, 0.09f);
+		world_action_info_panel.relative_size = vec2(0.36f, 0.0f);
+		world_action_info_panel.draw_style = &shared_styles.panel_fill;
+		world_action_info_panel.border_draw_style = &shared_styles.border;
+		world_action_info_panel.name = "world_action_info_panel";
+		world_action_info_panel.flags.set(GUIElementFlags::visible, false);
+		world_action_info_label.anchor = GUIAnchor::center;
+		world_action_info_label.text_style = &selected_units.text_style;
+		world_action_info_label.name = "world_action_info_label";
 		help_overlay.text_style.shader = static_asset_collection.base2d_shader;
 		help_overlay.text_style.font = static_asset_collection.base_font;
 		help_overlay.text_style.anchor = TextAnchor::multiline;
@@ -289,6 +304,35 @@ namespace danikk_space_engine
 		debug_overlay.source = gui_detail::TextSource{source, writer};
 	}
 
+	void GUI::setWorldActionInfo(String text)
+	{
+		const bool in_modal = help_overlay.panel.flags.get(GUIElementFlags::visible)
+			|| (hotbar.catalog_open_source != nullptr && *hotbar.catalog_open_source);
+		const bool is_visible = !text.empty() && !in_modal;
+		world_action_info_panel.flags.set(GUIElementFlags::visible, is_visible);
+		if(!is_visible)
+		{
+			return;
+		}
+
+		unsigned line_count = 1;
+		for(char character : text)
+		{
+			line_count += character == '\n';
+		}
+		const float text_height = line_count * world_action_info_label.text_style->absolute_char_height;
+		const float panel_height = text_height + 2.0f * world_action_info_padding;
+		if(world_action_info_panel.relative_size.y != panel_height)
+		{
+			world_action_info_panel.relative_size.y = panel_height;
+			world_action_info_panel.flags.set(GUIElementFlags::absolute_recalc, true);
+			const float panel_width = world_action_info_panel.relative_size.x;
+			world_action_info_label.relative_size = vec2(1.0f - 2.0f * world_action_info_padding / panel_width, text_height / panel_height);
+			world_action_info_label.flags.set(GUIElementFlags::absolute_recalc, true);
+		}
+		world_action_info_label.text = std::move(text);
+	}
+
 	void GUI::bindSelectedUnits(const void* source, GUIElement::TextWriter writer,
 		const void* visibility_source, bool (*visibility_reader)(const void*))
 	{
@@ -329,6 +373,8 @@ namespace danikk_space_engine
 	{
 		gui_root.addChild(debug_overlay.label);
 		gui_root.addChild(selected_units.panel);
+		gui_root.addChild(world_action_info_panel);
+		world_action_info_panel.addChild(world_action_info_label);
 		for(GUIElement& slot : hotbar.slots)
 		{
 			gui_root.addChild(slot);
