@@ -109,6 +109,11 @@ namespace danikk_space_engine
 				}
 			}
 
+			if(job.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
+			{
+				generatePlanetTerrainTransitions(world, job, densities, cells_per_axis);
+			}
+
 			const size_t cell_count = cells_per_axis * cells_per_axis * cells_per_axis;
 			const size_t edge_cache_size = math::nextPowerOfTwo(std::max<size_t>(64, cell_count * 32));
 			DynamicArray<uint64> edge_keys;

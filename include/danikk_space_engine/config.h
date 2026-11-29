@@ -23,7 +23,8 @@ namespace danikk_space_engine
 		/** @brief Splits scalar-grid cubes into tetrahedra and polygonizes each tetrahedron. */
 		marching_tetrahedra,
 		/** @brief Polygonizes scalar-grid cubes with the modified Marching Cubes lookup tables. */
-		marching_cubes
+		marching_cubes,
+		transvoxel
 	};
 
 	/**
@@ -49,7 +50,7 @@ namespace danikk_space_engine
 	 * on the normal first application start those values are the Settings defaults.
 	 * The keys are `show_world_body_preview`,
 	 * `default_camera_position` (`sky` or `ground`), and
-	 * `planet_mesh_generator` (`marching_tetrahedra` or `marching_cubes`; legacy `surface_nets` values are migrated), and
+	 * `planet_mesh_generator` (`marching_tetrahedra`, `marching_cubes`, or `transvoxel`; legacy `surface_nets` values are migrated), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.
 	 */

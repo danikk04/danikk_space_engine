@@ -21,6 +21,7 @@ namespace danikk_space_engine
 					mesh_generation_internal::generatePlanetTerrainNodeMarchingTetrahedra(world, job);
 					return;
 				case PlanetMeshGenerator::marching_cubes:
+				case PlanetMeshGenerator::transvoxel:
 					mesh_generation_internal::generatePlanetTerrainNodeMarchingCubes(world, job);
 					return;
 			}

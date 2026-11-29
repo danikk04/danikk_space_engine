@@ -9,6 +9,7 @@ namespace danikk_space_engine::mesh_generation_internal
 	void generatePlanetTerrainNodeMesh(World& world, MeshGenerationJob& job);
 	void generatePlanetTerrainNodeMarchingTetrahedra(World& world, MeshGenerationJob& job);
 	void generatePlanetTerrainNodeMarchingCubes(World& world, MeshGenerationJob& job);
+	void generatePlanetTerrainTransitions(World& world, MeshGenerationJob& job, const DynamicArray<double>& regular_densities, size_t cells_per_axis);
 	void generateBuildPartMesh(World& world, MeshGenerationJob& job);
 
 }

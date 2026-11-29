@@ -100,7 +100,12 @@ namespace danikk_space_engine
 			uint32 (&visited_nodes_by_depth)[256]);
 		/** @brief Draws a node mesh and updates its last-used timestamp and depth counter. */
 		void drawTerrainNodeMesh(const WorldBody& body, PlanetTerrainNode& node, uint32 depth,
-			uint32 (&drawn_meshes_by_depth)[256]);
+			uint32 (&drawn_meshes_by_depth)[256], uint8 transition_faces = 0, float node_width = 0.0f);
+		/** @brief Selects ready terrain nodes and keeps a parent when its replacement is incomplete. */
+		bool collectTransvoxelCoverage(const PlanetRenderData& render_data, PlanetTerrainTree::Iterator iterator, DynamicArray<PlanetTerrainNodeIndex>& selected) const;
+		/** @brief Draws the selected cover and enables transitions where its neighbors are finer. */
+		void drawTransvoxelTerrain(PlanetRenderData& render_data, const WorldBody& body, uint32 (&drawn_meshes_by_depth)[256]);
+		void destroyTerrainNodeMeshes(PlanetTerrainNode& node);
 		/** @brief Recursively dispatches the allocated children of one octree node. */
 		void drawTerrainNodeChildren(PlanetRenderData& render_data, const PlanetData& planet,
 			const WorldBody& body, PlanetTerrainTree::Iterator iterator,

@@ -3,6 +3,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
+#include <tuple>
 
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_framework/array.h>
@@ -57,6 +58,8 @@ namespace danikk_space_engine
 		DynamicArray<vec3> point_positions;
 		DynamicArray<uint32> triangle_point_indices;
 		DynamicArray<MaterialId> triangle_material_ids;
+		/** @brief Positions, triangle indices and materials for each of the six transition faces. */
+		std::tuple<DynamicArray<vec3>, DynamicArray<uint32>, DynamicArray<MaterialId>> transition_geometry[6];
 		MeshGenerationJobState state = MeshGenerationJobState::empty;
 		bool cancelled = false;
 	};

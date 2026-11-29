@@ -10,16 +10,25 @@
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_engine/danikk_engine.h>
+#include <danikk_engine/texture_methods.h>
 
 namespace danikk_space_engine
 {
+	namespace
+	{
+		constexpr uint terrain_transition_mask_location = 10;
+		constexpr uint terrain_transition_face_location = 11;
+		constexpr uint terrain_node_width_location = 12;
+	}
+
 	void PlanetRenderSystem::drawTerrainNodeMesh(const WorldBody& body,
 		PlanetTerrainNode& node,
-		uint32 depth, uint32 (&drawn_meshes_by_depth)[256])
+		uint32 depth, uint32 (&drawn_meshes_by_depth)[256], uint8 transition_faces, float node_width)
 	{
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 		const MeshRenderData& mesh = node.mesh;
-		if(mesh.mesh == nullptr || mesh.material_ranges.size() == 0)
+		const bool has_regular_mesh = mesh.mesh != nullptr && !mesh.material_ranges.empty();
+		if(!has_regular_mesh && transition_faces == 0)
 		{
 			return;
 		}
@@ -30,9 +39,26 @@ namespace danikk_space_engine
 		body_rotation[1] = vec4(vec3(body.rotation * glm::dvec3(0.0, 1.0, 0.0)), 0.0f);
 		body_rotation[2] = vec4(vec3(body.rotation * glm::dvec3(0.0, 0.0, 1.0)), 0.0f);
 		const mat4 world_matrix = glm::translate(mat4(1.0f), vec3(relative_position)) * body_rotation;
-		drawMeshRenderData(mesh, world_matrix);
-		node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
-		drawn_meshes_by_depth[depth]++;
+		if(settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
+		{
+			setFloatUniform(terrain_transition_mask_location, static_cast<float>(transition_faces));
+			setFloatUniform(terrain_transition_face_location, -1.0f);
+			setFloatUniform(terrain_node_width_location, node_width);
+		}
+		bool drawn = has_regular_mesh && drawMeshRenderData(mesh, world_matrix) == MeshDrawResult::drawn;
+		for(uint8 face = 0; face < 6 && transition_faces != 0; ++face)
+		{
+			if((transition_faces & (1U << face)) != 0 && !node.transition_meshes[face].material_ranges.empty())
+			{
+				setFloatUniform(terrain_transition_face_location, static_cast<float>(face));
+				drawn |= drawMeshRenderData(node.transition_meshes[face], world_matrix) == MeshDrawResult::drawn;
+			}
+		}
+		if(drawn)
+		{
+			node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
+			drawn_meshes_by_depth[depth]++;
+		}
 	}
 
 	void PlanetRenderSystem::drawTerrainNodeChildren(PlanetRenderData& render_data,
@@ -91,17 +117,17 @@ namespace danikk_space_engine
 		uint32 (&visited_nodes_by_depth)[256])
 	{
 		const uint32 depth = iterator.depth();
-		PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
+		const PlanetTerrainNodeIndex index = *iterator;
 		if(depth >= render_data.target_depths.finest_render)
 		{
-			drawTerrainNodeMesh(body, node, depth, drawn_meshes_by_depth);
+			drawTerrainNodeMesh(body, render_data.terrain_tree.nodes[index], depth, drawn_meshes_by_depth);
 			return;
 		}
 		if(!render_data.terrain_tree.ensureChildren(iterator))
 		{
 			if(depth >= render_data.target_depths.coarsest_render)
 			{
-				drawTerrainNodeMesh(body, node, depth, drawn_meshes_by_depth);
+				drawTerrainNodeMesh(body, render_data.terrain_tree.nodes[index], depth, drawn_meshes_by_depth);
 			}
 			return;
 		}
@@ -182,6 +208,11 @@ namespace danikk_space_engine
 				continue;
 			}
 			uint32 drawn_meshes_by_depth[256] = {};
+			if(settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
+			{
+				drawTransvoxelTerrain(planet_render, body, drawn_meshes_by_depth);
+				continue;
+			}
 			uint32 visited_nodes_by_depth[256] = {};
 			uint32 target_nodes_by_base_depth = 0;
 			uint32 target_nodes_with_current_mesh = 0;
@@ -244,6 +275,7 @@ namespace danikk_space_engine
 		double closest_planet_surface_distance;
 		planet_system.updateRenderDistances(camera_position, camera.far_clip_distance, far_render_distance, closest_planet_surface_distance);
 		static_asset_collection.planet_terrain_shader.use();
+		setFloatUniform(terrain_transition_mask_location, 0.0f);
 		camera.applyViewMatrix();
 
 		if(far_render_distance > camera.far_clip_distance * 1.05)

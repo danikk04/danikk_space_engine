@@ -16,6 +16,8 @@ namespace danikk_space_engine
 		uint8 depth = 0;
 		/** @brief GPU mesh generated for this node's terrain region, if available. */
 		MeshRenderData mesh;
+		/** @brief Optional Transvoxel mesh for each coarse-node face, ordered -X, +X, -Y, +Y, -Z, +Z. */
+		MeshRenderData transition_meshes[6];
 		/** @brief Planet-local origin subtracted from the mesh vertices for precision. */
 		glm::dvec3 mesh_position = glm::dvec3(0.0);
 		/** @brief Incarnation token used to reject jobs submitted for an older node state. */

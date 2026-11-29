@@ -66,7 +66,7 @@ namespace danikk_space_engine
 
 		if(!needed_for_current_coverage && isTerrainNodeCacheExpired(node, now))
 		{
-			destroyMeshRenderData(node.mesh);
+			destroyTerrainNodeMeshes(node);
 			node.mesh_revision = 0;
 			node.mesh_generated = false;
 		}
@@ -166,7 +166,9 @@ namespace danikk_space_engine
 			render_data.planet_camera_height, planet_settings, node_half_extent);
 		const bool terminal_render_depth = depth == render_data.target_depths.finest_render;
 		const bool prefetch_parent = render_area == TerrainRenderArea::inside_inner_aabb
-			&& depth + 1 == render_data.target_depths.finest_render;
+			&& depth < render_data.target_depths.finest_render
+			&& (depth + 1 == render_data.target_depths.finest_render
+				|| (settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel && depth >= render_data.target_depths.coarsest_render));
 		const bool generation_eligible =
 			(render_area == TerrainRenderArea::between_aabbs || render_area == TerrainRenderArea::generation_only
 				|| prefetch_parent
@@ -403,7 +405,6 @@ namespace danikk_space_engine
 		}
 		PlanetTerrainTree& tree = render_data.terrain_tree;
 		const PlanetTerrainNodeIndex node_index = *iterator;
-		PlanetTerrainNode& node = tree.nodes[node_index];
 		const bool children_ready = tree.ensureChildren(iterator);
 		if(!children_ready)
 		{
@@ -417,7 +418,7 @@ namespace danikk_space_engine
 			last_children_ensured_diagnostics_timestamp_ms = now;
 			danikk_framework::formatLogInfo(
 				"Planet terrain children ensured: planet=% node=% depth=% success=% children=% nodes=%",
-				planet.id, node_index, depth, children_ready, node.hasChildren(), tree.nodes.size());
+				planet.id, node_index, depth, children_ready, tree.nodes[node_index].hasChildren(), tree.nodes.size());
 		}
 		if(!children_ready)
 		{

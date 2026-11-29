@@ -80,18 +80,55 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		if(nodes[parent_index].hasChildren())
+		size_t missing_child_count = 0;
+		for(PlanetTerrainNodeIndex child_index : nodes[parent_index].child_indices)
+		{
+			if(child_index == invalid_node_index)
+			{
+				++missing_child_count;
+			}
+		}
+		if(missing_child_count == 0)
 		{
 			return true;
 		}
-		const uint8 child_depth = static_cast<uint8>(parent_iterator.depth() + 1);
-		if(nodes.size() + 8 > maximum_node_count || !splitNode(parent_index))
+		if(nodes.size() + missing_child_count > maximum_node_count)
 		{
 			return false;
 		}
+		PlanetTerrainNodeIndex new_children[8];
+		for(PlanetTerrainNodeIndex& child_index : new_children)
+		{
+			child_index = invalid_node_index;
+		}
+		for(uint8 octant = 0; octant < 8; ++octant)
+		{
+			if(nodes[parent_index].child_indices[octant] != invalid_node_index)
+			{
+				continue;
+			}
+			new_children[octant] = allocateNode();
+			if(new_children[octant] == invalid_node_index)
+			{
+				for(PlanetTerrainNodeIndex child_index : new_children)
+				{
+					if(child_index != invalid_node_index)
+					{
+						nodes.erase(child_index);
+					}
+				}
+				return false;
+			}
+		}
+		const uint8 child_depth = static_cast<uint8>(parent_iterator.depth() + 1);
 		for(uint8 child_index = 0; child_index < 8; ++child_index)
 		{
-			const PlanetTerrainNodeIndex child_node_index = nodes[parent_index].child_indices[child_index];
+			const PlanetTerrainNodeIndex child_node_index = new_children[child_index];
+			if(child_node_index == invalid_node_index)
+			{
+				continue;
+			}
+			nodes[parent_index].child_indices[child_index] = child_node_index;
 			nodes[child_node_index].depth = child_depth;
 			nodes[child_node_index].generation_id = next_node_generation_id++;
 			if(next_node_generation_id == 0)

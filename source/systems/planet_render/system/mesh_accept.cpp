@@ -97,6 +97,16 @@ namespace danikk_space_engine
 		replacement.mesh = nullptr;
 		node.mesh.material_ranges = std::move(replacement.material_ranges);
 		destroyMeshRenderData(previous);
+		for(uint8 face = 0; face < 6; ++face)
+		{
+			const auto& [positions, indices, materials] = job.transition_geometry[face];
+			MeshRenderData& transition = node.transition_meshes[face];
+			destroyMeshRenderData(transition);
+			if(!indices.empty())
+			{
+				createMeshRenderData(transition, positions.data(), positions.size(), indices.data(), indices.size(), materials.data(), materials.size());
+			}
+		}
 
 		node.mesh_revision = job.terrain_revision;
 		node.mesh_generated = true;

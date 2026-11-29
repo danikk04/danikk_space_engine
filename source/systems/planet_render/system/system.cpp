@@ -96,9 +96,18 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			destroyMeshRenderData(node.mesh);
+			destroyTerrainNodeMeshes(node);
 		}
 		render_data.terrain_tree.clear();
+	}
+
+	void PlanetRenderSystem::destroyTerrainNodeMeshes(PlanetTerrainNode& node)
+	{
+		destroyMeshRenderData(node.mesh);
+		for(MeshRenderData& transition : node.transition_meshes)
+		{
+			destroyMeshRenderData(transition);
+		}
 	}
 
 	void PlanetRenderSystem::destroyPlanet(PlanetId planet_id)

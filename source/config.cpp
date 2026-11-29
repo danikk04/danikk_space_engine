@@ -45,6 +45,7 @@ namespace danikk_space_engine
 		{
 			constexpr char marching_tetrahedra[] = "marching_tetrahedra";
 			constexpr char marching_cubes[] = "marching_cubes";
+			constexpr char transvoxel[] = "transvoxel";
 			constexpr char legacy_surface_nets[] = "surface_nets";
 			if(value_size == sizeof(marching_tetrahedra) - 1
 				&& std::memcmp(value, marching_tetrahedra, sizeof(marching_tetrahedra) - 1) == 0)
@@ -62,6 +63,11 @@ namespace danikk_space_engine
 				&& std::memcmp(value, legacy_surface_nets, sizeof(legacy_surface_nets) - 1) == 0)
 			{
 				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::marching_tetrahedra;
+				return true;
+			}
+			if(value_size == sizeof(transvoxel) - 1 && std::memcmp(value, transvoxel, sizeof(transvoxel) - 1) == 0)
+			{
+				*static_cast<PlanetMeshGenerator*>(destination) = PlanetMeshGenerator::transvoxel;
 				return true;
 			}
 			return false;
@@ -149,8 +155,16 @@ namespace danikk_space_engine
 		contents << "show_world_body_preview=" << (settings.show_world_body_preview ? "true" : "false") << '\n';
 		contents << "default_camera_position="
 			<< (settings.default_camera_position == DefaultCameraPosition::ground ? "ground" : "sky") << '\n';
-		contents << "planet_mesh_generator=" << (settings.planet_mesh_generator == PlanetMeshGenerator::marching_cubes
-			? "marching_cubes" : "marching_tetrahedra") << '\n';
+		const char* mesh_generator = "marching_tetrahedra";
+		if(settings.planet_mesh_generator == PlanetMeshGenerator::marching_cubes)
+		{
+			mesh_generator = "marching_cubes";
+		}
+		else if(settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
+		{
+			mesh_generator = "transvoxel";
+		}
+		contents << "planet_mesh_generator=" << mesh_generator << '\n';
 		contents << "minimum_average_profile_time_ms="
 			<< settings.minimum_average_profile_time_ms << '\n';
 
