@@ -86,11 +86,10 @@ namespace danikk_space_engine
 
 	/**
 	 * @brief Clears the world data and builds Earth with its camera and local controller.
-	 * @param world World whose resource pools and singleton component-slot IDs are initialized.
+	 * @param world World whose resource pools are initialized.
 	 * Creates the configured Earth body and PlanetSystem record, then binds the camera
 	 * directly to a body-local position. The camera's requested spawn mode comes
 	 * from Settings; a failed underground search warns and uses the sky spawn.
-	 * Point callbacks are handled by ComponentSystem's global slot traversal.
 	 */
 	void startBaseScenario(World& world)
 	{

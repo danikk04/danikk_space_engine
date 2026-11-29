@@ -37,7 +37,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Restores the captured human's ground-follow setting and clears drag state.
-		 * @param world World used to resolve the captured component slot.
+		 * @param world World used to look up the human.
 		 * @param controller Controller state whose human capture fields are reset.
 		 * If the captured slot is still active and still represents a human, its
 		 * saved follow_ground value is restored before the IDs and distance are reset.
@@ -53,7 +53,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates an NPC slightly above a valid surface hit with a body-relative up axis.
-		 * @param world World receiving the NPC and its component slots.
+		 * @param world World receiving the NPC.
 		 * @param hit Raycast result used to find the owning body and spawn location.
 		 * Planet up is radial from the body center; other bodies use the hit normal.
 		 * Hits with an invalid normal or a slope facing away from the chosen up axis

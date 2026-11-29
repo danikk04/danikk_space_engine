@@ -81,7 +81,7 @@ namespace danikk_space_engine
 		void resizeSlots(size_t count) { slots.resize(count); }
 	};
 
-	/** @brief Advances weapon cooldowns for an inventory owned outside the point-component system. */
+	/** @brief Advances weapon cooldowns for an inventory. */
 	void tickInventory(InventoryComponent& inventory, float dt);
 
 }

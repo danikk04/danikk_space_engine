@@ -1,6 +1,7 @@
 subdir('camera')
+subdir('bullet')
+subdir('bullet_render')
 subdir('mesh_generation')
-subdir('component')
 subdir('controller')
 subdir('environment')
 subdir('faction')

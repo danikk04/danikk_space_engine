@@ -4,8 +4,9 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
+#include <danikk_space_engine/systems/bullet/system.h>
+#include <danikk_space_engine/systems/bullet_render/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
-#include <danikk_space_engine/systems/component/component.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/environment/environment.h>
 #include <danikk_space_engine/systems/faction/faction.h>
@@ -38,7 +39,8 @@ namespace danikk_space_engine
 		PhysicsSystem physics;
 		ControllerSystem controller;
 		CameraSystem camera;
-		ComponentSystem components;
+		BulletSystem bullet_system;
+		BulletRenderSystem bullet_render_system;
 		PlanetSystem planets;
 		PlanetRenderSystem planet_render;
 		RaycastSystem raycasts;

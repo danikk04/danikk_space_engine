@@ -23,7 +23,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Owns local player input, selection, tools, and the point currently under control.
 	 *
-	 * Controller state is independent from point-component storage. The same command system can later
+	 * The same command system can later
 	 * receive commands from local input or a network session.
 	 */
 	class ControllerSystem

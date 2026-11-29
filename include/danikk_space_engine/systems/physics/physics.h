@@ -32,11 +32,10 @@ namespace danikk_space_engine
 		void integrateMotion();
 
 		/**
-		 * @brief Destroys loaded non-planet bodies and point entities inside a planet's 5 m core radius.
+		 * @brief Destroys loaded non-planet bodies whose origins enter a planet's 5 m core radius.
 		 *
 		 * Planet centers are snapshotted first. IDs are collected before pool
-		 * destruction to avoid invalidating iteration. Planet bodies are exempt; individual
-		 * point components are not inspected when choosing bodies for destruction.
+		 * destruction to avoid invalidating iteration.
 		 */
 		void destroyEntitiesInsidePlanetCore();
 

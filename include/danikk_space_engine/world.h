@@ -11,8 +11,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
 	 *
-	 * PointData and WorldBodySystem own point and body lifecycles. World orders component callbacks,
-	 * deferred point cleanup, simulation updates, and physics advancement.
+	 * PointData and WorldBodySystem own point and body lifecycles. World orders simulation and physics updates.
 	 * Mesh generation runs on a worker; completed data is validated
 	 * and accepted by the main thread before mesh creation and drawing.
 	 */
@@ -52,9 +51,6 @@ namespace danikk_space_engine
 		/** @brief Returns the camera system. */
 		CameraSystem& getCameraSystem();
 		const CameraSystem& getCameraSystem() const;
-		/** @brief Returns the component dispatch system. */
-		ComponentSystem& getComponentSystem();
-		const ComponentSystem& getComponentSystem() const;
 		/** @brief Returns the planet and terrain system. */
 		PlanetSystem& getPlanetSystem();
 		const PlanetSystem& getPlanetSystem() const;
@@ -76,6 +72,9 @@ namespace danikk_space_engine
 		/** @brief Returns the human entity system. */
 		HumanSystem& getHumanSystem();
 		const HumanSystem& getHumanSystem() const;
+		/** @brief Returns the projectile simulation owned by this world. */
+		BulletSystem& getBulletSystem();
+		const BulletSystem& getBulletSystem() const;
 		/** @brief Returns the system that registers and dispatches player world actions. */
 		WorldActionSystem& getWorldActionSystem();
 		const WorldActionSystem& getWorldActionSystem() const;
@@ -83,8 +82,7 @@ namespace danikk_space_engine
 		/**
 		 * @brief Executes current unit orders, updates UnitGroup decisions, then runs world physics.
 		 *
-		 * Component ID lists are snapshotted where callbacks may mutate ownership lists.
-		 * Deferred point deletion is flushed after component and controller updates. UnitGroup executes stored agent orders,
+		 * Bullets, controllers and humans advance before UnitGroup executes stored agent orders,
 		 * performs vision/raycast work, and assigns the next orders before PhysicsSystem advances.
 		 */
 		void tick();
@@ -92,8 +90,8 @@ namespace danikk_space_engine
 		/**
 		 * @brief Draws resident world meshes and render-only overlays.
 		 *
-		 * World and subsystem data is advanced by tick(). This method only issues draw calls,
-		 * including terrain, build objects, humans, selection indicators, and previews.
+		 * World simulation advances in tick(). This method prepares and draws terrain, build objects,
+		 * bullets, humans, selection indicators, and previews.
 		 */
 		void render();
 

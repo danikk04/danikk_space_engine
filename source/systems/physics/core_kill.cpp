@@ -2,14 +2,11 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/world.h>
-#include <danikk_space_engine/component/point/point.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/physics/internal.h>
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/build_object/system.h>
-#include <danikk_space_engine/systems/build_part/system.h>
 
 namespace danikk_space_engine
 {
@@ -20,7 +17,7 @@ namespace danikk_space_engine
 			planet_core_death_radius * planet_core_death_radius;
 
 		/**
-		 * @brief Pairs a planetary core with the radius used to remove entities that cross it.
+		 * @brief Stores a planetary core center for body removal.
 		 */
 		struct PlanetCoreTarget
 		{
@@ -30,7 +27,7 @@ namespace danikk_space_engine
 		/**
 		 * @brief Tests a position against the fixed five-metre exclusion sphere of each planet.
 		 * @param position World-space position to test.
-		 * @param planets Snapshot of planet IDs and world-space centers.
+		 * @param planets Snapshot of planetary core centers.
 		 * @return True when squared distance to any center is strictly less than 25 m².
 		 */
 		bool isInsideAnyPlanetCore(const glm::dvec3& position,
@@ -46,13 +43,7 @@ namespace danikk_space_engine
 
 	}
 
-	/**
-	 * @brief Destroys loaded non-planet bodies and point entities inside any planet core.
-	 * @param world World whose point and body data pools are modified.
-	 * Planet centers are copied before destruction. Body and point IDs are queued
-	 * before release so pool iteration is not invalidated. Point components in
-	 * each point ID is queued at most once.
-	 */
+	/** @brief Destroys loaded non-planet bodies whose origins enter a planet core. */
 	void PhysicsSystem::destroyEntitiesInsidePlanetCore()
 	{
 		DSE_WATCH();
@@ -77,33 +68,6 @@ namespace danikk_space_engine
 		for(WorldBodyId body_id : bodies_to_destroy)
 		{
 			world.getWorldBodySystem().destroyWorldBody(body_id);
-		}
-
-		DynamicArray<PointId> points_to_destroy;
-
-		for(PointComponentSlotId slot_id : world.getPointData().getUsedPointComponentSlotIds())
-		{
-			if(!world.getPointData().isPointComponentSlotActive(slot_id)) continue;
-			const PointComponentSlot& slot = world.getPointData().getPointComponentSlot(slot_id);
-			if(!world.getPointData().isPointActive(slot.point_id)
-				|| !world.getWorldBodySystem().isWorldBodyActive(slot.world_body_id)) continue;
-			const glm::dvec3 position = world.getWorldBodySystem().getPointWorldPosition(slot.point_id);
-			if(!isInsideAnyPlanetCore(position, planets)) continue;
-
-			bool already_queued = false;
-			for(PointId point_id : points_to_destroy)
-			{
-				if(point_id == slot.point_id)
-				{
-					already_queued = true;
-					break;
-				}
-			}
-			if(!already_queued) points_to_destroy.push(slot.point_id);
-		}
-		for(PointId point_id : points_to_destroy)
-		{
-			world.getPointData().destroyPoint(point_id);
 		}
 	}
 }

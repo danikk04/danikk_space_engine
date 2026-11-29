@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/item/item.h>
 
-#include <danikk_space_engine/component/point/bullet.h>
+#include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/item/definition.h>
 #include <danikk_space_engine/world.h>
@@ -23,9 +23,14 @@ namespace danikk_space_engine
 		{
 			if(!slot.is_equipped || slot.instance_state.weapon.cooldown > 0.0f
 				|| definition.parameters.weapon.projectile_id == projectile_definition_ids::none)
+			{
 				return false;
+			}
 			HumanData* human_data = getHuman(world, owner_human_id);
-			if(human_data == nullptr || !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id)) return false;
+			if(human_data == nullptr || !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id))
+			{
+				return false;
+			}
 			HumanState* human = human_data;
 			const WorldBodyId body_id = human_data->world_body_id;
 
@@ -35,15 +40,11 @@ namespace danikk_space_engine
 			const glm::dvec3 muzzle = human_data->body_local_position
 				+ glm::dvec3(up * (human->getHeight() * 0.2f)
 					+ direction * (human->getHeight() * 0.6f));
-			BulletComponent bullet;
 			const vec3 weapon_direction = applyAngularSpread(direction, definition.parameters.weapon.spread_degrees);
-			bullet.velocity = applyAngularSpread(weapon_direction, human->getSpreadDegrees()) * projectile.speed;
-			bullet.lifetime = projectile.lifetime;
-			bullet.owner_human_id = owner_human_id;
-			bullet.damage = definition.parameters.weapon.damage;
+			const vec3 velocity = applyAngularSpread(weapon_direction, human->getSpreadDegrees()) * projectile.speed;
 			const float rate = definition.parameters.weapon.rounds_per_minute;
 			slot.instance_state.weapon.cooldown = rate > 0.0f ? 60.0f / rate : 0.25f;
-			spawnBullet(world, body_id, muzzle, bullet);
+			world.getBulletSystem().spawnBullet(body_id, muzzle, velocity, owner_human_id, definition.parameters.weapon.damage, projectile.lifetime);
 			return true;
 		}
 

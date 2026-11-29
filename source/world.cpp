@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
 #include <danikk_space_engine/scenario/base.h>
-#include <danikk_space_engine/systems/component/component.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/world.h>
@@ -18,7 +17,7 @@ namespace danikk_space_engine
 	WorldSystemContainer::WorldSystemContainer(World& world)
 		: telemetry(), point_data(world), world_body(world), build_objects(world), build_parts(world),
 		  mesh_generation(world), environment(world),
-		  physics(world), controller(world), camera(world), components(world), planets(world),
+		  physics(world), controller(world), camera(world), bullet_system(world), bullet_render_system(world), planets(world),
 		  planet_render(world),
 		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), human_render_system(world), world_actions(world)
 	{
@@ -51,8 +50,6 @@ namespace danikk_space_engine
 	const ControllerSystem& World::getControllerSystem() const { return system_container->controller; }
 	CameraSystem& World::getCameraSystem() { return system_container->camera; }
 	const CameraSystem& World::getCameraSystem() const { return system_container->camera; }
-	ComponentSystem& World::getComponentSystem() { return system_container->components; }
-	const ComponentSystem& World::getComponentSystem() const { return system_container->components; }
 	PlanetSystem& World::getPlanetSystem() { return system_container->planets; }
 	const PlanetSystem& World::getPlanetSystem() const { return system_container->planets; }
 	PlanetRenderSystem& World::getPlanetRenderSystem() { return system_container->planet_render; }
@@ -67,13 +64,15 @@ namespace danikk_space_engine
 	const UnitSystem& World::getUnitSystem() const { return system_container->unit_system; }
 	HumanSystem& World::getHumanSystem() { return system_container->humans; }
 	const HumanSystem& World::getHumanSystem() const { return system_container->humans; }
+	BulletSystem& World::getBulletSystem() { return system_container->bullet_system; }
+	const BulletSystem& World::getBulletSystem() const { return system_container->bullet_system; }
 	WorldActionSystem& World::getWorldActionSystem() { return system_container->world_actions; }
 	const WorldActionSystem& World::getWorldActionSystem() const { return system_container->world_actions; }
 
 	/**
 	 * @brief Starts the shared mesh generator, invalidates older results, resets queues, and creates the base scenario.
 	 * Advances the world token while skipping zero, clears the submitted and local
-	 * request arrays plus deferred point removals, then starts the base scenario.
+	 * request arrays, then starts the base scenario.
 	 * That scenario clears and repopulates the point and body data pools.
 	 */
 	void World::init()
@@ -84,7 +83,6 @@ namespace danikk_space_engine
 		getBuildPartSystem().init();
 		getWorldBodySystem().destroyAllWorldBodies();
 		getMeshGenerationSystem().init();
-		getComponentSystem().init();
 		getUnitSystem().init();
 		getHumanSystem().init();
 		system_container->human_render_system.init();
@@ -120,16 +118,15 @@ namespace danikk_space_engine
 		getBuildObjectSystem().shutdown();
 		getBuildPartSystem().shutdown();
 		getFactionSystem().shutdown();
-		getComponentSystem().shutdown();
 		getUnitSystem().shutdown();
 		getHumanSystem().shutdown();
 		system_container->human_render_system.deinit();
+		system_container->bullet_render_system.deinit();
 	}
 
 	/**
-	 * @brief Ticks point components, drains deferred point deletion, then advances physics.
-	 * Point component IDs are snapshotted before callbacks can mutate ownership lists.
-	 * Deferred cleanup completes before UnitSystem updates faction intelligence and orders. PhysicsSystem
+	 * @brief Advances projectiles, controls, humans, unit orders, and physics.
+	 * UnitSystem updates faction intelligence and orders. PhysicsSystem
 	 * then advances motion and resolves contacts. PlanetRenderSystem updates terrain coverage and cache state,
 	 * then MeshGenerationSystem accepts completed meshes and schedules available generation work.
 	 */
@@ -137,9 +134,8 @@ namespace danikk_space_engine
 	{
 		getCameraSystem().validateBinding();
 		DSE_WATCH();
-		getComponentSystem().tick();
+		getBulletSystem().tick();
 		getControllerSystem().tick();
-		getComponentSystem().flushDeferredPointDestruction();
 		getHumanSystem().tick();
 		getUnitSystem().tick(glm::max(getTargetFrameDelay(), 0.0f));
 		getPhysicsSystem().tick();
@@ -159,7 +155,7 @@ namespace danikk_space_engine
 		setClearColor(atmosphere_color);
 		getPlanetRenderSystem().renderPlanetTerrainMeshes();
 		getBuildObjectSystem().renderMeshes();
-		getComponentSystem().render();
+		system_container->bullet_render_system.render();
 		system_container->human_render_system.render();
 		getUnitSystem().renderSelectionIndicators();
 		getUnitSystem().renderOrderIndicators();

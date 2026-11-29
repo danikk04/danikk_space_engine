@@ -24,7 +24,6 @@ namespace danikk_space_engine
 	class BuildObjectSystem;
 	class BuildPartSystem;
 	class MeshGenerationSystem;
-	class ComponentSystem;
 	class RaycastSystem;
 	class FactionSystem;
 	class UnitSystem;
@@ -56,6 +55,7 @@ namespace danikk_space_engine
 
 	/** @brief Owns people, their local positions, inventory, health, and lifecycle. */
 	class HumanSystem;
+	class BulletSystem;
 
 	/** @brief Owns active camera state, movement, and projection. */
 	class CameraSystem;
@@ -73,7 +73,6 @@ namespace danikk_space_engine
 	/**
 	 * @brief Associates component data and callbacks with a world point.
 	 */
-	struct PointComponentSlot;
 
 	/** @brief Stores a point's local position in its owning body's frame. */
 	struct Point;

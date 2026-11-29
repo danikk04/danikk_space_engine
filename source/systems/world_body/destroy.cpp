@@ -3,6 +3,7 @@
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/human/system.h>
+#include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -51,6 +52,7 @@ namespace danikk_space_engine
 		WorldBody& body = world_bodies[id];
 		world.getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
 		world.getHumanSystem().destroyWorldBodyHumans(id);
+		world.getBulletSystem().destroyWorldBodyBullets(id);
 		while(body.point_ids.size() > 0)
 			world.getPointData().destroyPoint(body.point_ids[body.point_ids.size() - 1]);
 		world.getPlanetSystem().destroyPlanetForWorldBody(id);
@@ -79,6 +81,7 @@ namespace danikk_space_engine
 		for(WorldBodyId id : world_bodies.usedIds())
 			if(world_bodies[id].point_ids.size() > 0)
 				danikk_engine::formatFatalError("World body % still owns points during WorldBodySystem clear", id);
+		world.getBulletSystem().clear();
 		clearPools(world_bodies);
 	}
 

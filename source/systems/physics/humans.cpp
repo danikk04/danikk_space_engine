@@ -46,7 +46,7 @@ namespace danikk_space_engine
 			glm::dvec3 maximum;
 		};
 
-		/** @brief Builds one collider on the stack from an active human component slot. */
+		/** @brief Builds one collider on the stack from an active human. */
 		bool getHumanCollider(World& world, HumanId human_id, HumanCollider& result)
 		{
 			HumanData* data = world.getHumanSystem().findHuman(human_id);

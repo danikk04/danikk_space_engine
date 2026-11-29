@@ -43,6 +43,4 @@ namespace danikk_space_engine
 	/** @brief Index into the damageable-object definition table. */
 	using DamageableDefinitionId = uint32;
 
-	/** @brief 32-bit handle for a point-component slot in PointData. */
-	using PointComponentSlotId = uint32;
 }
