@@ -128,7 +128,7 @@ namespace danikk_space_engine
 		PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
 		const TerrainRenderArea render_area = checkNodeArea(render_data, iterator.center(), depth);
 		if(depth == render_data.target_depths.base
-			&& render_area != TerrainRenderArea::outside_outer_aabb)
+			&& (render_area == TerrainRenderArea::between_aabbs || render_area == TerrainRenderArea::inside_inner_aabb))
 		{
 			target_nodes_by_base_depth++;
 			if(node.hasCurrentMesh(planet.terrain_revision, settings.planet_mesh_generator))
@@ -146,7 +146,8 @@ namespace danikk_space_engine
 		}
 		switch(render_area)
 		{
-		case TerrainRenderArea::outside_outer_aabb:
+		case TerrainRenderArea::outside_generation_aabb:
+		case TerrainRenderArea::generation_only:
 			drawTerrainNodeOutsideArea(iterator);
 			return;
 		case TerrainRenderArea::between_aabbs:

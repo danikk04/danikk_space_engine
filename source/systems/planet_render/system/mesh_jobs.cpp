@@ -14,21 +14,31 @@ namespace danikk_space_engine
 	{
 		const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(depth);
 		const double node_width = node_half_extent * 2.0;
-		const double outer_half_extent = node_width * 2.0;
-		const double inner_half_extent = node_width;
+		const double outer_render_half_extent = node_width * 2.0;
+		const double generation_half_extent = outer_render_half_extent + node_width;
+		const double inner_render_half_extent = node_width;
 		const glm::dvec3 terrain_position_to_node = glm::abs(node_center - render_data.camera_terrain_position);
 		bool inside_inner_aabb = true;
-		// Keep the inner cut-out broad while retaining intersecting child cells at its outer edge.
+		bool intersects_render_aabb = true;
 		for(uint8 axis = 0; axis < 3; ++axis)
 		{
-			if(terrain_position_to_node[axis] - node_half_extent > outer_half_extent)
+			const double distance_to_node_edge = terrain_position_to_node[axis] - node_half_extent;
+			if(distance_to_node_edge > generation_half_extent)
 			{
-				return TerrainRenderArea::outside_outer_aabb;
+				return TerrainRenderArea::outside_generation_aabb;
 			}
-			if(terrain_position_to_node[axis] > inner_half_extent)
+			if(distance_to_node_edge > outer_render_half_extent)
+			{
+				intersects_render_aabb = false;
+			}
+			if(terrain_position_to_node[axis] > inner_render_half_extent)
 			{
 				inside_inner_aabb = false;
 			}
+		}
+		if(!intersects_render_aabb)
+		{
+			return TerrainRenderArea::generation_only;
 		}
 		return inside_inner_aabb ? TerrainRenderArea::inside_inner_aabb
 			: TerrainRenderArea::between_aabbs;
@@ -102,8 +112,9 @@ namespace danikk_space_engine
 		const TerrainMeshGenerationCandidate& first,
 		const TerrainMeshGenerationCandidate& second) const
 	{
-		const bool first_blocks_render_cutout = first.pending_jobs_at_depth < 1000000;
-		const bool second_blocks_render_cutout = second.pending_jobs_at_depth < 1000000;
+		constexpr uint32 prefetch_offset = planet_render_internal::terrain_generation_prefetch_priority_offset;
+		const bool first_blocks_render_cutout = first.pending_jobs_at_depth < prefetch_offset;
+		const bool second_blocks_render_cutout = second.pending_jobs_at_depth < prefetch_offset;
 		if(first_blocks_render_cutout != second_blocks_render_cutout)
 		{
 			return first_blocks_render_cutout;
@@ -204,7 +215,7 @@ namespace danikk_space_engine
 		const double node_half_extent = render_data->terrain_tree.getNodeHalfExtent(node.depth);
 		const glm::dvec3 node_center = job.node_minimum + glm::dvec3(node_half_extent);
 		return checkNodeArea(*render_data, node_center, node.depth)
-			!= TerrainRenderArea::outside_outer_aabb
+			!= TerrainRenderArea::outside_generation_aabb
 			&& !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator);
 	}
 

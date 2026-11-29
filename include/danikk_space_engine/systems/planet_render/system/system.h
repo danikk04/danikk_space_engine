@@ -37,10 +37,11 @@ namespace danikk_space_engine
 			/** @brief Pending jobs plus earlier same-depth candidates in this scheduling batch. */
 			uint32 pending_jobs_at_depth = 0;
 		};
-		/** @brief Position of a node center relative to its depth-scaled render AABBs. */
+		/** @brief Relation of a terrain node to the generation and render AABBs at its depth. */
 		enum class TerrainRenderArea : uint8
 		{
-			outside_outer_aabb,
+			outside_generation_aabb,
+			generation_only,
 			between_aabbs,
 			inside_inner_aabb
 		};
@@ -71,7 +72,7 @@ namespace danikk_space_engine
 		void removeTerrainMeshGenerationCandidate(const MeshGenerationJob& job);
 		/** @brief Draws the active terrain meshes with the current shader matrices. */
 		void drawTerrainMeshes();
-		/** @brief Classifies node bounds against the depth-scaled outer and inner render AABBs. */
+		/** @brief Classifies a node against the generation AABB and both render AABBs. */
 		TerrainRenderArea checkNodeArea(const PlanetRenderData& render_data,
 			const glm::dvec3& node_center, uint32 depth) const;
 		/** @brief Dispatches one node to the recursive handler for its render-area classification. */

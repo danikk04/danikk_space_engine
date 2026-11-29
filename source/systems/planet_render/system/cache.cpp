@@ -165,16 +165,19 @@ namespace danikk_space_engine
 			node_center, render_data.planet_camera_position,
 			render_data.planet_camera_height, planet_settings, node_half_extent);
 		const bool terminal_render_depth = depth == render_data.target_depths.finest_render;
+		const bool prefetch_parent = render_area == TerrainRenderArea::inside_inner_aabb
+			&& depth + 1 == render_data.target_depths.finest_render;
 		const bool generation_eligible =
-			(render_area == TerrainRenderArea::between_aabbs
+			(render_area == TerrainRenderArea::between_aabbs || render_area == TerrainRenderArea::generation_only
+				|| prefetch_parent
 				|| ((terminal_render_depth || depth == maximum_generation_depth)
 					&& render_area == TerrainRenderArea::inside_inner_aabb))
 			&& depth >= minimum_generation_depth && depth <= maximum_generation_depth
 			&& depth < 256;
-		const bool intersects_generation_coverage = render_area != TerrainRenderArea::outside_outer_aabb
+		const bool intersects_generation_coverage = render_area != TerrainRenderArea::outside_generation_aabb
 			&& depth < maximum_generation_depth;
 		const bool needed_for_current_coverage = in_render_region
-			|| render_area != TerrainRenderArea::outside_outer_aabb || generation_eligible;
+			|| render_area != TerrainRenderArea::outside_generation_aabb;
 		if(generation_eligible)
 		{
 			target_node_count++;
@@ -197,11 +200,9 @@ namespace danikk_space_engine
 		}
 		if(generation_eligible)
 		{
-			bool child_meshes_ready = terminal_render_depth || depth >= maximum_generation_depth;
-			bool has_target_child = false;
-			if(!child_meshes_ready && node.hasChildren())
+			bool child_meshes_ready = true;
+			if(render_area != TerrainRenderArea::generation_only && !terminal_render_depth && depth < maximum_generation_depth && node.hasChildren())
 			{
-				child_meshes_ready = true;
 				for(uint8 child_index = 0; child_index < 8; ++child_index)
 				{
 					PlanetTerrainTree::Iterator child_iterator = iterator;
@@ -212,18 +213,18 @@ namespace danikk_space_engine
 					const PlanetTerrainNode& child = tree.nodes[*child_iterator];
 					const TerrainRenderArea child_area = checkNodeArea(render_data, child_iterator.center(), child.depth);
 					const bool child_is_terminal = child.depth == render_data.target_depths.finest_render || child.depth == maximum_generation_depth;
-					if(child_area == TerrainRenderArea::outside_outer_aabb || (child_area == TerrainRenderArea::inside_inner_aabb && !child_is_terminal))
+					if(child_area == TerrainRenderArea::outside_generation_aabb || child_area == TerrainRenderArea::generation_only
+						|| (child_area == TerrainRenderArea::inside_inner_aabb && !child_is_terminal))
 					{
 						continue;
 					}
-					has_target_child = true;
 					if(!child.hasCurrentMesh(planet.terrain_revision,
 						settings.planet_mesh_generator))
 					{
 						child_meshes_ready = false;
+						break;
 					}
 				}
-				child_meshes_ready = !has_target_child || child_meshes_ready;
 			}
 			const bool mesh_current = node.hasCurrentMesh(planet.terrain_revision,
 				settings.planet_mesh_generator);
@@ -258,8 +259,10 @@ namespace danikk_space_engine
 					candidate.node_center = node_center;
 					candidate.distance_squared = distance_to_node * distance_to_node;
 					candidate.depth = depth;
-					const bool outside_render_depths = depth < render_data.target_depths.coarsest_render || depth > render_data.target_depths.finest_render;
-					candidate.pending_jobs_at_depth = outside_render_depths ? 1 : 0;
+					const bool prefetch = render_area == TerrainRenderArea::generation_only
+						|| depth < render_data.target_depths.coarsest_render || depth > render_data.target_depths.finest_render;
+					constexpr uint32 prefetch_offset = planet_render_internal::terrain_generation_prefetch_priority_offset;
+					candidate.pending_jobs_at_depth = prefetch_parent ? prefetch_offset : (prefetch ? 2 * prefetch_offset : 0);
 					const size_t candidate_offset = level_index * maximum_candidates_per_depth;
 					uint8 insertion_index = 0;
 					while(insertion_index < level_candidate_counts[level_index]
@@ -334,13 +337,22 @@ namespace danikk_space_engine
 			level_candidate_counts, level_pending_job_counts, target_node_count);
 		const uint32 depth = iterator.depth();
 		const PlanetTerrainNode& node = render_data.terrain_tree.nodes[*iterator];
-		const bool current_mesh_available = node.hasCurrentMesh(
-			planet.terrain_revision, settings.planet_mesh_generator)
-			&& node.mesh.mesh != nullptr && node.mesh.material_ranges.size() > 0;
+		const bool mesh_current = node.hasCurrentMesh(planet.terrain_revision, settings.planet_mesh_generator);
+		const bool current_mesh_available = mesh_current && node.mesh.mesh != nullptr && node.mesh.material_ranges.size() > 0;
 		const bool can_stop_at_node = depth >= render_data.target_depths.coarsest_render && (current_mesh_available || !node.hasChildren());
-		if(static_cast<int32>(depth) >= maximum_generation_depth || can_stop_at_node)
+		if(static_cast<int32>(depth) >= maximum_generation_depth)
 		{
 			return;
+		}
+		if(can_stop_at_node)
+		{
+			// A child can overlap its generation AABB only if the parent overlaps this smaller window.
+			const double node_width = render_data.terrain_tree.getNodeHalfExtent(depth) * 2.0;
+			const glm::dvec3 to_node = glm::abs(iterator.center() - render_data.camera_terrain_position);
+			if(!mesh_current || glm::any(glm::greaterThan(to_node, glm::dvec3(node_width * 2.0))))
+			{
+				return;
+			}
 		}
 		PlanetTerrainTree& tree = render_data.terrain_tree;
 		if(!tree.ensureChildren(iterator))
@@ -353,6 +365,10 @@ namespace danikk_space_engine
 			PlanetTerrainTree::Iterator child_iterator = iterator;
 			if(child_iterator.descendToChild(child_index))
 			{
+				if(can_stop_at_node && checkNodeArea(render_data, child_iterator.center(), child_iterator.depth()) != TerrainRenderArea::generation_only)
+				{
+					continue;
+				}
 				processTerrainNode(render_data, planet, planet_settings, child_iterator,
 					terrain_changed, cache_sweep_due, now, minimum_generation_depth,
 					maximum_generation_depth, maximum_detail_depth, generation_depth_count,
@@ -433,15 +449,21 @@ namespace danikk_space_engine
 	{
 		const uint32 depth = iterator.depth();
 		const TerrainRenderArea render_area = checkNodeArea(render_data, iterator.center(), depth);
-		if(render_area != TerrainRenderArea::outside_outer_aabb && depth < 256)
+		if(render_area != TerrainRenderArea::outside_generation_aabb && depth < 256)
 		{
 			aabb_target_counts_by_depth[depth]++;
 		}
 		switch(render_area)
 		{
-		case TerrainRenderArea::outside_outer_aabb:
+		case TerrainRenderArea::outside_generation_aabb:
 			processTerrainNodeOutsideArea(render_data, planet, planet_settings,
 				iterator, cache_sweep_due);
+			return;
+		case TerrainRenderArea::generation_only:
+			processTerrainNodeCoverage(render_data, planet, planet_settings, iterator, render_area,
+				terrain_changed, now, minimum_generation_depth, maximum_generation_depth,
+				generation_depth_count, level_candidates, level_candidate_counts,
+				level_pending_job_counts, target_node_count);
 			return;
 		case TerrainRenderArea::between_aabbs:
 			processTerrainNodeBetweenAreas(render_data, planet, planet_settings,
@@ -515,8 +537,7 @@ namespace danikk_space_engine
 				{
 					TerrainMeshGenerationCandidate& candidate = level_candidates[
 						level_index * maximum_candidates_per_depth + candidate_index];
-					candidate.pending_jobs_at_depth = level_pending_job_counts[candidate.depth]
-						+ candidate_index + (candidate.pending_jobs_at_depth == 0 ? 0 : 1000000);
+					candidate.pending_jobs_at_depth += level_pending_job_counts[candidate.depth] + candidate_index;
 					addTerrainMeshGenerationCandidate(candidate);
 				}
 			}
