@@ -1,7 +1,7 @@
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
@@ -10,7 +10,7 @@
 
 namespace danikk_space_engine
 {
-	void PlanetRenderSystem::acceptGeneratedTerrainNodeMesh(const MeshGenerationJob& job)
+	void MeshOctreePlanetRenderSystem::acceptGeneratedTerrainNodeMesh(const MeshGenerationJob& job)
 	{
 		if(job.source != MeshGenerationSource::planet_terrain_node)
 		{
@@ -19,7 +19,7 @@ namespace danikk_space_engine
 		PlanetData* planet = world.getPlanetSystem().findPlanet(job.planet_id);
 		if(planet == nullptr)
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=missing_planet planet=% node=% depth=%",
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth);
@@ -30,7 +30,7 @@ namespace danikk_space_engine
 		if(render_data == nullptr
 			|| render_data->runtime_generation_id != job.planet_render_generation_id)
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=stale_render_data planet=% node=% depth=% job_runtime=% current_runtime=%",
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth,
@@ -41,7 +41,7 @@ namespace danikk_space_engine
 		}
 		if(!render_data->terrain_tree.nodes.isOccupied(job.terrain_node_index))
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=missing_node planet=% node=% depth=% nodes=%",
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth,
@@ -52,7 +52,7 @@ namespace danikk_space_engine
 		PlanetTerrainNode& node = render_data->terrain_tree.nodes[job.terrain_node_index];
 		if(node.generation_id != job.terrain_node_generation_id)
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=stale_node planet=% node=% depth=% job_generation=% current_generation=%",
 					job.planet_id, job.terrain_node_index, job.terrain_node_depth,
@@ -62,7 +62,7 @@ namespace danikk_space_engine
 		}
 		if(planet->terrain_revision != job.terrain_revision)
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=stale_terrain planet=% node=% job_revision=% current_revision=%",
 					job.planet_id, job.terrain_node_index, job.terrain_revision,
@@ -72,7 +72,7 @@ namespace danikk_space_engine
 		}
 		if(job.planet_mesh_generator != settings.planet_mesh_generator)
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo("Planet terrain result rejected: reason=stale_generator planet=% node=% job_generator=% current_generator=%",
 					job.planet_id, job.terrain_node_index,
@@ -112,7 +112,7 @@ namespace danikk_space_engine
 		node.mesh_generated = true;
 		node.mesh_generator = job.planet_mesh_generator;
 		node.last_used_timestamp_ms = danikk_engine::getMsTimestamp();
-		if(planet_render_internal::enable_terrain_streaming_diagnostics)
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 		{
 			uint32 void_material_triangles = 0;
 			uint32 valid_material_triangles = 0;

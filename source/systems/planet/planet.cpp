@@ -5,7 +5,7 @@
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -45,7 +45,7 @@ namespace danikk_space_engine
 		if(!planet->terrain_edits.remove(edit_id)) return false;
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		world.getPlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
+		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		world.getSaveSystem().savePlanetTerrainEdits(planet_id);
 		return true;
 	}
@@ -95,7 +95,7 @@ namespace danikk_space_engine
 		// TODO: Wait for the planet's active mesh-generation jobs before erasing its PlanetData.
 		// Workers sample PlanetSystem while generating, so removal is not safe until they finish.
 		if(planets.get(planet_id) == nullptr) return;
-		world.getPlanetRenderSystem().destroyPlanet(planet_id);
+		world.getMeshOctreePlanetRenderSystem().destroyPlanet(planet_id);
 		planets.erase(planet_id);
 	}
 
@@ -220,7 +220,7 @@ namespace danikk_space_engine
 		}
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		world.getPlanetRenderSystem().markTerrainDirty(planet_id,
+		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id,
 			PlanetTerrainDirtyRegion{center, radius});
 		if constexpr(enable_terrain_edit_system_logs)
 			danikk_framework::formatLogInfo(

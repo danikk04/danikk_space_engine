@@ -5,14 +5,14 @@
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
-	bool PlanetRenderSystem::isPlanetRenderRelevant(const PlanetData& planet,
+	bool MeshOctreePlanetRenderSystem::isPlanetRenderRelevant(const PlanetData& planet,
 		double& surface_height) const
 	{
 		const CameraSystem& camera = world.getCameraSystem();
@@ -60,7 +60,7 @@ namespace danikk_space_engine
 		return center_angle <= half_diagonal_fov + angular_radius;
 	}
 
-	PlanetRenderData& PlanetRenderSystem::ensurePlanetRenderData(const PlanetData& planet)
+	PlanetRenderData& MeshOctreePlanetRenderSystem::ensurePlanetRenderData(const PlanetData& planet)
 	{
 		PlanetRenderData* existing = findPlanetRenderData(planet.id);
 		if(existing != nullptr)
@@ -81,7 +81,7 @@ namespace danikk_space_engine
 		return *render_data;
 	}
 
-	void PlanetRenderSystem::tickPlanetRender(const PlanetData& planet,
+	void MeshOctreePlanetRenderSystem::tickPlanetRender(const PlanetData& planet,
 		PlanetRenderData& render_data, bool relevant)
 	{
 		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
@@ -105,7 +105,7 @@ namespace danikk_space_engine
 		processTerrainNodes(render_data, planet, planet_settings, relevant);
 	}
 
-	void PlanetRenderSystem::tick()
+	void MeshOctreePlanetRenderSystem::tick()
 	{
 		world.getCameraSystem().validateBinding();
 		terrain_mesh_generation_candidate_count = 0;

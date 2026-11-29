@@ -1,6 +1,6 @@
 #pragma once
 
-namespace danikk_space_engine::planet_render_internal
+namespace danikk_space_engine::mesh_octree_planet_render_internal
 {
 	/** @brief Enables one-second summaries of terrain selection and generation dispatch. */
 	inline constexpr bool enable_terrain_streaming_diagnostics = true;

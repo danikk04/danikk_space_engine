@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/tree/tree.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/tree/tree.h>
 
 namespace danikk_space_engine
 {

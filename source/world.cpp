@@ -18,7 +18,7 @@ namespace danikk_space_engine
 		: telemetry(), point_data(world), world_body(world), build_objects(world), build_parts(world),
 		  mesh_generation(world), environment(world),
 		  physics(world), controller(world), camera(world), bullet_system(world), bullet_render_system(world), planets(world),
-		  planet_render(world),
+		  mesh_octree_planet_render(world),
 		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), human_render_system(world), world_actions(world)
 	{
 	}
@@ -52,8 +52,8 @@ namespace danikk_space_engine
 	const CameraSystem& World::getCameraSystem() const { return system_container->camera; }
 	PlanetSystem& World::getPlanetSystem() { return system_container->planets; }
 	const PlanetSystem& World::getPlanetSystem() const { return system_container->planets; }
-	PlanetRenderSystem& World::getPlanetRenderSystem() { return system_container->planet_render; }
-	const PlanetRenderSystem& World::getPlanetRenderSystem() const { return system_container->planet_render; }
+	MeshOctreePlanetRenderSystem& World::getMeshOctreePlanetRenderSystem() { return system_container->mesh_octree_planet_render; }
+	const MeshOctreePlanetRenderSystem& World::getMeshOctreePlanetRenderSystem() const { return system_container->mesh_octree_planet_render; }
 	RaycastSystem& World::getRaycastSystem() { return system_container->raycasts; }
 	const RaycastSystem& World::getRaycastSystem() const { return system_container->raycasts; }
 	SaveSystem& World::getSaveSystem() { return system_container->saves; }
@@ -104,7 +104,7 @@ namespace danikk_space_engine
 		getCameraSystem().shutdown();
 		getControllerSystem().shutdown();
 		getPlanetSystem().shutdown();
-		getPlanetRenderSystem().shutdown();
+		getMeshOctreePlanetRenderSystem().shutdown();
 		getMeshGenerationSystem().shutdown();
 		getEnvironmentSystem().shutdown();
 		getPhysicsSystem().shutdown();
@@ -127,7 +127,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Advances projectiles, controls, humans, unit orders, and physics.
 	 * UnitSystem updates faction intelligence and orders. PhysicsSystem
-	 * then advances motion and resolves contacts. PlanetRenderSystem updates terrain coverage and cache state,
+	 * then advances motion and resolves contacts. MeshOctreePlanetRenderSystem updates terrain coverage and cache state,
 	 * then MeshGenerationSystem accepts completed meshes and schedules available generation work.
 	 */
 	void World::tick()
@@ -139,7 +139,7 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick(glm::max(getTargetFrameDelay(), 0.0f));
 		getPhysicsSystem().tick();
-		getPlanetRenderSystem().tick();
+		getMeshOctreePlanetRenderSystem().tick();
 		getMeshGenerationSystem().tick();
 	}
 
@@ -153,7 +153,7 @@ namespace danikk_space_engine
 		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(
 			getCameraSystem().getWorldPosition());
 		setClearColor(atmosphere_color);
-		getPlanetRenderSystem().renderPlanetTerrainMeshes();
+		getMeshOctreePlanetRenderSystem().renderPlanetTerrainMeshes();
 		getBuildObjectSystem().renderMeshes();
 		system_container->bullet_render_system.render();
 		system_container->human_render_system.render();

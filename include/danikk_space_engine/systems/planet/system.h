@@ -30,7 +30,7 @@ namespace danikk_space_engine
 		 */
 		PlanetData& createPlanet(PlanetSettingsId settings_id, WorldBodyId world_body_id);
 		/**
-		 * @brief Removes a registered planet and asks PlanetRenderSystem to discard its cached runtime.
+		 * @brief Removes a registered planet and asks MeshOctreePlanetRenderSystem to discard its cached runtime.
 		 */
 		void destroyPlanet(PlanetId planet_id);
 		/**

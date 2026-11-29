@@ -2,8 +2,8 @@
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -15,7 +15,7 @@ namespace danikk_space_engine
 		constexpr uint32 mesh_cache_timeout_ms = 5000;
 	}
 
-	void PlanetRenderSystem::synchronizeTerrainNodeRevision(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::synchronizeTerrainNodeRevision(PlanetRenderData& render_data,
 		PlanetTerrainNode& node,
 		const glm::dvec3& node_center, double node_half_extent, const PlanetData& planet,
 		bool terrain_changed)
@@ -50,13 +50,13 @@ namespace danikk_space_engine
 		}
 	}
 
-	bool PlanetRenderSystem::isTerrainNodeCacheExpired(const PlanetTerrainNode& node, uint32 now) const
+	bool MeshOctreePlanetRenderSystem::isTerrainNodeCacheExpired(const PlanetTerrainNode& node, uint32 now) const
 	{
 		return node.last_used_timestamp_ms == 0
 			|| now - node.last_used_timestamp_ms > mesh_cache_timeout_ms;
 	}
 
-	void PlanetRenderSystem::evictExpiredTerrainNodeMesh(PlanetTerrainNode& node,
+	void MeshOctreePlanetRenderSystem::evictExpiredTerrainNodeMesh(PlanetTerrainNode& node,
 		bool needed_for_current_coverage, uint32 now)
 	{
 		if(node.mesh.mesh == nullptr)
@@ -72,7 +72,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	bool PlanetRenderSystem::removeUnusedTerrainLeaf(PlanetRenderData& render_data,
+	bool MeshOctreePlanetRenderSystem::removeUnusedTerrainLeaf(PlanetRenderData& render_data,
 		PlanetTerrainTree::Iterator& iterator,
 		PlanetTerrainNodeIndex node_index, const PlanetTerrainNode& node,
 		bool needed_for_current_coverage, uint32 now)
@@ -94,7 +94,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	void PlanetRenderSystem::cacheCheck(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::cacheCheck(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator iterator)
 	{
@@ -125,7 +125,7 @@ namespace danikk_space_engine
 			if(removeUnusedTerrainLeaf(render_data, iterator, node_index, node,
 				in_render_region, now))
 			{
-				if(planet_render_internal::enable_terrain_streaming_diagnostics)
+				if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 				{
 					static uint32 last_leaf_removal_diagnostics_timestamp_ms = 0;
 					if(last_leaf_removal_diagnostics_timestamp_ms == 0
@@ -143,7 +143,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	bool PlanetRenderSystem::processTerrainNodeCoverage(PlanetRenderData& render_data,
+	bool MeshOctreePlanetRenderSystem::processTerrainNodeCoverage(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator& iterator,
 		TerrainRenderArea render_area, bool terrain_changed, uint32 now,
@@ -185,7 +185,7 @@ namespace danikk_space_engine
 			target_node_count++;
 		}
 		static uint32 last_expansion_candidate_diagnostics_timestamp_ms = 0;
-		if(planet_render_internal::enable_terrain_streaming_diagnostics
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 			&& (intersects_generation_coverage
 				|| render_area == TerrainRenderArea::inside_inner_aabb))
 		{
@@ -263,7 +263,7 @@ namespace danikk_space_engine
 					candidate.depth = depth;
 					const bool prefetch = render_area == TerrainRenderArea::generation_only
 						|| depth < render_data.target_depths.coarsest_render || depth > render_data.target_depths.finest_render;
-					constexpr uint32 prefetch_offset = planet_render_internal::terrain_generation_prefetch_priority_offset;
+					constexpr uint32 prefetch_offset = mesh_octree_planet_render_internal::terrain_generation_prefetch_priority_offset;
 					candidate.pending_jobs_at_depth = prefetch_parent ? prefetch_offset : (prefetch ? 2 * prefetch_offset : 0);
 					const size_t candidate_offset = level_index * maximum_candidates_per_depth;
 					uint8 insertion_index = 0;
@@ -296,7 +296,7 @@ namespace danikk_space_engine
 		if(removeUnusedTerrainLeaf(render_data, iterator, node_index, node,
 			needed_for_current_coverage, now))
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				static uint32 last_leaf_removal_diagnostics_timestamp_ms = 0;
 				if(last_leaf_removal_diagnostics_timestamp_ms == 0
@@ -313,7 +313,7 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	void PlanetRenderSystem::processTerrainNodeOutsideArea(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::processTerrainNodeOutsideArea(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator iterator, bool cache_sweep_due)
 	{
@@ -323,7 +323,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::processTerrainNodeBetweenAreas(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::processTerrainNodeBetweenAreas(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator iterator,
 		bool terrain_changed, bool cache_sweep_due, uint32 now,
@@ -380,7 +380,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::processTerrainNodeInsideArea(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::processTerrainNodeInsideArea(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator iterator,
 		bool terrain_changed, bool cache_sweep_due, uint32 now,
@@ -411,7 +411,7 @@ namespace danikk_space_engine
 			child_expansion_failures++;
 		}
 		static uint32 last_children_ensured_diagnostics_timestamp_ms = 0;
-		if(planet_render_internal::enable_terrain_streaming_diagnostics
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 			&& (last_children_ensured_diagnostics_timestamp_ms == 0
 				|| now - last_children_ensured_diagnostics_timestamp_ms >= 1000))
 		{
@@ -438,7 +438,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::processTerrainNode(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::processTerrainNode(PlanetRenderData& render_data,
 		const PlanetData& planet, const PlanetSettings& planet_settings,
 		PlanetTerrainTree::Iterator iterator,
 		bool terrain_changed, bool cache_sweep_due, uint32 now,
@@ -483,7 +483,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	size_t PlanetRenderSystem::processTerrainNodes(PlanetRenderData& render_data,
+	size_t MeshOctreePlanetRenderSystem::processTerrainNodes(PlanetRenderData& render_data,
 		const PlanetData& planet,
 		const PlanetSettings& planet_settings, bool expand_coverage)
 	{
@@ -543,7 +543,7 @@ namespace danikk_space_engine
 				}
 			}
 			static uint32 last_candidate_diagnostics_timestamp_ms = 0;
-			if(planet_render_internal::enable_terrain_streaming_diagnostics
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 				&& (last_candidate_diagnostics_timestamp_ms == 0
 					|| now - last_candidate_diagnostics_timestamp_ms >= 1000))
 			{
@@ -568,7 +568,7 @@ namespace danikk_space_engine
 			render_data.terrain_tree_revision = planet.terrain_revision;
 		}
 		static uint32 last_diagnostics_timestamp_ms = 0;
-		if(planet_render_internal::enable_terrain_streaming_diagnostics
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 			&& (last_diagnostics_timestamp_ms == 0
 				|| now - last_diagnostics_timestamp_ms >= 1000))
 		{

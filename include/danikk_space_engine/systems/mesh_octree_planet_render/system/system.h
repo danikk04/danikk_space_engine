@@ -2,14 +2,20 @@
 
 #include <danikk_framework/sparse_pool_64.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
-#include <danikk_space_engine/systems/planet_render/data/data.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/data/data.h>
 
 namespace danikk_space_engine
 {
 	class WorldBody;
 
-	/** @brief Owns lazily allocated planet terrain render runtimes and draws their active meshes. */
-	class PlanetRenderSystem
+	/**
+	 * @brief Draws planet terrain from an octree of cached meshes.
+	 *
+	 * The tick selects nodes for mesh generation from the camera's terrain coverage.
+	 * Accepted meshes are cached per node. Rendering selects the active LOD coverage
+	 * and draws the matching Transvoxel transitions when that generator is in use.
+	 */
+	class MeshOctreePlanetRenderSystem
 	{
 		/** @brief World providing canonical planets, camera state, and mesh generation. */
 		World& world;
@@ -182,7 +188,7 @@ namespace danikk_space_engine
 		/** @brief Reads the base terrain LOD depth for a planet with active streaming. */
 		bool getTargetTerrainDepth(PlanetId planet_id, uint8& depth) const;
 		/** @brief Binds this renderer to its owning world. */
-		explicit PlanetRenderSystem(World& world) : world(world)
+		explicit MeshOctreePlanetRenderSystem(World& world) : world(world)
 		{
 			terrain_mesh_generation_candidates.resize(8);
 		}

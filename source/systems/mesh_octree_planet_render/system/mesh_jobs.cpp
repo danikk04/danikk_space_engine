@@ -1,6 +1,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
@@ -9,7 +9,7 @@
 
 namespace danikk_space_engine
 {
-	PlanetRenderSystem::TerrainRenderArea PlanetRenderSystem::checkNodeArea(
+	MeshOctreePlanetRenderSystem::TerrainRenderArea MeshOctreePlanetRenderSystem::checkNodeArea(
 		const PlanetRenderData& render_data, const glm::dvec3& node_center, uint32 depth) const
 	{
 		const double node_half_extent = render_data.terrain_tree.getNodeHalfExtent(depth);
@@ -44,7 +44,7 @@ namespace danikk_space_engine
 			: TerrainRenderArea::between_aabbs;
 	}
 
-	bool PlanetRenderSystem::findNextMeshGenerationJob(MeshGenerationJob& job,
+	bool MeshOctreePlanetRenderSystem::findNextMeshGenerationJob(MeshGenerationJob& job,
 		double& distance_squared)
 	{
 		while(terrain_mesh_generation_candidate_count > 0)
@@ -95,7 +95,7 @@ namespace danikk_space_engine
 				continue;
 			}
 			distance_squared = candidate.distance_squared;
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo(
 					"Planet terrain job selected: planet=% node=% depth=% width=% candidates_left=% generation_id=% terrain_revision=%",
@@ -108,11 +108,11 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	bool PlanetRenderSystem::isTerrainMeshGenerationCandidateHigherPriority(
+	bool MeshOctreePlanetRenderSystem::isTerrainMeshGenerationCandidateHigherPriority(
 		const TerrainMeshGenerationCandidate& first,
 		const TerrainMeshGenerationCandidate& second) const
 	{
-		constexpr uint32 prefetch_offset = planet_render_internal::terrain_generation_prefetch_priority_offset;
+		constexpr uint32 prefetch_offset = mesh_octree_planet_render_internal::terrain_generation_prefetch_priority_offset;
 		const bool first_blocks_render_cutout = first.pending_jobs_at_depth < prefetch_offset;
 		const bool second_blocks_render_cutout = second.pending_jobs_at_depth < prefetch_offset;
 		if(first_blocks_render_cutout != second_blocks_render_cutout)
@@ -142,7 +142,7 @@ namespace danikk_space_engine
 		return first.node_index < second.node_index;
 	}
 
-	void PlanetRenderSystem::addTerrainMeshGenerationCandidate(
+	void MeshOctreePlanetRenderSystem::addTerrainMeshGenerationCandidate(
 		const TerrainMeshGenerationCandidate& candidate)
 	{
 		uint8 insertion_index = 0;
@@ -168,7 +168,7 @@ namespace danikk_space_engine
 		terrain_mesh_generation_candidates[insertion_index] = candidate;
 	}
 
-	void PlanetRenderSystem::removeTerrainMeshGenerationCandidate(const MeshGenerationJob& job)
+	void MeshOctreePlanetRenderSystem::removeTerrainMeshGenerationCandidate(const MeshGenerationJob& job)
 	{
 		for(uint8 candidate_index = 0; candidate_index < terrain_mesh_generation_candidate_count;
 			++candidate_index)
@@ -191,7 +191,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	bool PlanetRenderSystem::isMeshGenerationJobWanted(const MeshGenerationJob& job) const
+	bool MeshOctreePlanetRenderSystem::isMeshGenerationJobWanted(const MeshGenerationJob& job) const
 	{
 		if(job.source != MeshGenerationSource::planet_terrain_node)
 		{
@@ -219,7 +219,7 @@ namespace danikk_space_engine
 			&& !node.hasCurrentMesh(planet->terrain_revision, settings.planet_mesh_generator);
 	}
 
-	void PlanetRenderSystem::setMeshGenerationJobPending(const MeshGenerationJob& job, bool pending)
+	void MeshOctreePlanetRenderSystem::setMeshGenerationJobPending(const MeshGenerationJob& job, bool pending)
 	{
 		if(job.source != MeshGenerationSource::planet_terrain_node)
 		{

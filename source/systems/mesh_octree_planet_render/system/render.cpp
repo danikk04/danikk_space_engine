@@ -1,11 +1,11 @@
 #include <cmath>
 #include <limits>
 
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -21,7 +21,7 @@ namespace danikk_space_engine
 		constexpr uint terrain_node_width_location = 12;
 	}
 
-	void PlanetRenderSystem::drawTerrainNodeMesh(const WorldBody& body,
+	void MeshOctreePlanetRenderSystem::drawTerrainNodeMesh(const WorldBody& body,
 		PlanetTerrainNode& node,
 		uint32 depth, uint32 (&drawn_meshes_by_depth)[256], uint8 transition_faces, float node_width)
 	{
@@ -61,7 +61,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::drawTerrainNodeChildren(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::drawTerrainNodeChildren(PlanetRenderData& render_data,
 		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
 		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
 		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
@@ -81,11 +81,11 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::drawTerrainNodeOutsideArea(PlanetTerrainTree::Iterator)
+	void MeshOctreePlanetRenderSystem::drawTerrainNodeOutsideArea(PlanetTerrainTree::Iterator)
 	{
 	}
 
-	void PlanetRenderSystem::drawTerrainNodeBetweenAreas(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::drawTerrainNodeBetweenAreas(PlanetRenderData& render_data,
 		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
 		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
 		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
@@ -109,7 +109,7 @@ namespace danikk_space_engine
 			target_nodes_with_material_ranges, visited_nodes_by_depth);
 	}
 
-	void PlanetRenderSystem::drawTerrainNodeInsideArea(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::drawTerrainNodeInsideArea(PlanetRenderData& render_data,
 		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
 		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
 		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
@@ -138,7 +138,7 @@ namespace danikk_space_engine
 			target_nodes_with_material_ranges, visited_nodes_by_depth);
 	}
 
-	void PlanetRenderSystem::drawTerrainNode(PlanetRenderData& render_data,
+	void MeshOctreePlanetRenderSystem::drawTerrainNode(PlanetRenderData& render_data,
 		const PlanetData& planet, const WorldBody& body, PlanetTerrainTree::Iterator iterator,
 		uint32 (&drawn_meshes_by_depth)[256], uint32& expanded_target_nodes,
 		uint32& target_nodes_by_base_depth, uint32& target_nodes_with_current_mesh,
@@ -191,18 +191,18 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::drawTerrainMeshes()
+	void MeshOctreePlanetRenderSystem::drawTerrainMeshes()
 	{
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		for(PlanetRenderData& planet_render : planet_render_data)
+		for(PlanetRenderData& mesh_octree_planet_render : planet_render_data)
 		{
-			const PlanetData* planet = world.getPlanetSystem().findPlanet(planet_render.planet_id);
+			const PlanetData* planet = world.getPlanetSystem().findPlanet(mesh_octree_planet_render.planet_id);
 			if(planet == nullptr)
 			{
 				continue;
 			}
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet->world_body_id);
-			PlanetTerrainTree& tree = planet_render.terrain_tree;
+			PlanetTerrainTree& tree = mesh_octree_planet_render.terrain_tree;
 			if(!tree.nodes.isOccupied(tree.root_index))
 			{
 				continue;
@@ -210,7 +210,7 @@ namespace danikk_space_engine
 			uint32 drawn_meshes_by_depth[256] = {};
 			if(settings.planet_mesh_generator == PlanetMeshGenerator::transvoxel)
 			{
-				drawTransvoxelTerrain(planet_render, body, drawn_meshes_by_depth);
+				drawTransvoxelTerrain(mesh_octree_planet_render, body, drawn_meshes_by_depth);
 				continue;
 			}
 			uint32 visited_nodes_by_depth[256] = {};
@@ -219,13 +219,13 @@ namespace danikk_space_engine
 			uint32 target_nodes_with_gpu_mesh = 0;
 			uint32 target_nodes_with_material_ranges = 0;
 			uint32 expanded_target_nodes = 0;
-			drawTerrainNode(planet_render, *planet, body, tree.begin(), drawn_meshes_by_depth,
+			drawTerrainNode(mesh_octree_planet_render, *planet, body, tree.begin(), drawn_meshes_by_depth,
 				expanded_target_nodes, target_nodes_by_base_depth,
 				target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
 				target_nodes_with_material_ranges, visited_nodes_by_depth);
 			static uint32 last_render_diagnostics_timestamp_ms = 0;
 			const uint32 now = danikk_engine::getMsTimestamp();
-			if(planet_render_internal::enable_terrain_streaming_diagnostics
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 				&& (last_render_diagnostics_timestamp_ms == 0
 					|| now - last_render_diagnostics_timestamp_ms >= 1000))
 			{
@@ -233,35 +233,35 @@ namespace danikk_space_engine
 				uint32 visited_parent_nodes = 0;
 				for(uint32 depth = 0; depth < 256; ++depth)
 				{
-					if(depth < planet_render.target_depths.base)
+					if(depth < mesh_octree_planet_render.target_depths.base)
 					{
 						visited_parent_nodes += visited_nodes_by_depth[depth];
 					}
 				}
 				danikk_framework::formatLogInfo(
 					"Planet terrain draw: planet=% target_depth=% finest_depth=% target_aabb=% target_current=% target_gpu_mesh=% target_material_ranges=% drawn_target=% drawn_finest=% expanded_target=%",
-					planet_render.planet_id, planet_render.target_depths.base,
-					planet_render.target_depths.finest_render, target_nodes_by_base_depth,
+					mesh_octree_planet_render.planet_id, mesh_octree_planet_render.target_depths.base,
+					mesh_octree_planet_render.target_depths.finest_render, target_nodes_by_base_depth,
 					target_nodes_with_current_mesh, target_nodes_with_gpu_mesh,
 					target_nodes_with_material_ranges,
-					drawn_meshes_by_depth[planet_render.target_depths.base],
-					drawn_meshes_by_depth[planet_render.target_depths.finest_render],
+					drawn_meshes_by_depth[mesh_octree_planet_render.target_depths.base],
+					drawn_meshes_by_depth[mesh_octree_planet_render.target_depths.finest_render],
 					expanded_target_nodes);
 				danikk_framework::formatLogInfo(
 					"Planet terrain traversal: planet=% visited_target=% visited_parent_nodes=% expanded_target=%",
-					planet_render.planet_id, visited_nodes_by_depth[planet_render.target_depths.base],
+					mesh_octree_planet_render.planet_id, visited_nodes_by_depth[mesh_octree_planet_render.target_depths.base],
 					visited_parent_nodes, expanded_target_nodes);
 				danikk_framework::formatLogInfo(
 					"Planet terrain draw camera: planet=% world_position=%/%/% local_position=%/%/% height=% m",
-					planet_render.planet_id, camera_position.x, camera_position.y, camera_position.z,
-					planet_render.planet_camera_position.x, planet_render.planet_camera_position.y,
-					planet_render.planet_camera_position.z, planet_render.planet_camera_height);
+					mesh_octree_planet_render.planet_id, camera_position.x, camera_position.y, camera_position.z,
+					mesh_octree_planet_render.planet_camera_position.x, mesh_octree_planet_render.planet_camera_position.y,
+					mesh_octree_planet_render.planet_camera_position.z, mesh_octree_planet_render.planet_camera_height);
 			}
 		}
 	}
 
 	/** @brief Draws planet terrain in far and near depth ranges when the planet exceeds camera range. */
-	void PlanetRenderSystem::renderPlanetTerrainMeshes()
+	void MeshOctreePlanetRenderSystem::renderPlanetTerrainMeshes()
 	{
 		CameraSystem& camera = world.getCameraSystem();
 		PlanetSystem& planet_system = world.getPlanetSystem();

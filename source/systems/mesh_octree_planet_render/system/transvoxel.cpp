@@ -1,6 +1,6 @@
 #include <danikk_engine/danikk_engine.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 
 namespace danikk_space_engine
 {
@@ -112,7 +112,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	bool PlanetRenderSystem::collectTransvoxelCoverage(const PlanetRenderData& render_data, PlanetTerrainTree::Iterator iterator, DynamicArray<PlanetTerrainNodeIndex>& selected) const
+	bool MeshOctreePlanetRenderSystem::collectTransvoxelCoverage(const PlanetRenderData& render_data, PlanetTerrainTree::Iterator iterator, DynamicArray<PlanetTerrainNodeIndex>& selected) const
 	{
 		const uint32 depth = iterator.depth();
 		const TerrainRenderArea area = checkNodeArea(render_data, iterator.center(), depth);
@@ -154,7 +154,7 @@ namespace danikk_space_engine
 		return children_cover_node;
 	}
 
-	void PlanetRenderSystem::drawTransvoxelTerrain(PlanetRenderData& render_data, const WorldBody& body, uint32 (&drawn_meshes_by_depth)[256])
+	void MeshOctreePlanetRenderSystem::drawTransvoxelTerrain(PlanetRenderData& render_data, const WorldBody& body, uint32 (&drawn_meshes_by_depth)[256])
 	{
 		PlanetTerrainTree& tree = render_data.terrain_tree;
 		DynamicArray<PlanetTerrainNodeIndex> selected;
@@ -226,7 +226,7 @@ namespace danikk_space_engine
 			const uint8 transition_faces = getTerrainTransitionFaces(tree, selected_slots, node, width);
 			drawTerrainNodeMesh(body, node, node.depth, drawn_meshes_by_depth, transition_faces, static_cast<float>(width));
 		}
-		if(planet_render_internal::enable_terrain_streaming_diagnostics)
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 		{
 			static uint32 last_log_timestamp_ms = 0;
 			const uint32 now = danikk_engine::getMsTimestamp();

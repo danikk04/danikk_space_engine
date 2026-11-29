@@ -3,8 +3,8 @@
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
@@ -16,7 +16,7 @@ namespace danikk_space_engine
 	{
 	}
 
-	uint8 PlanetRenderSystem::getTerrainDepth(const PlanetRenderData& render_data, double height) const
+	uint8 MeshOctreePlanetRenderSystem::getTerrainDepth(const PlanetRenderData& render_data, double height) const
 	{
 		const double minimum_height = render_data.terrain_tree.minimum_node_width;
 		const double maximum_height = std::ldexp(1.0,
@@ -29,11 +29,11 @@ namespace danikk_space_engine
 			static_cast<int32>(render_data.terrain_tree.maximum_depth)));
 	}
 
-	void PlanetRenderSystem::updateTargetDepths(PlanetRenderData& render_data)
+	void MeshOctreePlanetRenderSystem::updateTargetDepths(PlanetRenderData& render_data)
 	{
 		TargetTerrainNodeDepths& target_depths = render_data.target_depths;
 		target_depths.base = getTerrainDepth(render_data, render_data.planet_camera_height);
-		if(planet_render_internal::target_terrain_depth_only)
+		if(mesh_octree_planet_render_internal::target_terrain_depth_only)
 		{
 			target_depths.coarsest_render = target_depths.base;
 			target_depths.finest_render = target_depths.base;
@@ -53,17 +53,17 @@ namespace danikk_space_engine
 		target_depths.finest_generate = static_cast<uint8>(glm::min(static_cast<int32>(finest_depth) + 1, static_cast<int32>(tree.maximum_depth)));
 	}
 
-	PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id)
+	PlanetRenderData* MeshOctreePlanetRenderSystem::findPlanetRenderData(PlanetId planet_id)
 	{
 		return planet_render_data.get(planet_id);
 	}
 
-	const PlanetRenderData* PlanetRenderSystem::findPlanetRenderData(PlanetId planet_id) const
+	const PlanetRenderData* MeshOctreePlanetRenderSystem::findPlanetRenderData(PlanetId planet_id) const
 	{
 		return planet_render_data.get(planet_id);
 	}
 
-	bool PlanetRenderSystem::getTargetTerrainDepth(PlanetId planet_id, uint8& depth) const
+	bool MeshOctreePlanetRenderSystem::getTargetTerrainDepth(PlanetId planet_id, uint8& depth) const
 	{
 		const PlanetRenderData* render_data = findPlanetRenderData(planet_id);
 		if(render_data == nullptr || !render_data->terrain_streaming_active)
@@ -74,7 +74,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	void PlanetRenderSystem::removePlanetRenderData(PlanetId planet_id)
+	void MeshOctreePlanetRenderSystem::removePlanetRenderData(PlanetId planet_id)
 	{
 		PlanetRenderData* data = planet_render_data.get(planet_id);
 		if(data == nullptr)
@@ -86,7 +86,7 @@ namespace danikk_space_engine
 		planet_render_data.erase(planet_id);
 	}
 
-	void PlanetRenderSystem::destroyTerrainTree(PlanetRenderData& render_data)
+	void MeshOctreePlanetRenderSystem::destroyTerrainTree(PlanetRenderData& render_data)
 	{
 		for(PlanetTerrainTree::Iterator iterator = render_data.terrain_tree.begin();
 			iterator != render_data.terrain_tree.end(); ++iterator)
@@ -101,7 +101,7 @@ namespace danikk_space_engine
 		render_data.terrain_tree.clear();
 	}
 
-	void PlanetRenderSystem::destroyTerrainNodeMeshes(PlanetTerrainNode& node)
+	void MeshOctreePlanetRenderSystem::destroyTerrainNodeMeshes(PlanetTerrainNode& node)
 	{
 		destroyMeshRenderData(node.mesh);
 		for(MeshRenderData& transition : node.transition_meshes)
@@ -110,12 +110,12 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::destroyPlanet(PlanetId planet_id)
+	void MeshOctreePlanetRenderSystem::destroyPlanet(PlanetId planet_id)
 	{
 		removePlanetRenderData(planet_id);
 	}
 
-	void PlanetRenderSystem::markTerrainDirty(PlanetId planet_id,
+	void MeshOctreePlanetRenderSystem::markTerrainDirty(PlanetId planet_id,
 		const PlanetTerrainDirtyRegion& region)
 	{
 		PlanetRenderData* data = findPlanetRenderData(planet_id);
@@ -125,7 +125,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void PlanetRenderSystem::shutdown()
+	void MeshOctreePlanetRenderSystem::shutdown()
 	{
 		while(!planet_render_data.empty())
 		{

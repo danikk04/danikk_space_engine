@@ -2,8 +2,8 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/mesh_generation/mesh_generation.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
-#include <danikk_space_engine/systems/planet_render/system/internal.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/internal.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 #include <algorithm>
@@ -189,7 +189,7 @@ namespace danikk_space_engine
 	{
 		if(job.source == MeshGenerationSource::planet_terrain_node)
 		{
-			return world.getPlanetRenderSystem().isMeshGenerationJobWanted(job);
+			return world.getMeshOctreePlanetRenderSystem().isMeshGenerationJobWanted(job);
 		}
 		if(job.source != MeshGenerationSource::build_parts
 			|| !world.getWorldBodySystem().isWorldBodyActive(job.world_body_id)
@@ -207,7 +207,7 @@ namespace danikk_space_engine
 	{
 		if(job.source == MeshGenerationSource::planet_terrain_node)
 		{
-			world.getPlanetRenderSystem().setMeshGenerationJobPending(job, pending);
+			world.getMeshOctreePlanetRenderSystem().setMeshGenerationJobPending(job, pending);
 			return;
 		}
 		if(job.source != MeshGenerationSource::build_parts
@@ -234,7 +234,7 @@ namespace danikk_space_engine
 	{
 		if(job.source == MeshGenerationSource::planet_terrain_node)
 		{
-			world.getPlanetRenderSystem().setMeshGenerationJobPending(job, true);
+			world.getMeshOctreePlanetRenderSystem().setMeshGenerationJobPending(job, true);
 			return;
 		}
 		if(job.source != MeshGenerationSource::build_parts
@@ -267,7 +267,7 @@ namespace danikk_space_engine
 		MeshGenerationJob generated;
 		if(tryTakeCompletedJob(generated))
 		{
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo(
 					"Mesh generation result received: source=% planet=% node=% depth=% width=% vertices=% triangles=% runtime_generation=% node_generation=% terrain_revision=%",
@@ -282,9 +282,9 @@ namespace danikk_space_engine
 			{
 				if(generated.generation_id == generation_id)
 				{
-					world.getPlanetRenderSystem().acceptGeneratedTerrainNodeMesh(generated);
+					world.getMeshOctreePlanetRenderSystem().acceptGeneratedTerrainNodeMesh(generated);
 				}
-				world.getPlanetRenderSystem().setMeshGenerationJobPending(generated, false);
+				world.getMeshOctreePlanetRenderSystem().setMeshGenerationJobPending(generated, false);
 			}
 			else if(generated.generation_id == generation_id
 				&& generated.source == MeshGenerationSource::build_parts
@@ -413,7 +413,7 @@ namespace danikk_space_engine
 
 		const uint64 generation_nanoseconds = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(
 			std::chrono::steady_clock::now() - generation_start_time).count());
-		if(planet_render_internal::enable_terrain_streaming_diagnostics
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 			&& job.source == MeshGenerationSource::planet_terrain_node)
 		{
 			danikk_framework::formatLogInfo(
@@ -466,7 +466,7 @@ namespace danikk_space_engine
 				{
 					continue;
 				}
-				if(planet_render_internal::enable_terrain_streaming_diagnostics)
+				if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 				{
 					danikk_framework::formatLogInfo(
 						"Mesh generation job discarded before start: source=% planet=% node=% depth=% runtime_generation=% node_generation=% terrain_revision=%",
@@ -493,7 +493,7 @@ namespace danikk_space_engine
 			MeshGenerationJob build_part_job;
 			double planet_distance_squared = std::numeric_limits<double>::infinity();
 			double build_part_distance_squared = std::numeric_limits<double>::infinity();
-			const bool has_planet_job = world.getPlanetRenderSystem().findNextMeshGenerationJob(
+			const bool has_planet_job = world.getMeshOctreePlanetRenderSystem().findNextMeshGenerationJob(
 				planet_job, planet_distance_squared);
 			const bool has_build_part_job = findNextBuildPartMeshJob(
 				build_part_job, build_part_distance_squared);
@@ -505,7 +505,7 @@ namespace danikk_space_engine
 			MeshGenerationJob& selected_job = has_planet_job
 				&& (!has_build_part_job || planet_distance_squared <= build_part_distance_squared)
 				? planet_job : build_part_job;
-			if(planet_render_internal::enable_terrain_streaming_diagnostics)
+			if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics)
 			{
 				danikk_framework::formatLogInfo(
 					"Mesh generation job scheduled: source=% planet=% node=% depth=% width=% build_object=% distance_squared=% runtime_generation=% node_generation=% terrain_revision=%",
@@ -578,7 +578,7 @@ namespace danikk_space_engine
 		}
 		static uint32 last_queue_diagnostics_timestamp_ms = 0;
 		const uint32 now = danikk_engine::getMsTimestamp();
-		if(planet_render_internal::enable_terrain_streaming_diagnostics
+		if(mesh_octree_planet_render_internal::enable_terrain_streaming_diagnostics
 			&& (last_queue_diagnostics_timestamp_ms == 0
 				|| now - last_queue_diagnostics_timestamp_ms >= 1000))
 		{

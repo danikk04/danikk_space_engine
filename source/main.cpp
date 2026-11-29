@@ -25,7 +25,7 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system/system.h>
+#include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
 #include <danikk_space_engine/systems/human/system.h>
 
 namespace danikk_engine_game
@@ -232,7 +232,7 @@ namespace danikk_engine_game
 			appendLocalizedText(text, LocalizationTextId::debug_target_terrain_depth_label);
 			text << ' ';
 			uint8 target_depth = 0;
-			if(nearest_planet != nullptr && world.getPlanetRenderSystem().getTargetTerrainDepth(nearest_planet->id, target_depth))
+			if(nearest_planet != nullptr && world.getMeshOctreePlanetRenderSystem().getTargetTerrainDepth(nearest_planet->id, target_depth))
 			{
 				formatAppend(text, "%", static_cast<uint32>(target_depth));
 			}
