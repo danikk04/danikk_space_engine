@@ -80,6 +80,8 @@ namespace danikk_space_engine
 
 		/** @brief Returns an allocation-free range of edits affecting one point, in edit order. */
 		PlanetTerrainEditPointRange iteratePoint(const glm::dvec3& position) const;
+		/** @brief Collects active edits whose spheres intersect the closed AABB, in edit order. */
+		DynamicArray<PlanetTerrainEditReference> collectIntersectingEdits(const glm::dvec3& minimum, const glm::dvec3& maximum) const;
 		/** @brief Returns a range of edits whose spheres intersect the bounded ray, in edit order. */
 		PlanetTerrainEditRayRange iterateRay(const glm::dvec3& origin, const glm::dvec3& direction,
 			double maximum_distance) const;

@@ -27,6 +27,13 @@ namespace danikk_space_engine
 		transvoxel
 	};
 
+	/** @brief Chooses the terrain renderer used for the world. */
+	enum class PlanetRenderMode : uint8
+	{
+		mesh_octree,
+		scalar_field
+	};
+
 	/**
 	 * @brief Stores the process-wide settings and their defaults before configuration is loaded.
 	 */
@@ -38,8 +45,10 @@ namespace danikk_space_engine
 		DefaultCameraPosition default_camera_position = DefaultCameraPosition::sky;
 		/** @brief Global planet surface meshing algorithm. */
 		PlanetMeshGenerator planet_mesh_generator = PlanetMeshGenerator::marching_tetrahedra;
-		/** @brief Minimum profiler average per tick to include a function in the report, in milliseconds. */
-		float minimum_average_profile_time_ms = 1.0f;
+		/** @brief Selects polygonal rendering or the experimental local density window. */
+		PlanetRenderMode planet_render_mode = PlanetRenderMode::mesh_octree;
+		/** @brief Minimum profiler average or peak per frame to include a function in the report, in milliseconds. */
+		float minimum_profile_time_ms = 1.0f;
 	};
 
 	/**
@@ -50,7 +59,8 @@ namespace danikk_space_engine
 	 * on the normal first application start those values are the Settings defaults.
 	 * The keys are `show_world_body_preview`,
 	 * `default_camera_position` (`sky` or `ground`), and
-	 * `planet_mesh_generator` (`marching_tetrahedra`, `marching_cubes`, or `transvoxel`; legacy `surface_nets` values are migrated), and
+	 * `planet_mesh_generator` (`marching_tetrahedra`, `marching_cubes`, or `transvoxel`; legacy `surface_nets` values are migrated),
+	 * `planet_render_mode` (`mesh_octree` or `scalar_field`), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.
 	 */

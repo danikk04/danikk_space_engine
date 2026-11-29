@@ -16,6 +16,7 @@
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
+#include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/save/system.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
@@ -43,6 +44,7 @@ namespace danikk_space_engine
 		BulletRenderSystem bullet_render_system;
 		PlanetSystem planets;
 		MeshOctreePlanetRenderSystem mesh_octree_planet_render;
+		ScalarFieldPlanetRenderSystem scalar_field_planet_render_system;
 		RaycastSystem raycasts;
 		SaveSystem saves;
 		FactionSystem factions;

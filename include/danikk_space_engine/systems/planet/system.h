@@ -1,5 +1,7 @@
 #pragma once
 
+#include <span>
+
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_framework/sparse_pool_64.h>
 
@@ -106,6 +108,13 @@ namespace danikk_space_engine
 		 */
 		MaterialId getPlanetMaterial(PlanetId planet_id, const glm::dvec3& position,
 			PlanetTerrainMode mode) const;
+		/**
+		 * @brief Samples a planet-local grid from its first sample using a positive step in metres.
+		 * @param sample_counts Number of samples per axis, including both ends.
+		 * @param sample_mask Optional mask in x-fastest order. Zero entries produce void.
+		 */
+		DynamicArray<MaterialId> getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
+			const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode, std::span<const uint8> sample_mask = {}) const;
 		/**
 		 * @brief Computes signed height relative to the edited planet surface.
 		 */

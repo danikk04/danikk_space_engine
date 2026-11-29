@@ -72,6 +72,23 @@ namespace danikk_space_engine
 			}
 			return false;
 		}
+
+		bool parsePlanetRenderMode(void* destination, const char* value, size_t value_size)
+		{
+			constexpr char mesh_octree[] = "mesh_octree";
+			constexpr char scalar_field[] = "scalar_field";
+			if(value_size == sizeof(mesh_octree) - 1 && std::memcmp(value, mesh_octree, value_size) == 0)
+			{
+				*static_cast<PlanetRenderMode*>(destination) = PlanetRenderMode::mesh_octree;
+				return true;
+			}
+			if(value_size == sizeof(scalar_field) - 1 && std::memcmp(value, scalar_field, value_size) == 0)
+			{
+				*static_cast<PlanetRenderMode*>(destination) = PlanetRenderMode::scalar_field;
+				return true;
+			}
+			return false;
+		}
 	}
 
 	/**
@@ -86,7 +103,8 @@ namespace danikk_space_engine
 		values.bind("show_world_body_preview", settings.show_world_body_preview);
 		values.bind("default_camera_position", &settings.default_camera_position, &parseDefaultCameraPosition);
 		values.bind("planet_mesh_generator", &settings.planet_mesh_generator, &parsePlanetMeshGenerator);
-		values.bind("minimum_average_profile_time_ms", settings.minimum_average_profile_time_ms);
+		values.bind("planet_render_mode", &settings.planet_render_mode, &parsePlanetRenderMode);
+		values.bind("minimum_average_profile_time_ms", settings.minimum_profile_time_ms);
 	}
 
 	/**
@@ -165,8 +183,9 @@ namespace danikk_space_engine
 			mesh_generator = "transvoxel";
 		}
 		contents << "planet_mesh_generator=" << mesh_generator << '\n';
+		contents << "planet_render_mode=" << (settings.planet_render_mode == PlanetRenderMode::scalar_field ? "scalar_field" : "mesh_octree") << '\n';
 		contents << "minimum_average_profile_time_ms="
-			<< settings.minimum_average_profile_time_ms << '\n';
+			<< settings.minimum_profile_time_ms << '\n';
 
 		std::FILE* file = std::fopen(path.c_string(), "wb");
 		if(file == nullptr)

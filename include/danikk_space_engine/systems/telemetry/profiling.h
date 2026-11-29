@@ -43,6 +43,9 @@ namespace danikk_space_engine
 
 		uint32 beginScope(const char* name);
 		void endScope(uint32 node_id, uint64 elapsed_nanoseconds);
+		void logReportChildren(const DynamicArray<Node>& report_nodes, const DynamicArray<size_t>& first_child,
+			const DynamicArray<size_t>& next_sibling, size_t parent, size_t depth, uint64 ticks_in_report,
+			double minimum_profile_time_ms) const;
 		friend class Watcher;
 
 	public:
@@ -53,6 +56,8 @@ namespace danikk_space_engine
 
 		/** @brief Records the start time of the frame used for stall detection. */
 		void beginTick();
+		/** @brief Records a completed scope with a name that remains valid for the profiler's lifetime. */
+		void recordScope(const char* name, uint64 elapsed_nanoseconds);
 		/** @brief Accumulates this frame and conditionally emits the CPU profile. */
 		void endTick(bool force_report = false);
 		/** @brief Changes the aggregation and logging interval. */

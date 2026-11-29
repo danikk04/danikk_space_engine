@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/material.h>
@@ -88,9 +89,8 @@ namespace danikk_space_engine
 		}
 
 		double samplePlanetCoreDensity(const glm::dvec3& position, double distance_from_center,
-			uint64 noise_seed, double core_radius, double planet_radius)
+			uint64 noise_seed, double core_radius, double core_surface_roughness)
 		{
-			const double core_surface_roughness = 0.75 * planet_radius / default_planet_radius;
 			const double surface_noise = math::fractalNoise3D(
 				position * 0.25 + planetNoiseSeedOffset(noise_seed ^ 0x6C8E9CF570932BD5ull), 3, 0.5);
 			return core_radius + core_surface_roughness * (surface_noise + 1.0) - distance_from_center;
@@ -111,13 +111,17 @@ namespace danikk_space_engine
 					density = (*edits.pool)[edit_id].applyToScalarField(position, density);
 				}
 			}
-			return std::max(density,
-				samplePlanetCoreDensity(position, distance_from_center, noise_seed, core_radius, radius));
+			const double core_surface_roughness = 0.75 * radius / default_planet_radius;
+			// The normalized core noise is in [-1, 1]. Leave room for floating-point rounding.
+			const double maximum_core_density = core_radius + 3.0 * std::abs(core_surface_roughness) - distance_from_center;
+			if(density >= maximum_core_density)
+			{
+				return density;
+			}
+			return std::max(density, samplePlanetCoreDensity(position, distance_from_center, noise_seed, core_radius, core_surface_roughness));
 		}
 
-		MaterialId samplePlanetMaterial(const glm::dvec3& position, double radius, uint64 noise_seed,
-			const PlanetTerrainEdits& edits, double core_radius,
-			PlanetTerrainMode mode)
+		MaterialId sampleBasePlanetMaterial(const glm::dvec3& position, const PlanetSettings& settings, const PlanetTerrainEdits& edits)
 		{
 			// Density decides where geometry exists; material lookup still needs a surface layer
 			// when a coarse triangle's representative sample lands slightly inside its empty side.
@@ -128,19 +132,54 @@ namespace danikk_space_engine
 			if(distance_from_center >= 0.000001)
 			{
 				const glm::dvec3 direction = position / distance_from_center;
-				const double surface_depth = samplePlanetSurfaceRadius(direction, radius, noise_seed,
+				const double surface_depth = samplePlanetSurfaceRadius(direction, settings.radius, settings.noise_seed,
 					edits, 0.0, PlanetTerrainMode::heightmap) - distance_from_center;
 				if(surface_depth <= grass_layer_depth) material_id = default_materials::grass;
 				else if(surface_depth <= dirt_layer_depth) material_id = default_materials::dirt;
 			}
-			if(includesEdits(mode))
+			return material_id;
+		}
+
+		void applyChunkMaterialEdits(const PlanetTerrainEdits& edits, const glm::dvec3& first_position,
+			const glm::ivec3& sample_counts, double step, std::span<const uint8> sample_mask, DynamicArray<MaterialId>& materials)
+		{
+			const glm::dvec3 last_sample(sample_counts - glm::ivec3(1));
+			const auto candidates = edits.collectIntersectingEdits(first_position, first_position + last_sample * step);
+			const size_t row = static_cast<size_t>(sample_counts.x);
+			const size_t plane = row * sample_counts.y;
+			// The last applicable fill wins. Visit it first so earlier edits cannot overwrite it.
+			for(size_t candidate = candidates.size(); candidate > 0; --candidate)
 			{
-				for(PlanetTerrainEditId edit_id : edits.iteratePoint(position))
+				const PlanetTerrainEdit& edit = (*edits.pool)[candidates[candidate - 1].edit_id];
+				if(!edit.hasMaterialOverride())
 				{
-					material_id = (*edits.pool)[edit_id].applyToMaterial(position, material_id);
+					continue;
+				}
+				const glm::dvec3 center = edit.getCenter() - first_position;
+				const glm::dvec3 radius(edit.getRadius());
+				const glm::ivec3 first(glm::clamp(glm::floor((center - radius) / step), glm::dvec3(0.0), last_sample));
+				const glm::ivec3 last(glm::clamp(glm::ceil((center + radius) / step), glm::dvec3(0.0), last_sample));
+				for(int z = first.z; z <= last.z; ++z)
+				{
+					for(int y = first.y; y <= last.y; ++y)
+					{
+						for(int x = first.x; x <= last.x; ++x)
+						{
+							const size_t index = z * plane + y * row + x;
+							if(materials[index] != default_materials::void_material || (!sample_mask.empty() && sample_mask[index] == 0))
+							{
+								continue;
+							}
+							const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
+							const glm::dvec3 delta = position - edit.getCenter();
+							if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
+							{
+								materials[index] = edit.applyToMaterial(position, default_materials::void_material);
+							}
+						}
+					}
 				}
 			}
-			return material_id;
 		}
 	}
 
@@ -158,8 +197,58 @@ namespace danikk_space_engine
 	{
 		const PlanetData& planet = getPlanet(planet_id);
 		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
-		return samplePlanetMaterial(position, settings.radius, settings.noise_seed,
-			planet.terrain_edits, settings.core_radius, mode);
+		MaterialId material = sampleBasePlanetMaterial(position, settings, planet.terrain_edits);
+		if(includesEdits(mode))
+		{
+			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))
+			{
+				material = (*planet.terrain_edits.pool)[edit_id].applyToMaterial(position, material);
+			}
+		}
+		return material;
+	}
+
+	DynamicArray<MaterialId> PlanetSystem::getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
+		const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode, std::span<const uint8> sample_mask) const
+	{
+		if(!std::isfinite(step) || step <= 0.0 || glm::any(glm::lessThanEqual(sample_counts, glm::ivec3(0))))
+		{
+			return {};
+		}
+		constexpr size_t maximum_sample_count = std::numeric_limits<size_t>::max() / sizeof(MaterialId);
+		const size_t row = sample_counts.x;
+		if(row > maximum_sample_count / sample_counts.y / sample_counts.z)
+		{
+			return {};
+		}
+		const size_t count = row * sample_counts.y * sample_counts.z;
+		if(!sample_mask.empty() && sample_mask.size() != count)
+		{
+			return {};
+		}
+		const PlanetData& planet = getPlanet(planet_id);
+		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
+		DynamicArray<MaterialId> materials(count, default_materials::void_material);
+		if(includesEdits(mode))
+		{
+			applyChunkMaterialEdits(planet.terrain_edits, first_position, sample_counts, step, sample_mask, materials);
+		}
+		size_t index = 0;
+		for(int z = 0; z < sample_counts.z; ++z)
+		{
+			for(int y = 0; y < sample_counts.y; ++y)
+			{
+				for(int x = 0; x < sample_counts.x; ++x, ++index)
+				{
+					if(materials[index] == default_materials::void_material && (sample_mask.empty() || sample_mask[index] != 0))
+					{
+						const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
+						materials[index] = sampleBasePlanetMaterial(position, settings, planet.terrain_edits);
+					}
+				}
+			}
+		}
+		return materials;
 	}
 
 	double PlanetSystem::getPlanetSurfaceRadius(PlanetId planet_id,

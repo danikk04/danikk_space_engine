@@ -57,6 +57,8 @@ namespace danikk_space_engine
 		/** @brief Returns the renderer and mesh cache for planet terrain octrees. */
 		MeshOctreePlanetRenderSystem& getMeshOctreePlanetRenderSystem();
 		const MeshOctreePlanetRenderSystem& getMeshOctreePlanetRenderSystem() const;
+		/** @brief Returns the renderer for the local scalar field window. */
+		ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();
 		/** @brief Returns the raycast system. */
 		RaycastSystem& getRaycastSystem();
 		const RaycastSystem& getRaycastSystem() const;

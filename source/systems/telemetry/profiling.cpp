@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 
 #include <danikk_framework/log.h>
@@ -75,6 +76,19 @@ namespace danikk_space_engine
 		if(std::this_thread::get_id() != main_thread_id) return;
 		Watcher::active_profiling_system.store(this, std::memory_order_release);
 		tick_start_time = std::chrono::steady_clock::now();
+		if(report_tick_count == 0)
+		{
+			report_start_time = tick_start_time;
+		}
+	}
+
+	void ProfilingSystem::recordScope(const char* name, uint64 elapsed_nanoseconds)
+	{
+		if(std::this_thread::get_id() == main_thread_id && name != nullptr)
+		{
+			const uint32 node_id = beginScope(name);
+			endScope(node_id, elapsed_nanoseconds);
+		}
 	}
 
 	void ProfilingSystem::endTick(bool force_report)
@@ -118,7 +132,6 @@ namespace danikk_space_engine
 			}
 			report_tick_count = 0;
 			report_has_slow_tick = false;
-			report_start_time = now;
 		}
 		if(!should_log_profile) return;
 
@@ -137,32 +150,33 @@ namespace danikk_space_engine
 			first_child[parent] = index;
 		}
 
+		const double minimum_profile_time_ms = std::max(0.0, static_cast<double>(settings.minimum_profile_time_ms));
+		logReportChildren(report_nodes, first_child, next_sibling, root, 0, ticks_in_report, minimum_profile_time_ms);
+	}
+
+	void ProfilingSystem::logReportChildren(const DynamicArray<Node>& report_nodes, const DynamicArray<size_t>& first_child,
+		const DynamicArray<size_t>& next_sibling, size_t parent, size_t depth, uint64 ticks_in_report,
+		double minimum_profile_time_ms) const
+	{
 		static constexpr char indentation[] = "                                ";
 		constexpr size_t max_indent = sizeof(indentation) - 1;
-		const double minimum_average_profile_time_ms =
-			std::max(0.0, static_cast<double>(settings.minimum_average_profile_time_ms));
-		const auto report_children = [&](const auto& report, size_t parent, size_t depth) -> void
+		constexpr size_t no_node = static_cast<size_t>(-1);
+		for(size_t index = first_child[parent]; index != no_node; index = next_sibling[index])
 		{
-			for(size_t index = first_child[parent]; index != no_node; index = next_sibling[index])
+			const Node& node = report_nodes[index];
+			const double average_milliseconds_per_tick = static_cast<double>(node.total_nanoseconds) / ticks_in_report / 1000000.0;
+			const double maximum_milliseconds_per_tick = static_cast<double>(node.maximum_tick_nanoseconds) / 1000000.0;
+			const bool visible = node.total_calls > 0
+				&& (average_milliseconds_per_tick >= minimum_profile_time_ms || maximum_milliseconds_per_tick >= minimum_profile_time_ms);
+			if(visible)
 			{
-				const Node& node = report_nodes[index];
-				const double average_milliseconds_per_tick =
-					static_cast<double>(node.total_nanoseconds) / ticks_in_report / 1000000.0;
-				const bool visible = node.total_calls > 0
-					&& average_milliseconds_per_tick >= minimum_average_profile_time_ms;
-				if(visible)
-				{
-					const size_t spaces = depth < max_indent / 2 ? depth * 2 : max_indent;
-					formatLogInfo("% %: avg % ms/tick, max % ms/tick, calls %",
-						indentation + max_indent - spaces, node.name,
-						average_milliseconds_per_tick,
-						static_cast<double>(node.maximum_tick_nanoseconds) / 1000000.0,
-						node.total_calls);
-				}
-				report(report, index, depth + (visible ? 1 : 0));
+				const size_t spaces = depth < max_indent / 2 ? depth * 2 : max_indent;
+				formatLogInfo("% %: avg % ms/tick, max % ms/tick, calls %", indentation + max_indent - spaces,
+					node.name, average_milliseconds_per_tick, maximum_milliseconds_per_tick, node.total_calls);
 			}
-		};
-		report_children(report_children, root, 0);
+			logReportChildren(report_nodes, first_child, next_sibling, index, depth + (visible ? 1 : 0),
+				ticks_in_report, minimum_profile_time_ms);
+		}
 	}
 
 	void ProfilingSystem::setReportIntervalMilliseconds(uint64 milliseconds)

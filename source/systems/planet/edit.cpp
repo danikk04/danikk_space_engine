@@ -45,6 +45,40 @@ namespace danikk_space_engine
 		return range;
 	}
 
+	DynamicArray<PlanetTerrainEditReference> PlanetTerrainEdits::collectIntersectingEdits(const glm::dvec3& minimum, const glm::dvec3& maximum) const
+	{
+		DynamicArray<PlanetTerrainEditReference> result;
+		for(Iterator iterator = begin(); iterator != end();)
+		{
+			const glm::dvec3 center = iterator.center();
+			const glm::dvec3 half_extent(std::ldexp(root_half_extent, -static_cast<int>(iterator.depth())));
+			if(glm::any(glm::lessThan(center + half_extent, minimum)) || glm::any(glm::greaterThan(center - half_extent, maximum)))
+			{
+				iterator.skipNode();
+				continue;
+			}
+			for(const PlanetTerrainEditReference& reference : iterator.node().edits)
+			{
+				if(!pool->isActive(reference.edit_id))
+				{
+					continue;
+				}
+				const PlanetTerrainEdit& edit = (*pool)[reference.edit_id];
+				const glm::dvec3 delta = edit.getCenter() - glm::clamp(edit.getCenter(), minimum, maximum);
+				if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
+				{
+					result.push(reference);
+				}
+			}
+			++iterator;
+		}
+		if(result.size() > 1)
+		{
+			std::sort(result.begin(), result.end(), PlanetTerrainEditReferenceOrderLess{});
+		}
+		return result;
+	}
+
 	PlanetTerrainEditRayRange PlanetTerrainEdits::iterateRay(const glm::dvec3& origin,
 		const glm::dvec3& direction, double maximum_distance) const
 	{
@@ -287,7 +321,11 @@ namespace danikk_space_engine
 			uint8 child_index = 0;
 			for(uint8 axis = 0; axis < 3; ++axis)
 			{
-				if(maximum[axis] <= node_center[axis]) continue;
+				// Points on a split query the positive child, so keep a touching negative edit at the parent.
+				if(maximum[axis] < node_center[axis])
+				{
+					continue;
+				}
 				if(minimum[axis] >= node_center[axis]) child_index |= static_cast<uint8>(1u << axis);
 				else return static_cast<uint8>(-1);
 			}
@@ -502,11 +540,19 @@ namespace danikk_space_engine
 		return surface_radius;
 	}
 
+	bool PlanetTerrainEdit::hasMaterialOverride() const
+	{
+		return force > 0.0 && material_id != default_materials::void_material;
+	}
+
 	/** @copydoc PlanetTerrainEdit::applyToMaterial */
 	MaterialId PlanetTerrainEdit::applyToMaterial(
 		const glm::dvec3& position, MaterialId current_material) const
 	{
-		if(force <= 0.0 || material_id == default_materials::void_material) return current_material;
+		if(!hasMaterialOverride())
+		{
+			return current_material;
+		}
 		return glm::length(position - center) <= radius ? material_id : current_material;
 	}
 

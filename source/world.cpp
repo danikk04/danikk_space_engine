@@ -3,6 +3,7 @@
 #include <danikk_engine/danikk_engine.h>
 
 #include <danikk_space_engine/assets/collection.h>
+#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/telemetry/telemetry.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -18,7 +19,7 @@ namespace danikk_space_engine
 		: telemetry(), point_data(world), world_body(world), build_objects(world), build_parts(world),
 		  mesh_generation(world), environment(world),
 		  physics(world), controller(world), camera(world), bullet_system(world), bullet_render_system(world), planets(world),
-		  mesh_octree_planet_render(world),
+		  mesh_octree_planet_render(world), scalar_field_planet_render_system(world),
 		  raycasts(world), saves(world), factions(), unit_system(world), humans(world), human_render_system(world), world_actions(world)
 	{
 	}
@@ -54,6 +55,7 @@ namespace danikk_space_engine
 	const PlanetSystem& World::getPlanetSystem() const { return system_container->planets; }
 	MeshOctreePlanetRenderSystem& World::getMeshOctreePlanetRenderSystem() { return system_container->mesh_octree_planet_render; }
 	const MeshOctreePlanetRenderSystem& World::getMeshOctreePlanetRenderSystem() const { return system_container->mesh_octree_planet_render; }
+	ScalarFieldPlanetRenderSystem& World::getScalarFieldPlanetRenderSystem() { return system_container->scalar_field_planet_render_system; }
 	RaycastSystem& World::getRaycastSystem() { return system_container->raycasts; }
 	const RaycastSystem& World::getRaycastSystem() const { return system_container->raycasts; }
 	SaveSystem& World::getSaveSystem() { return system_container->saves; }
@@ -93,6 +95,10 @@ namespace danikk_space_engine
 		getRaycastSystem().init();
 		getSaveSystem().init();
 		startBaseScenario(*this);
+		if(settings.planet_render_mode == PlanetRenderMode::scalar_field)
+		{
+			getScalarFieldPlanetRenderSystem().init();
+		}
 	}
 
 	/**
@@ -105,6 +111,7 @@ namespace danikk_space_engine
 		getControllerSystem().shutdown();
 		getPlanetSystem().shutdown();
 		getMeshOctreePlanetRenderSystem().shutdown();
+		getScalarFieldPlanetRenderSystem().shutdown();
 		getMeshGenerationSystem().shutdown();
 		getEnvironmentSystem().shutdown();
 		getPhysicsSystem().shutdown();
@@ -127,7 +134,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Advances projectiles, controls, humans, unit orders, and physics.
 	 * UnitSystem updates faction intelligence and orders. PhysicsSystem
-	 * then advances motion and resolves contacts. MeshOctreePlanetRenderSystem updates terrain coverage and cache state,
+	 * then advances motion and resolves contacts. The selected planet renderer updates its terrain cache,
 	 * then MeshGenerationSystem accepts completed meshes and schedules available generation work.
 	 */
 	void World::tick()
@@ -139,7 +146,14 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick(glm::max(getTargetFrameDelay(), 0.0f));
 		getPhysicsSystem().tick();
-		getMeshOctreePlanetRenderSystem().tick();
+		if(settings.planet_render_mode == PlanetRenderMode::scalar_field)
+		{
+			getScalarFieldPlanetRenderSystem().tick();
+		}
+		else
+		{
+			getMeshOctreePlanetRenderSystem().tick();
+		}
 		getMeshGenerationSystem().tick();
 	}
 
@@ -153,7 +167,14 @@ namespace danikk_space_engine
 		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(
 			getCameraSystem().getWorldPosition());
 		setClearColor(atmosphere_color);
-		getMeshOctreePlanetRenderSystem().renderPlanetTerrainMeshes();
+		if(settings.planet_render_mode == PlanetRenderMode::scalar_field)
+		{
+			getScalarFieldPlanetRenderSystem().render();
+		}
+		else
+		{
+			getMeshOctreePlanetRenderSystem().renderPlanetTerrainMeshes();
+		}
 		getBuildObjectSystem().renderMeshes();
 		system_container->bullet_render_system.render();
 		system_container->human_render_system.render();

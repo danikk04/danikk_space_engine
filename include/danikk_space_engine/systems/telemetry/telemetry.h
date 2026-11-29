@@ -39,7 +39,7 @@ namespace danikk_space_engine
 		 * @param force_report Flushes an explicit measurement interval regardless of wall time or frame rate.
 		 *
 		 * Mesh telemetry is accumulated independently and can be explicitly reported
-		 * through mesh_generation_telemetry.report(). Scope counters are aggregated under a mutex.
+		 * through mesh_generation_telemetry.report(). Scope counters are aggregated on the main thread.
 		 * Once the interval elapses,
 		 * the report is suppressed unless a frame took over 30 ms or average FPS
 		 * was below 40. Interval counters reset even when logging is suppressed.

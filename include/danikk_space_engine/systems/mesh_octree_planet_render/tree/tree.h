@@ -94,10 +94,4 @@ namespace danikk_space_engine
 			glm::dvec3& render_window_maximum);
 	};
 
-	/** @brief Spherical terrain region whose cached meshes must be regenerated. */
-	struct PlanetTerrainDirtyRegion
-	{
-		glm::dvec3 center = glm::dvec3(0.0);
-		double radius = 0.0;
-	};
 }

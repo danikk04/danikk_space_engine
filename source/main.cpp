@@ -15,6 +15,7 @@
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/material.h>
+#include <danikk_engine/danikk_engine.h>
 #include <danikk_engine/dynamic_mesh.h>
 #include <danikk_engine/input.h>
 #include <danikk_engine/render_statistics.h>
@@ -35,6 +36,23 @@ namespace danikk_engine_game
 	namespace
 	{
 		World world;
+
+		void profileEngineFrame(danikk_engine::FrameProfileEvent event, const char* name, uint64 elapsed_nanoseconds)
+		{
+			TelemetrySystem& telemetry = world.getTelemetrySystem();
+			switch(event)
+			{
+				case danikk_engine::FrameProfileEvent::begin_frame:
+					telemetry.beginTick();
+					return;
+				case danikk_engine::FrameProfileEvent::measured_scope:
+					telemetry.profiling_system.recordScope(name, elapsed_nanoseconds);
+					return;
+				case danikk_engine::FrameProfileEvent::end_frame:
+					telemetry.endTick();
+					return;
+			}
+		}
 
 		/** @brief Appends a fixed two-decimal value using a dot regardless of the active locale. */
 		void appendGuiNumber(String& text, double value)
@@ -325,6 +343,7 @@ namespace danikk_engine_game
 	 */
 	void end()
 	{
+		danikk_engine::setFrameProfileCallback(nullptr);
 		config.save();
 		world.shutdown();
 	}
@@ -357,31 +376,22 @@ namespace danikk_engine_game
 			&world.getControllerSystem().selected_hotbar_slot, &world.getControllerSystem().world_action_catalog_open);
 		gui.bindPreviewCamera(&world.getCameraSystem(), readPreviewCamera);
     	static_asset_collection.base2d_shader.use();
+		danikk_engine::setFrameProfileCallback(profileEngineFrame);
     }
 
     /**
      * @brief Executes one application frame in GUI, input, simulation, and rendering order.
-	 * @details Begins the telemetry tick and outer frame scope, advances the GUI and world,
-	 * then renders the world and closes the telemetry report. The Escape check occurs between GUI
-	 * refresh and world simulation.
      */
     void frame()
     {
-		world.getTelemetrySystem().beginTick();
+		DSE_WATCH();
+		gui.tick();
+		applyGUIActions(world, gui);
+		if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
 		{
-			/**
-			 * @brief Measures the duration of the enclosing telemetry scope.
-			 */
-			DSE_WATCH();
-			gui.tick();
-			applyGUIActions(world, gui);
-			if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
-			{
-				exit();
-			}
-			world.tick();
-			world.render();
+			exit();
 		}
-		world.getTelemetrySystem().endTick();
+		world.tick();
+		world.render();
     }
 }

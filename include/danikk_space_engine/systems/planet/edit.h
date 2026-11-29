@@ -9,6 +9,13 @@
 
 namespace danikk_space_engine
 {
+	/** @brief Spherical region whose cached terrain data must be refreshed. */
+	struct PlanetTerrainDirtyRegion
+	{
+		glm::dvec3 center = glm::dvec3(0.0);
+		double radius = 0.0;
+	};
+
 	/**
 	 * @brief One spherical terrain stamp whose material selects fill or cut behavior.
 	 * Material ID zero removes solid density; any other material ID adds solid terrain
@@ -35,6 +42,8 @@ namespace danikk_space_engine
 		double getRadius() const { return radius; }
 		/** @brief Returns the [0, 1] blend factor applied to this stamp's signed field. */
 		double getForce() const { return force; }
+		/** @brief Returns whether this edit can override a material inside its sphere. */
+		bool hasMaterialOverride() const;
 		/** @brief Applies this stamp's material-derived add/cut operation to the density field. */
 		double applyToScalarField(const glm::dvec3& position, double density) const;
 		/** @brief Applies this stamp's radial intersection to a sampled surface radius. */

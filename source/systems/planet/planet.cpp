@@ -6,6 +6,7 @@
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/mesh_octree_planet_render/system/system.h>
+#include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>
@@ -46,6 +47,7 @@ namespace danikk_space_engine
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
 		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
+		world.getScalarFieldPlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		world.getSaveSystem().savePlanetTerrainEdits(planet_id);
 		return true;
 	}
@@ -96,6 +98,7 @@ namespace danikk_space_engine
 		// Workers sample PlanetSystem while generating, so removal is not safe until they finish.
 		if(planets.get(planet_id) == nullptr) return;
 		world.getMeshOctreePlanetRenderSystem().destroyPlanet(planet_id);
+		world.getScalarFieldPlanetRenderSystem().forgetPlanet(planet_id);
 		planets.erase(planet_id);
 	}
 
@@ -220,8 +223,9 @@ namespace danikk_space_engine
 		}
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id,
-			PlanetTerrainDirtyRegion{center, radius});
+		const PlanetTerrainDirtyRegion dirty_region{center, radius};
+		world.getMeshOctreePlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
+		world.getScalarFieldPlanetRenderSystem().markTerrainDirty(planet_id, dirty_region);
 		if constexpr(enable_terrain_edit_system_logs)
 			danikk_framework::formatLogInfo(
 				"Planet terrain edit accepted: planet=% revision=% center=(%,%,%) radius=% force=% material=%",
