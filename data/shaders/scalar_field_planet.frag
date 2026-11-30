@@ -1,7 +1,9 @@
 #include "terrain/common.glslh"
 
 layout(location = 160) uniform dvec3 global_camera_position;
+layout(location = 153) uniform int water_only_pass;
 layout(binding = 12) uniform sampler2D local_terrain_hit;
+layout(binding = 14) uniform sampler2D scene_depth_texture;
 
 float traceDensity(int lod, int parent, vec3 ray_offset)
 {
@@ -76,22 +78,15 @@ bool preparePlanetRay(out vec3 direction, out float forward_fraction, out float 
 	return true;
 }
 
-vec3 traceRayWater(vec3 direction, float start, float maximum_distance)
-{
-	if(camera_inside_terrain != 0)
-	{
-		return vec3(-1.0, -1.0, maximum_distance);
-	}
-	return traceThroughWater(direction, start, maximum_distance);
-}
-
-bool findRayGround(vec3 direction, float start, float terrain_limit, bool distant,
+bool findRayGround(vec3 direction, float start, float maximum_distance, bool distant,
 	out float ground_distance, out vec3 ground_color)
 {
 	vec4 local_hit = vec4(0.0);
 	if(!distant && first_raycast_lod < lod_count)
 	{
-		local_hit = texelFetch(local_terrain_hit, ivec2(gl_FragCoord.xy), 0);
+		ivec2 hit_size = textureSize(local_terrain_hit, 0);
+		ivec2 hit_texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(hit_size)), ivec2(0), hit_size - 1);
+		local_hit = texelFetch(local_terrain_hit, hit_texel, 0);
 	}
 	ground_distance = local_hit.a;
 	ground_color = local_hit.rgb;
@@ -100,7 +95,7 @@ bool findRayGround(vec3 direction, float start, float terrain_limit, bool distan
 		return true;
 	}
 	float global_start = distant ? start : max(start, localWindowExit(direction));
-	if(!findGlobalSurface(direction, global_start, terrain_limit, ground_distance))
+	if(!findGlobalSurface(direction, global_start, maximum_distance, ground_distance))
 	{
 		return false;
 	}
@@ -110,56 +105,46 @@ bool findRayGround(vec3 direction, float start, float terrain_limit, bool distan
 	return true;
 }
 
-bool resolveRayAppearance(vec3 direction, float start, vec3 water, bool ground_hit, float ground_distance,
-	vec3 ground_color, out vec3 color, out float opacity, out float hit_distance)
+bool traceWaterSurface(vec3 direction, float forward_fraction, float start, float maximum_distance,
+	double ray_base_distance, bool distant,
+	out vec3 color, out float opacity, out float hit_distance)
 {
-	float water_entry = water.x;
-	float water_exit = water.y;
-	float terrain_limit = water.z;
-	bool water_hit = water_entry >= 0.0;
-	bool underwater = water_hit && water_entry <= start;
-	opacity = 1.0;
-	if(ground_hit && (!water_hit || ground_distance < water_entry))
-	{
-		hit_distance = ground_distance;
-		color = ground_color;
-		if(water_hit)
-		{
-			float shore = 1.0 - smoothstep(0.0, 0.15, seaAltitudeAt(direction * ground_distance));
-			if(shore > 0.0)
-			{
-				color = mix(color, shadeWater(direction, water_entry), 0.5 * shore);
-			}
-		}
-	}
-	else if(water_hit)
-	{
-		hit_distance = underwater ? min(water_exit, terrain_limit) : water_entry;
-		vec3 water_color = underwater ? vec3(0.025, 0.13, 0.20) : shadeWater(direction, water_entry);
-		color = water_color;
-		if(ground_hit)
-		{
-			float path_length = min(ground_distance, water_exit) - water_entry;
-			float transmission = waterTransmission(path_length);
-			if(transmission > 0.0)
-			{
-				vec3 surface_color = ground_color;
-				color = mix(water_color, surface_color, transmission);
-			}
-			if(underwater)
-			{
-				hit_distance = min(hit_distance, ground_distance);
-			}
-		}
-		else if(water_exit <= terrain_limit)
-		{
-			opacity -= waterTransmission(water_exit - water_entry);
-		}
-	}
-	else
+	if(camera_inside_terrain != 0)
 	{
 		return false;
 	}
+	vec3 water = traceThroughWater(direction, start, maximum_distance);
+	float water_entry = water.x;
+	if(water_entry < 0.0)
+	{
+		return false;
+	}
+	float ground_distance;
+	vec3 ground_color;
+	bool ground_hit = findRayGround(direction, start, maximum_distance, distant, ground_distance, ground_color);
+	if(ground_hit && ground_distance < water_entry - 1.0)
+	{
+		return false;
+	}
+	ivec2 depth_size = textureSize(scene_depth_texture, 0);
+	ivec2 depth_texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(depth_size)), ivec2(0), depth_size - 1);
+	float scene_depth = texelFetch(scene_depth_texture, depth_texel, 0).r;
+	float scene_distance = maximum_distance;
+	if(scene_depth < 1.0)
+	{
+		float scene_view_depth = near_clip * far_clip / (far_clip - scene_depth * (far_clip - near_clip));
+		scene_distance = scene_view_depth / forward_fraction - float(ray_base_distance);
+	}
+	float water_end = min(water.y, min(water.z, scene_distance));
+	if(ground_hit)
+	{
+		water_end = min(water_end, ground_distance);
+	}
+	float path_length = max(0.0, water_end - water_entry);
+	bool underwater = water_entry <= start;
+	color = underwater ? vec3(0.025, 0.13, 0.20) : shadeWater(direction, water_entry);
+	opacity = 1.0 - waterTransmission(path_length);
+	hit_distance = underwater ? start : water_entry;
 	return true;
 }
 
@@ -187,16 +172,28 @@ void main()
 	{
 		discard;
 	}
-	vec3 water = traceRayWater(direction, start, maximum_distance);
-	float ground_distance;
-	vec3 ground_color;
-	bool ground_hit = findRayGround(direction, start, water.z, distant, ground_distance, ground_color);
 	vec3 color;
 	float opacity;
 	float hit_distance;
-	if(!resolveRayAppearance(direction, start, water, ground_hit, ground_distance, ground_color, color, opacity, hit_distance))
+	if(water_only_pass != 0)
 	{
-		discard;
+		if(!traceWaterSurface(direction, forward_fraction, start, maximum_distance, ray_base_distance, distant,
+			color, opacity, hit_distance))
+		{
+			discard;
+		}
+	}
+	else
+	{
+		float ground_distance;
+		vec3 ground_color;
+		if(!findRayGround(direction, start, maximum_distance, distant, ground_distance, ground_color))
+		{
+			discard;
+		}
+		color = ground_color;
+		opacity = 1.0;
+		hit_distance = ground_distance;
 	}
 	out_color = vec4(color, opacity);
 	writeRayDepth(ray_base_distance, hit_distance, forward_fraction);

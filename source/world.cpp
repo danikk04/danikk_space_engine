@@ -147,10 +147,10 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		getCameraSystem().validateBinding();
 		getEnvironmentSystem().render();
-		getScalarFieldPlanetRenderSystem().render();
 		getBuildObjectSystem().render();
 		getBulletRenderSystem().render();
 		getHumanRenderSystem().render();
+		getScalarFieldPlanetRenderSystem().render();
 		getControllerSystem().render();
 		getUnitSystem().render();
 		setDepthRange(0.0f, 1.0f);

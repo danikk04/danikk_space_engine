@@ -175,12 +175,10 @@ void main()
 	setupTerrainRay();
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
-	vec3 water = camera_inside_terrain != 0 ? vec3(-1.0, -1.0, maximum_distance)
-		: traceThroughWater(direction, start, maximum_distance);
 	float distance;
 	int lod;
 	int parent;
-	if(!findLocalTerrain(direction, start, water.z, distance, lod, parent))
+	if(!findLocalTerrain(direction, start, maximum_distance, distance, lod, parent))
 	{
 		discard;
 	}
