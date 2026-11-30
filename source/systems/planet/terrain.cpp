@@ -74,7 +74,7 @@ namespace danikk_space_engine
 
 		double coastalRamp(double continentality)
 		{
-			const double t = glm::clamp(continentality / 0.045, 0.0, 1.0);
+			const double t = glm::clamp(continentality / 0.005, 0.0, 1.0);
 			// Keep a slope through sea level while flattening at the edge of the coastal band.
 			return t * (1.0 + t * (1.0 - t));
 		}

@@ -1,0 +1,53 @@
+bool findSurface(int lod, int parent, vec3 direction, float start, float end, float ray_step, int step_count, out float hit_distance)
+{
+	float previous_distance = start;
+	bool previous_solid = traceDensity(lod, parent, direction * start) >= 0.0;
+	for(int step_index = 1; step_index <= step_count; ++step_index)
+	{
+		float distance = min(start + float(step_index) * ray_step, end);
+		bool solid = traceDensity(lod, parent, direction * distance) >= 0.0;
+		if(solid != previous_solid)
+		{
+			float low = previous_distance;
+			float high = distance;
+			// Coarse windows need more iterations to resolve the shoreline.
+			for(int refinement = 0; refinement < 16 && high - low > 0.005; ++refinement)
+			{
+				float middle = low + (high - low) * 0.5;
+				if(middle == low || middle == high)
+				{
+					break;
+				}
+				bool middle_solid = traceDensity(lod, parent, direction * middle) >= 0.0;
+				if(middle_solid == previous_solid)
+				{
+					low = middle;
+				}
+				else
+				{
+					high = middle;
+				}
+			}
+			hit_distance = (low + high) * 0.5;
+			return true;
+		}
+		if(distance >= end)
+		{
+			break;
+		}
+		previous_distance = distance;
+	}
+	return false;
+}
+
+vec3 surfaceNormal(int lod, int parent, vec3 position, vec3 direction, float delta)
+{
+	vec3 dx = vec3(delta, 0.0, 0.0);
+	vec3 dy = vec3(0.0, delta, 0.0);
+	vec3 dz = vec3(0.0, 0.0, delta);
+	// Density is positive on the solid side, so the outward normal opposes the gradient.
+	vec3 outward = vec3(traceDensity(lod, parent, position - dx) - traceDensity(lod, parent, position + dx),
+		traceDensity(lod, parent, position - dy) - traceDensity(lod, parent, position + dy),
+		traceDensity(lod, parent, position - dz) - traceDensity(lod, parent, position + dz));
+	return dot(outward, outward) > 1e-10 ? normalize(outward) : -direction;
+}

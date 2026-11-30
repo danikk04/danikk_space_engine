@@ -29,6 +29,8 @@ namespace danikk_space_engine
 		constexpr double global_half_side = (global_samples - 1) * 0.5;
 		constexpr size_t lod_sample_count = samples_per_lod * samples_per_lod * samples_per_lod;
 		constexpr unsigned material_layer_count = default_materials::dirt + 1;
+		constexpr int local_terrain_pass = 0;
+		constexpr int global_terrain_pass = 1;
 		constexpr int empty_density = 1;
 		constexpr int solid_density = 2;
 		constexpr int mixed_density = empty_density | solid_density;
@@ -107,6 +109,32 @@ namespace danikk_space_engine
 			return glm::packHalf1x16(static_cast<float>(glm::clamp(value / step, -65504.0, 65504.0)));
 		}
 
+		glm::vec3 averageMaterialColor(MaterialDefinition& material)
+		{
+			if(material.texture.isNull())
+			{
+				return material.color;
+			}
+			const uint32 texture = material.texture.handle();
+			GLint width = 0;
+			GLint height = 0;
+			glGetTextureLevelParameteriv(texture, 0, GL_TEXTURE_WIDTH, &width);
+			glGetTextureLevelParameteriv(texture, 0, GL_TEXTURE_HEIGHT, &height);
+			if(width <= 0 || height <= 0)
+			{
+				return material.color;
+			}
+			const size_t pixel_count = size_t(width) * height;
+			DynamicArray<uint8> pixels(pixel_count * 4, uint8(0));
+			glGetTextureImage(texture, 0, GL_RGBA, GL_UNSIGNED_BYTE, static_cast<GLsizei>(pixels.size()), pixels.data());
+			glm::dvec3 total(0.0);
+			for(size_t pixel = 0; pixel < pixels.size(); pixel += 4)
+			{
+				total += glm::dvec3(pixels[pixel], pixels[pixel + 1], pixels[pixel + 2]);
+			}
+			return material.color * glm::vec3(total / (255.0 * pixel_count));
+		}
+
 		void allocateVolume(uint32& texture, GLenum format, GLint filter, const glm::ivec3& dimensions)
 		{
 			glCreateTextures(GL_TEXTURE_3D, 1, &texture);
@@ -118,7 +146,17 @@ namespace danikk_space_engine
 			glTextureParameteri(texture, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 		}
 
-		void buildGlobalReliefTexture(uint32& texture, const PlanetSystem& planets, const PlanetData& planet)
+		void releaseTerrainTextures(glm::uvec2& textures)
+		{
+			if(textures.x != 0 || textures.y != 0)
+			{
+				const uint32 handles[] = {textures.x, textures.y};
+				glDeleteTextures(2, handles);
+				textures = glm::uvec2(0);
+			}
+		}
+
+		void buildGlobalTerrainTextures(glm::uvec2& textures, const PlanetSystem& planets, const PlanetData& planet)
 		{
 			PROFILER_WATCH();
 			const PlanetSettings& settings = planets.getPlanetSettings(planet.settings_id);
@@ -130,7 +168,9 @@ namespace danikk_space_engine
 			const double inner_squared = inner_radius * inner_radius;
 			const double outer_squared = outer_radius * outer_radius;
 			// Store relief relative to the reference sphere. Interpolating the sphere itself sinks the shoreline.
-			DynamicArray<uint16> relief(size_t(global_samples) * global_samples * global_samples, uint16(0));
+			constexpr size_t sample_count = size_t(global_samples) * global_samples * global_samples;
+			DynamicArray<uint16> relief(sample_count, uint16(0));
+			DynamicArray<uint8> materials(sample_count, uint8(default_materials::void_material));
 			size_t sample = 0;
 			for(int z = 0; z < global_samples; ++z)
 			{
@@ -143,14 +183,21 @@ namespace danikk_space_engine
 						if(squared_radius >= inner_squared && squared_radius <= outer_squared)
 						{
 							const double value = planets.getPlanetDensity(planet.id, position, PlanetTerrainMode::cave_field, step);
-							const double base_density = reference_radius - std::sqrt(squared_radius);
+							const double sample_radius = std::sqrt(squared_radius);
+							const double base_density = reference_radius - sample_radius;
 							relief[sample] = encodeDensity(value - base_density, step);
+							// Use the exterior at this direction, including for texels deep in the sampled shell.
+							const double height_above_sea = value + (sample_radius - settings.radius);
+							materials[sample] = height_above_sea >= 0.0 ? default_materials::grass : default_materials::dirt;
 						}
 					}
 				}
 			}
-			allocateVolume(texture, GL_R16F, GL_LINEAR, glm::ivec3(global_samples));
-			glTextureSubImage3D(texture, 0, 0, 0, 0, global_samples, global_samples, global_samples, GL_RED, GL_HALF_FLOAT, relief.data());
+			const glm::ivec3 dimensions(global_samples);
+			allocateVolume(textures.x, GL_R16F, GL_LINEAR, dimensions);
+			allocateVolume(textures.y, GL_R8UI, GL_NEAREST, dimensions);
+			glTextureSubImage3D(textures.x, 0, 0, 0, 0, global_samples, global_samples, global_samples, GL_RED, GL_HALF_FLOAT, relief.data());
+			glTextureSubImage3D(textures.y, 0, 0, 0, 0, global_samples, global_samples, global_samples, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data());
 		}
 
 		bool markAffectedSamples(const PlanetTerrainDirtyRegion& region, const glm::dvec3& minimum, double step, DynamicArray<uint8>& affected)
@@ -293,14 +340,14 @@ namespace danikk_space_engine
 		}
 	}
 
-	ScalarFieldPlanetRenderSystem::ScalarFieldPlanetRenderSystem(World& world) : world(world), density_textures(0, 65)
+	ScalarFieldPlanetRenderSystem::ScalarFieldPlanetRenderSystem(World& world) : world(world), terrain_textures(glm::uvec2(0), 65)
 	{
 	}
 
 	void ScalarFieldPlanetRenderSystem::init()
 	{
 		resetWindow();
-		if(density_textures[0] != 0)
+		if(terrain_textures[0].x != 0)
 		{
 			return;
 		}
@@ -312,8 +359,18 @@ namespace danikk_space_engine
 			danikk_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
 		}
 
-		raycast_shader.load("scalar_field_planet");
+		terrain_raycast_shaders[local_terrain_pass].load("scalar_field_planet_lod");
+		terrain_raycast_shaders[global_terrain_pass].load("scalar_field_planet");
 		terrain_composite_shader.load("scalar_field_planet_composite");
+		for(unsigned id = 0; id < material_layer_count; ++id)
+		{
+			const glm::vec3 color = averageMaterialColor(getMaterial(id));
+			for(Shader& shader : terrain_raycast_shaders)
+			{
+				shader.use();
+				glUniform3f(162 + id, color.r, color.g, color.b);
+			}
+		}
 		const DefaultVertex vertices[] = {
 			{vec3(-1, -1, 0), vec3(0), vec2(0)},
 			{vec3(3, -1, 0), vec3(0), vec2(0)},
@@ -323,8 +380,8 @@ namespace danikk_space_engine
 		fullscreen_mesh.setData(reinterpret_cast<const float*>(vertices), 3 * sizeof(DefaultVertex) / sizeof(float), indices, 3);
 		DefaultVertex::setAttributes();
 		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
-		allocateVolume(density_textures[0], GL_R16F, GL_LINEAR, atlas_size);
-		allocateVolume(material_texture, GL_R8UI, GL_NEAREST, atlas_size);
+		allocateVolume(terrain_textures[0].x, GL_R16F, GL_LINEAR, atlas_size);
+		allocateVolume(terrain_textures[0].y, GL_R8UI, GL_NEAREST, atlas_size);
 	}
 
 	void ScalarFieldPlanetRenderSystem::resetWindow()
@@ -342,17 +399,11 @@ namespace danikk_space_engine
 	{
 		resetWindow();
 		releaseTerrainFramebuffer();
-		if(density_textures[0] != 0)
+		for(glm::uvec2& textures : terrain_textures)
 		{
-			glDeleteTextures(static_cast<GLsizei>(density_textures.size()), density_textures.data());
-			for(uint32& texture : density_textures)
-			{
-				texture = 0;
-			}
-			glDeleteTextures(1, &material_texture);
-			fullscreen_mesh.free();
-			material_texture = 0;
+			releaseTerrainTextures(textures);
 		}
+		fullscreen_mesh.free();
 	}
 
 	void ScalarFieldPlanetRenderSystem::resizeTerrainFramebuffer(const glm::ivec2& size)
@@ -362,37 +413,48 @@ namespace danikk_space_engine
 			return;
 		}
 		releaseTerrainFramebuffer();
-		glCreateFramebuffers(1, &terrain_framebuffer);
-		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_color_texture);
+		glCreateFramebuffers(2, terrain_framebuffers);
+		glCreateTextures(GL_TEXTURE_2D, 2, terrain_color_textures);
 		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_depth_texture);
-		glTextureStorage2D(terrain_color_texture, 1, GL_RGBA8, size.x, size.y);
+		// Local hits store shaded RGB and a linear hit distance in alpha. Only the global
+		// resolve pass writes the final device depth and water opacity.
+		glTextureStorage2D(terrain_color_textures[local_terrain_pass], 1, GL_RGBA32F, size.x, size.y);
+		glTextureStorage2D(terrain_color_textures[global_terrain_pass], 1, GL_RGBA8, size.x, size.y);
 		glTextureStorage2D(terrain_depth_texture, 1, GL_DEPTH_COMPONENT24, size.x, size.y);
-		glTextureParameteri(terrain_color_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTextureParameteri(terrain_color_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glNamedFramebufferTexture(terrain_framebuffer, GL_COLOR_ATTACHMENT0, terrain_color_texture, 0);
-		glNamedFramebufferTexture(terrain_framebuffer, GL_DEPTH_ATTACHMENT, terrain_depth_texture, 0);
-		glNamedFramebufferDrawBuffer(terrain_framebuffer, GL_COLOR_ATTACHMENT0);
-		const GLenum status = glCheckNamedFramebufferStatus(terrain_framebuffer, GL_DRAW_FRAMEBUFFER);
-		if(status != GL_FRAMEBUFFER_COMPLETE)
+		glNamedFramebufferTexture(terrain_framebuffers[global_terrain_pass], GL_DEPTH_ATTACHMENT, terrain_depth_texture, 0);
+		for(int pass = local_terrain_pass; pass <= global_terrain_pass; ++pass)
 		{
-			danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
+			const uint32 color = terrain_color_textures[pass];
+			const uint32 framebuffer = terrain_framebuffers[pass];
+			glTextureParameteri(color, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTextureParameteri(color, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, color, 0);
+			glNamedFramebufferDrawBuffer(framebuffer, GL_COLOR_ATTACHMENT0);
+			const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_DRAW_FRAMEBUFFER);
+			if(status != GL_FRAMEBUFFER_COMPLETE)
+			{
+				danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
+			}
 		}
 		terrain_framebuffer_size = size;
 	}
 
 	void ScalarFieldPlanetRenderSystem::releaseTerrainFramebuffer()
 	{
-		if(terrain_framebuffer == 0)
+		if(terrain_framebuffers[global_terrain_pass] == 0)
 		{
 			return;
 		}
-		glDeleteFramebuffers(1, &terrain_framebuffer);
-		glDeleteTextures(1, &terrain_color_texture);
+		glDeleteFramebuffers(2, terrain_framebuffers);
+		glDeleteTextures(2, terrain_color_textures);
 		glDeleteTextures(1, &terrain_depth_texture);
-		terrain_framebuffer = 0;
-		terrain_color_texture = 0;
+		for(int pass = local_terrain_pass; pass <= global_terrain_pass; ++pass)
+		{
+			terrain_framebuffers[pass] = 0;
+			terrain_color_textures[pass] = 0;
+		}
 		terrain_depth_texture = 0;
 		terrain_framebuffer_size = glm::ivec2(0);
 	}
@@ -407,12 +469,7 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::forgetPlanet(PlanetId planet_id)
 	{
-		uint32& texture = density_textures[planet_id];
-		if(texture != 0)
-		{
-			glDeleteTextures(1, &texture);
-			texture = 0;
-		}
+		releaseTerrainTextures(terrain_textures[planet_id]);
 		if(planet_id == sampled_planet_id)
 		{
 			resetWindow();
@@ -511,7 +568,7 @@ namespace danikk_space_engine
 		}
 		if(glm::all(glm::lessThanEqual(first_changed, last_changed)))
 		{
-			uploadLodSamples(density_textures[0], material_texture, index, first_changed, last_changed, lod.density, lod.materials);
+			uploadLodSamples(terrain_textures[0].x, terrain_textures[0].y, index, first_changed, last_changed, lod.density, lod.materials);
 		}
 		lod.center = center;
 		lod.density_state = state;
@@ -552,10 +609,10 @@ namespace danikk_space_engine
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
 		}
-		uint32& global_texture = density_textures[sampled_planet_id];
-		if(global_texture == 0)
+		glm::uvec2& global_textures = terrain_textures[sampled_planet_id];
+		if(global_textures.x == 0)
 		{
-			buildGlobalReliefTexture(global_texture, planets, *selected_planet);
+			buildGlobalTerrainTextures(global_textures, planets, *selected_planet);
 		}
 
 		const bool terrain_changed = selected_planet->terrain_revision != sampled_terrain_revision;
@@ -615,6 +672,7 @@ namespace danikk_space_engine
 			GLint states[maximum_lod_count] = {};
 			int first_raycast_lod = lod_count;
 			int parent = lod_count;
+			bool has_local_solid_density = false;
 			glm::dvec3 parent_inner_minimum(0.0);
 			glm::dvec3 parent_inner_maximum(0.0);
 			for(int index = lod_count - 1; index >= 0; --index)
@@ -643,6 +701,7 @@ namespace danikk_space_engine
 				window_minimums[index] = glm::vec3(minimum);
 				window_maximums[index] = glm::vec3(maximum);
 				states[index] = lod.density_state;
+				has_local_solid_density |= lod.density_state != empty_density;
 				// A homogeneous window can still contain a surface in its transition band.
 				if(lod.density_state == mixed_density || parent == lod_count || states[parent] != states[index])
 				{
@@ -653,64 +712,80 @@ namespace danikk_space_engine
 				parent_inner_maximum = (maximum - glm::dvec3(transition_cells) - origin) * step;
 			}
 
-			const uint32 global_texture = density_textures[planet->id];
-			if(global_texture != 0)
+			const glm::uvec2 global_textures = terrain_textures[planet->id];
+			if(global_textures.x != 0)
 			{
 				resizeTerrainFramebuffer(glm::max(viewport_size / 2, glm::ivec2(1)));
-				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffer);
 				glViewport(0, 0, terrain_framebuffer_size.x, terrain_framebuffer_size.y);
 				const GLfloat empty_color[4] = {};
 				const GLfloat far_depth = 1.0f;
-				glClearBufferfv(GL_COLOR, 0, empty_color);
-				glClearBufferfv(GL_DEPTH, 0, &far_depth);
-				// Far terrain writes the background depth in both terrain passes.
 				glDepthFunc(GL_LEQUAL);
 				const bool blend_was_enabled = glIsEnabled(GL_BLEND);
-				// Store straight alpha so a ray that exits shallow water can blend with the scene once.
 				glDisable(GL_BLEND);
 
-				raycast_shader.use();
-				camera.applyProjection();
-				glUniform3f(11, front.x, front.y, front.z);
-				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
-				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
-				glUniform1f(15, camera.near_clip_distance);
-				glUniform1f(16, camera.far_clip_distance);
-				glUniform4fv(25, lod_count, &windows[0].x);
-				glUniform1iv(57, lod_count, states);
-				glUniform1i(89, first_raycast_lod);
-				glUniform1i(90, lod_count);
-				glUniform3fv(91, lod_count, &window_minimums[0].x);
-				glUniform3fv(123, lod_count, &window_maximums[0].x);
-				glUniform1f(155, static_cast<float>(terrain_ray_distance));
 				const double camera_radius = glm::length(camera_position);
 				const glm::vec3 sea_up(camera_radius > 0.0 ? camera_position / camera_radius : glm::dvec3(0.0, 0.0, 1.0));
-				glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
-				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 				const double global_step = globalStep(planet_settings);
 				const glm::vec3 global_origin(camera_position / global_step + global_half_side);
 				const double reference_radius = globalReferenceRadius(planet_settings);
 				const double shell_half_width = terrainReliefBound(planet_settings) + std::sqrt(3.0) * global_step;
-				glUniform4f(158, global_origin.x, global_origin.y, global_origin.z, static_cast<float>(global_step));
-				glUniform3f(159, static_cast<float>(reference_radius), static_cast<float>(shell_half_width), static_cast<float>(camera_radius - reference_radius));
-				glUniform3d(160, camera_position.x, camera_position.y, camera_position.z);
-				glBindTextureUnit(0, density_textures[0]);
-				glBindTextureUnit(1, material_texture);
-				glBindTextureUnit(10, global_texture);
-				for(unsigned id = 0; id < material_layer_count; ++id)
+				const double local_reach = std::sqrt(3.0) * cells_per_lod * lodStep(lod_count - 1);
+				const double frustum_far = camera.far_clip_distance * std::sqrt(1.0 + glm::dot(ray_right, ray_right) + glm::dot(ray_up, ray_up));
+				if(!has_local_solid_density && camera_radius - reference_radius > glm::max(local_reach, frustum_far) + shell_half_width)
 				{
-					MaterialDefinition& material = getMaterial(id);
-					Texture& texture = material.texture.isNull() ? white_texture : material.texture;
-					glBindTextureUnit(2 + id, texture.handle());
-					glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
+					first_raycast_lod = lod_count;
 				}
-				fullscreen_mesh.draw();
+				glBindTextureUnit(0, terrain_textures[0].x);
+				glBindTextureUnit(1, terrain_textures[0].y);
+				glBindTextureUnit(10, global_textures.x);
+				glBindTextureUnit(11, global_textures.y);
+				const int first_pass = first_raycast_lod < lod_count ? local_terrain_pass : global_terrain_pass;
+				for(int pass = first_pass; pass <= global_terrain_pass; ++pass)
+				{
+					glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffers[pass]);
+					glClearBufferfv(GL_COLOR, 0, empty_color);
+					terrain_raycast_shaders[pass].use();
+					glUniform3f(11, front.x, front.y, front.z);
+					glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
+					glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
+					glUniform1f(15, camera.near_clip_distance);
+					glUniform1f(16, camera.far_clip_distance);
+					glUniform4fv(25, lod_count, &windows[0].x);
+					glUniform1iv(57, lod_count, states);
+					glUniform1i(89, first_raycast_lod);
+					glUniform1i(90, lod_count);
+					glUniform3fv(91, lod_count, &window_minimums[0].x);
+					glUniform3fv(123, lod_count, &window_maximums[0].x);
+					glUniform1f(155, static_cast<float>(terrain_ray_distance));
+					glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
+					glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
+					glUniform4f(158, global_origin.x, global_origin.y, global_origin.z, static_cast<float>(global_step));
+					glUniform3f(159, static_cast<float>(reference_radius), static_cast<float>(shell_half_width), static_cast<float>(camera_radius - reference_radius));
+					if(pass == local_terrain_pass)
+					{
+						for(unsigned id = 0; id < material_layer_count; ++id)
+						{
+							MaterialDefinition& material = getMaterial(id);
+							Texture& texture = material.texture.isNull() ? white_texture : material.texture;
+							glBindTextureUnit(2 + id, texture.handle());
+							glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
+						}
+					}
+					else
+					{
+						glClearBufferfv(GL_DEPTH, 0, &far_depth);
+						camera.applyProjection();
+						glUniform3d(160, camera_position.x, camera_position.y, camera_position.z);
+						glBindTextureUnit(12, terrain_color_textures[local_terrain_pass]);
+					}
+					fullscreen_mesh.draw();
+				}
 
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
 				terrain_composite_shader.use();
 				glEnable(GL_BLEND);
-				glBindTextureUnit(0, terrain_color_texture);
+				glBindTextureUnit(0, terrain_color_textures[global_terrain_pass]);
 				glBindTextureUnit(1, terrain_depth_texture);
 				fullscreen_mesh.draw();
 				if(!blend_was_enabled)

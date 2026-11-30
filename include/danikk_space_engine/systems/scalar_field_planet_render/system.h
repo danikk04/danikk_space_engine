@@ -34,14 +34,14 @@ namespace danikk_space_engine
 		};
 
 		World& world;
-		Shader raycast_shader;
+		Shader terrain_raycast_shaders[2];
 		Shader terrain_composite_shader;
 		Mesh fullscreen_mesh;
-		// Slot zero is the local atlas. Slots 1 to 64 match PlanetSystem's planet IDs.
-		Array<uint32, 65> density_textures;
-		uint32 material_texture = 0;
-		uint32 terrain_framebuffer = 0;
-		uint32 terrain_color_texture = 0;
+		// Each pair holds the field and material textures. Slot zero holds the local atlases.
+		// Slots 1 to 64 match PlanetSystem's planet IDs.
+		Array<glm::uvec2, 65> terrain_textures;
+		uint32 terrain_framebuffers[2] = {};
+		uint32 terrain_color_textures[2] = {};
 		uint32 terrain_depth_texture = 0;
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		PlanetId sampled_planet_id = 0;
