@@ -41,14 +41,31 @@ bool findSurface(int lod, int parent, vec3 direction, float start, float end, fl
 	return false;
 }
 
-vec3 surfaceNormal(int lod, int parent, vec3 position, vec3 direction, float delta)
+vec3 surfaceNormal(int lod, int parent, vec3 ray_offset, vec3 direction)
 {
-	vec3 dx = vec3(delta, 0.0, 0.0);
-	vec3 dy = vec3(0.0, delta, 0.0);
-	vec3 dz = vec3(0.0, 0.0, delta);
+	vec3 position = lodPosition(lod, ray_offset);
+	vec3 gradient = rawGradient(lod, position);
+	float weight = transitionWeight(lod, position);
+	if(parent < lod_count && weight > 0.0)
+	{
+		vec3 parent_position = lodPosition(parent, ray_offset);
+		float local_density = rawDensity(lod, position);
+		float parent_density = rawDensity(parent, parent_position);
+		gradient = mix(gradient, rawGradient(parent, parent_position), weight);
+
+		vec3 distance_to_minimum = position - lod_minimums[lod];
+		vec3 distance_to_maximum = lod_maximums[lod] - position;
+		vec3 edge_distance = min(distance_to_minimum, distance_to_maximum);
+		int axis = edge_distance.x <= edge_distance.y && edge_distance.x <= edge_distance.z ? 0
+			: edge_distance.y <= edge_distance.z ? 1 : 2;
+		float transition_position = clamp(edge_distance[axis] / transition_cells, 0.0, 1.0);
+		float axis_direction = distance_to_minimum[axis] <= distance_to_maximum[axis] ? 1.0 : -1.0;
+		vec3 transition_gradient = vec3(0.0);
+		transition_gradient[axis] = -6.0 * transition_position * (1.0 - transition_position)
+			* axis_direction / (transition_cells * lod_windows[lod].w);
+		gradient += (parent_density - local_density) * transition_gradient;
+	}
 	// Density is positive on the solid side, so the outward normal opposes the gradient.
-	vec3 outward = vec3(traceDensity(lod, parent, position - dx) - traceDensity(lod, parent, position + dx),
-		traceDensity(lod, parent, position - dy) - traceDensity(lod, parent, position + dy),
-		traceDensity(lod, parent, position - dz) - traceDensity(lod, parent, position + dz));
+	vec3 outward = -gradient;
 	return dot(outward, outward) > 1e-10 ? normalize(outward) : -direction;
 }

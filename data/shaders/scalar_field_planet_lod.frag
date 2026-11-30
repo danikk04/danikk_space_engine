@@ -4,6 +4,7 @@ layout(location = 17) uniform vec3 material_colors[8];
 layout(binding = 0) uniform sampler3D density_atlas;
 layout(binding = 1) uniform usampler3D material_atlas;
 layout(binding = 2) uniform sampler2D material_textures[8];
+layout(binding = 10) uniform sampler3D gradient_atlas;
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;
@@ -18,6 +19,13 @@ float rawDensity(int lod, vec3 position)
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	texel.z += float(lod * samples_per_lod);
 	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * lod_windows[lod].w;
+}
+
+vec3 rawGradient(int lod, vec3 position)
+{
+	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
+	texel.z += float(lod * samples_per_lod);
+	return textureLod(gradient_atlas, (texel + 0.5) / vec3(textureSize(gradient_atlas, 0)), 0.0).rgb;
 }
 
 float transitionWeight(int lod, vec3 position)
@@ -170,6 +178,6 @@ void main()
 		discard;
 	}
 	vec3 position = direction * distance;
-	vec3 normal = surfaceNormal(lod, parent, position, direction, lod_windows[lod].w * 0.5);
+	vec3 normal = surfaceNormal(lod, parent, position, direction);
 	out_color = vec4(localTerrainColor(lod, parent, position, normal) * terrainBrightness(normal), distance);
 }

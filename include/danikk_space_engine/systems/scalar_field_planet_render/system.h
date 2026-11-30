@@ -10,7 +10,7 @@ namespace danikk_space_engine
 	class World;
 	class PlanetSystem;
 
-	/** @brief Raycasts local density windows and a cached global density field. */
+	/** @brief Raycasts local density windows stored in 3D texture atlases. */
 	class ScalarFieldPlanetRenderSystem
 	{
 	public:
@@ -38,6 +38,7 @@ namespace danikk_space_engine
 		Shader terrain_composite_shader;
 		Mesh fullscreen_mesh;
 		glm::uvec2 local_terrain_textures = glm::uvec2(0);
+		uint32 local_gradient_texture = 0;
 		uint32 terrain_framebuffers[2] = {};
 		uint32 terrain_color_textures[2] = {};
 		uint32 terrain_depth_texture = 0;

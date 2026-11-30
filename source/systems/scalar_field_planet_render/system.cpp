@@ -126,6 +126,46 @@ namespace danikk_space_engine
 			glTextureParameteri(texture, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 		}
 
+		bool hasChangedSamples(const glm::ivec3& first, const glm::ivec3& last)
+		{
+			return glm::all(glm::lessThanEqual(first, last));
+		}
+
+		void buildDensityGradient(const DynamicArray<uint16>& density, const glm::ivec3& density_first,
+			const glm::ivec3& density_last, DynamicArray<uint16>& gradient,
+			glm::ivec3& gradient_first, glm::ivec3& gradient_last)
+		{
+			gradient_first = glm::max(density_first - glm::ivec3(1), glm::ivec3(0));
+			gradient_last = glm::min(density_last + glm::ivec3(1), glm::ivec3(cells_per_lod));
+			gradient.resize(lod_sample_count * 3, uint16(0));
+			for(int z = gradient_first.z; z <= gradient_last.z; ++z)
+			{
+				for(int y = gradient_first.y; y <= gradient_last.y; ++y)
+				{
+					for(int x = gradient_first.x; x <= gradient_last.x; ++x)
+					{
+						const int left_x = glm::max(0, x - 1);
+						const int right_x = glm::min(cells_per_lod, x + 1);
+						const int lower_y = glm::max(0, y - 1);
+						const int upper_y = glm::min(cells_per_lod, y + 1);
+						const int lower_z = glm::max(0, z - 1);
+						const int upper_z = glm::min(cells_per_lod, z + 1);
+						// Density is stored divided by the LOD step, which cancels the spacing in world units.
+						const float gradient_x = (glm::unpackHalf1x16(density[sampleIndex(right_x, y, z)])
+							- glm::unpackHalf1x16(density[sampleIndex(left_x, y, z)])) / float(right_x - left_x);
+						const float gradient_y = (glm::unpackHalf1x16(density[sampleIndex(x, upper_y, z)])
+							- glm::unpackHalf1x16(density[sampleIndex(x, lower_y, z)])) / float(upper_y - lower_y);
+						const float gradient_z = (glm::unpackHalf1x16(density[sampleIndex(x, y, upper_z)])
+							- glm::unpackHalf1x16(density[sampleIndex(x, y, lower_z)])) / float(upper_z - lower_z);
+						const size_t index = sampleIndex(x, y, z) * 3;
+						gradient[index] = glm::packHalf1x16(glm::clamp(gradient_x, -65504.0f, 65504.0f));
+						gradient[index + 1] = glm::packHalf1x16(glm::clamp(gradient_y, -65504.0f, 65504.0f));
+						gradient[index + 2] = glm::packHalf1x16(glm::clamp(gradient_z, -65504.0f, 65504.0f));
+					}
+				}
+			}
+		}
+
 		void releaseTerrainTextures(glm::uvec2& textures)
 		{
 			if(textures.x != 0 || textures.y != 0)
@@ -252,8 +292,10 @@ namespace danikk_space_engine
 			}
 		}
 
-		void uploadLodSamples(uint32 density_texture, uint32 material_texture, int lod,
-			const glm::ivec3& first, const glm::ivec3& last, const DynamicArray<uint16>& density, const DynamicArray<uint8>& materials)
+		void uploadLodSamples(uint32 density_texture, uint32 material_texture, uint32 gradient_texture, int lod,
+			const glm::ivec3& first, const glm::ivec3& last, const DynamicArray<uint16>& density,
+			const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient,
+			const glm::ivec3& gradient_first, const glm::ivec3& gradient_last)
 		{
 			PROFILER_WATCH();
 			const glm::ivec3 extent = last - first + glm::ivec3(1);
@@ -270,6 +312,15 @@ namespace danikk_space_engine
 			const int atlas_z = lod * samples_per_lod + first.z;
 			glTextureSubImage3D(density_texture, 0, first.x, first.y, atlas_z, extent.x, extent.y, extent.z, GL_RED, GL_HALF_FLOAT, density.data() + first_index);
 			glTextureSubImage3D(material_texture, 0, first.x, first.y, atlas_z, extent.x, extent.y, extent.z, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data() + first_index);
+			if(!gradient.empty() && hasChangedSamples(gradient_first, gradient_last))
+			{
+				const glm::ivec3 gradient_extent = gradient_last - gradient_first + glm::ivec3(1);
+				const size_t gradient_first_index = sampleIndex(gradient_first.x, gradient_first.y, gradient_first.z) * 3;
+				const int gradient_atlas_z = lod * samples_per_lod + gradient_first.z;
+				glTextureSubImage3D(gradient_texture, 0, gradient_first.x, gradient_first.y, gradient_atlas_z,
+					gradient_extent.x, gradient_extent.y, gradient_extent.z, GL_RGB, GL_HALF_FLOAT,
+					gradient.data() + gradient_first_index);
+			}
 			glPixelStorei(GL_UNPACK_ALIGNMENT, old_alignment);
 			glPixelStorei(GL_UNPACK_ROW_LENGTH, old_row_length);
 			glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, old_image_height);
@@ -316,6 +367,7 @@ namespace danikk_space_engine
 		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
 		allocateVolume(local_terrain_textures.x, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(local_terrain_textures.y, GL_R8UI, GL_NEAREST, atlas_size);
+		allocateVolume(local_gradient_texture, GL_RGB16F, GL_LINEAR, atlas_size);
 	}
 
 	void ScalarFieldPlanetRenderSystem::resetWindow()
@@ -335,6 +387,11 @@ namespace danikk_space_engine
 		resetWindow();
 		releaseTerrainFramebuffer();
 		releaseTerrainTextures(local_terrain_textures);
+		if(local_gradient_texture != 0)
+		{
+			glDeleteTextures(1, &local_gradient_texture);
+			local_gradient_texture = 0;
+		}
 		fullscreen_mesh.free();
 	}
 
@@ -431,6 +488,8 @@ namespace danikk_space_engine
 		lod.materials.resize(lod_sample_count);
 		glm::ivec3 first_changed = rebuild ? glm::ivec3(0) : glm::ivec3(samples_per_lod);
 		glm::ivec3 last_changed = rebuild ? glm::ivec3(cells_per_lod) : glm::ivec3(-1);
+		glm::ivec3 first_density_changed = first_changed;
+		glm::ivec3 last_density_changed = last_changed;
 		int state = 0;
 		for(int z = 0; z < samples_per_lod; ++z)
 		{
@@ -447,8 +506,11 @@ namespace danikk_space_engine
 						if(lod.density[sample] != encoded)
 						{
 							lod.density[sample] = encoded;
-							first_changed = glm::min(first_changed, glm::ivec3(x, y, z));
-							last_changed = glm::max(last_changed, glm::ivec3(x, y, z));
+							const glm::ivec3 position(x, y, z);
+							first_changed = glm::min(first_changed, position);
+							last_changed = glm::max(last_changed, position);
+							first_density_changed = glm::min(first_density_changed, position);
+							last_density_changed = glm::max(last_density_changed, position);
 						}
 					}
 					state |= densityState(lod.density[sample]);
@@ -505,7 +567,16 @@ namespace danikk_space_engine
 		}
 		if(glm::all(glm::lessThanEqual(first_changed, last_changed)))
 		{
-			uploadLodSamples(local_terrain_textures.x, local_terrain_textures.y, index, first_changed, last_changed, lod.density, lod.materials);
+			DynamicArray<uint16> gradient;
+			glm::ivec3 gradient_first(samples_per_lod);
+			glm::ivec3 gradient_last(-1);
+			if(hasChangedSamples(first_density_changed, last_density_changed))
+			{
+				buildDensityGradient(lod.density, first_density_changed, last_density_changed,
+					gradient, gradient_first, gradient_last);
+			}
+			uploadLodSamples(local_terrain_textures.x, local_terrain_textures.y, local_gradient_texture,
+				index, first_changed, last_changed, lod.density, lod.materials, gradient, gradient_first, gradient_last);
 		}
 		lod.center = center;
 		lod.density_state = state;
@@ -670,6 +741,7 @@ namespace danikk_space_engine
 				const glm::vec3 sea_up(camera_radius > 0.0 ? camera_position / camera_radius : glm::dvec3(0.0, 0.0, 1.0));
 				glBindTextureUnit(0, local_terrain_textures.x);
 				glBindTextureUnit(1, local_terrain_textures.y);
+				glBindTextureUnit(10, local_gradient_texture);
 				for(int pass = local_terrain_pass; pass <= resolve_terrain_pass; ++pass)
 				{
 					glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffers[pass]);
