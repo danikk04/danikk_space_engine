@@ -34,12 +34,10 @@ namespace danikk_space_engine
 		};
 
 		World& world;
-		Shader terrain_raycast_shaders[2];
+		Shader terrain_raycast_shaders[3];
 		Shader terrain_composite_shader;
 		Mesh fullscreen_mesh;
-		// Each pair holds the field and material textures. Slot zero holds the local atlases.
-		// Slots 1 to 64 match PlanetSystem's planet IDs.
-		Array<glm::uvec2, 65> terrain_textures;
+		glm::uvec2 local_terrain_textures = glm::uvec2(0);
 		uint32 terrain_framebuffers[2] = {};
 		uint32 terrain_color_textures[2] = {};
 		uint32 terrain_depth_texture = 0;
@@ -47,11 +45,12 @@ namespace danikk_space_engine
 		PlanetId sampled_planet_id = 0;
 		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
 		uint64 sampled_terrain_revision = 0;
+		int sampled_lod_base_level = -1;
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
 
 		void resetWindow();
 		void resizeTerrainFramebuffer(const glm::ivec2& size);
 		void releaseTerrainFramebuffer();
-		void refreshLod(const PlanetSystem& planets, PlanetId planet_id, int lod, const glm::dvec3& center, bool rebuild);
+		void refreshLod(const PlanetSystem& planets, PlanetId planet_id, int lod, int base_lod_level, const glm::dvec3& center, bool rebuild);
 	};
 }

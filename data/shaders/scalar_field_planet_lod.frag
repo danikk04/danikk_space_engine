@@ -34,8 +34,10 @@ float traceDensity(int lod, int parent, vec3 ray_offset)
 	float weight = transitionWeight(lod, position);
 	if(weight > 0.0)
 	{
-		float parent_density = parent == lod_count ? globalDensity(ray_offset) : rawDensity(parent, lodPosition(parent, ray_offset));
-		density = mix(density, parent_density, weight);
+		if(parent < lod_count)
+		{
+			density = mix(density, rawDensity(parent, lodPosition(parent, ray_offset)), weight);
+		}
 	}
 	return density;
 }
@@ -130,12 +132,6 @@ bool findLocalTerrain(vec3 direction, float start, float maximum_distance, out f
 vec3 localTerrainColor(int hit_lod, int hit_parent, vec3 position, vec3 normal)
 {
 	float distance = length(position);
-	float global_fade_start = max(detail_fade_end, global_window.w);
-	float global_weight = smoothstep(global_fade_start, 2.0 * global_fade_start, distance);
-	if(global_weight >= 1.0)
-	{
-		return globalTerrainColor(position);
-	}
 	vec3 local_position = lodPosition(hit_lod, position);
 	uint material = surfaceMaterial(hit_lod, local_position);
 	float transition = transitionWeight(hit_lod, local_position);
@@ -153,14 +149,6 @@ vec3 localTerrainColor(int hit_lod, int hit_parent, vec3 position, vec3 normal)
 		vec3 detailed_color = sampleMaterialTexture(material, uv) * material_colors[material];
 		surface_color = mix(surface_color, detailed_color, detail_weight);
 	}
-	if(hit_parent == lod_count)
-	{
-		global_weight = max(global_weight, transition);
-	}
-	if(global_weight > 0.0)
-	{
-		surface_color = mix(surface_color, globalTerrainColor(position), global_weight);
-	}
 	return surface_color;
 }
 
@@ -172,7 +160,6 @@ void main()
 	{
 		discard;
 	}
-	setupTerrainRay();
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
 	float distance;

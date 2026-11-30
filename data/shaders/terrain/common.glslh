@@ -13,43 +13,18 @@ layout(location = 89) uniform int first_raycast_lod;
 layout(location = 90) uniform int lod_count;
 layout(location = 91) uniform vec3 lod_minimums[16];
 layout(location = 123) uniform vec3 lod_maximums[16];
-layout(location = 154) uniform int camera_inside_terrain;
 layout(location = 155) uniform float terrain_ray_distance;
-layout(location = 156) uniform vec4 sea_sphere;
 layout(location = 157) uniform float camera_sea_altitude;
-layout(location = 158) uniform vec4 global_window;
-layout(location = 159) uniform vec3 global_shell;
 layout(location = 162) uniform vec3 distant_material_colors[8];
 
-layout(binding = 10) uniform sampler3D global_relief;
-layout(binding = 11) uniform usampler3D global_materials;
-
 // Layout shared with ScalarFieldPlanetRenderSystem. Origins are in local sample units.
-const int cells_per_lod = 16;
+const int cells_per_lod = 32;
 const int samples_per_lod = cells_per_lod + 1;
 const float transition_cells = 1.0;
 const int empty_density = 1;
 const int mixed_density = 3;
-// The longest chord is the diagonal of 16 cells, sampled every half cell.
-const int maximum_steps = 56;
-// The 256-sample cube has 255 cells per axis.
-const int maximum_global_steps = 884;
-const float water_trace_distance = 5.0;
-
-vec3 ray_radial_up;
-float ray_sea_altitude;
-float ray_global_altitude;
-vec3 global_sample_origin;
-
-float globalDensity(vec3 ray_offset)
-{
-	vec3 texel = global_sample_origin + ray_offset / global_window.w;
-	float relief = textureLod(global_relief, (texel + 0.5) / vec3(textureSize(global_relief, 0)), 0.0).r * global_window.w;
-	float reference_radius = global_shell.x;
-	vec3 position = ray_radial_up * (reference_radius + ray_global_altitude) + ray_offset;
-	return (reference_radius - length(position)) + relief;
-}
-
+// The longest chord is the diagonal of 32 cells, sampled every half cell.
+const int maximum_steps = 112;
 int nextReadyLod(int lod)
 {
 	for(int next = lod + 1; next < lod_count; ++next)
@@ -71,31 +46,6 @@ float exitDistance(int lod, vec3 direction, float inset)
 	return min(distances.x, min(distances.y, distances.z)) * lod_windows[lod].w;
 }
 
-bool intersectSphere(vec3 direction, float radius, float altitude, out vec2 interval)
-{
-	float b = (radius + altitude) * dot(ray_radial_up, direction);
-	// Using altitude avoids subtracting two nearly equal squared planetary radii.
-	float c = altitude * (2.0 * radius + altitude);
-	float discriminant = b * b - c;
-	if(discriminant <= 0.0)
-	{
-		return false;
-	}
-	float root = sqrt(discriminant);
-	float distance = -b - (b >= 0.0 ? root : -root);
-	float other_distance = c / distance;
-	interval = vec2(min(distance, other_distance), max(distance, other_distance));
-	return true;
-}
-
-vec3 globalTerrainColor(vec3 position)
-{
-	vec3 texel = global_sample_origin + position / global_window.w;
-	vec3 coordinates = (texel + 0.5) / vec3(textureSize(global_materials, 0));
-	uint material = textureLod(global_materials, coordinates, 0.0).r;
-	return distant_material_colors[material != 0u ? material : 2u];
-}
-
 float terrainBrightness(vec3 normal)
 {
 	vec3 camera_right = normalize(ray_right);
@@ -106,41 +56,10 @@ float terrainBrightness(vec3 normal)
 	return brightness;
 }
 
-float seaAltitudeAt(vec3 offset)
-{
-	float radius = sea_sphere.w;
-	float altitude = ray_sea_altitude;
-	float camera_radius = radius + altitude;
-	float squared_difference = altitude * (radius + camera_radius)
-		+ 2.0 * camera_radius * dot(ray_radial_up, offset) + dot(offset, offset);
-	return squared_difference / (length(ray_radial_up * camera_radius + offset) + radius);
-}
-
-vec3 shadeWater(vec3 direction, float distance)
-{
-	vec3 normal = normalize(ray_radial_up * (sea_sphere.w + ray_sea_altitude) + direction * distance);
-	vec3 deep_color = vec3(0.025, 0.13, 0.28);
-	float grazing = pow(1.0 - clamp(abs(dot(normal, direction)), 0.0, 1.0), 5.0);
-	return mix(deep_color, vec3(0.29, 0.46, 0.65), grazing * 0.65);
-}
-
-float waterTransmission(float path_length)
-{
-	return 0.5 * clamp(1.0 - path_length / water_trace_distance, 0.0, 1.0);
-}
-
-void setupTerrainRay()
-{
-	ray_radial_up = sea_sphere.xyz;
-	ray_sea_altitude = camera_sea_altitude;
-	ray_global_altitude = global_shell.z;
-	global_sample_origin = global_window.xyz;
-}
-
 bool shouldRebaseRay(float forward_fraction)
 {
 	float local_reach = sqrt(3.0) * float(cells_per_lod) * exp2(float(lod_count - 1));
-	if(global_shell.z <= max(local_reach, far_clip / forward_fraction) + global_shell.y)
+	if(camera_sea_altitude <= max(local_reach, far_clip / forward_fraction))
 	{
 		return false;
 	}
@@ -153,31 +72,4 @@ bool shouldRebaseRay(float forward_fraction)
 		}
 	}
 	return true;
-}
-
-float localWindowExit(vec3 direction)
-{
-	for(int lod = lod_count - 1; lod >= first_raycast_lod; --lod)
-	{
-		if(lod_states[lod] != 0)
-		{
-			return exitDistance(lod, direction, 0.0);
-		}
-	}
-	return 0.0;
-}
-
-// Returns entry, exit and the maximum distance to trace. Negative entry means no water.
-vec3 traceThroughWater(vec3 direction, float start, float maximum_distance)
-{
-	vec2 interval;
-	if(!intersectSphere(direction, sea_sphere.w, ray_sea_altitude, interval) || interval.y <= start
-		|| interval.x > maximum_distance)
-	{
-		return vec3(-1.0, -1.0, maximum_distance);
-	}
-	float entry = max(0.0, interval.x);
-	float cutoff = entry + water_trace_distance;
-	float limit = cutoff <= interval.y ? min(maximum_distance, cutoff) : maximum_distance;
-	return vec3(entry, interval.y, limit);
 }

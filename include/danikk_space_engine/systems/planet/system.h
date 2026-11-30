@@ -109,11 +109,16 @@ namespace danikk_space_engine
 		/**
 		 * @brief Samples a planet-local grid from its first sample using a positive step in metres.
 		 * @param sample_counts Number of samples per axis, including both ends.
-		 * @param sample_mask Optional mask in x-fastest order. Zero entries produce void.
+		 * @param materials Destination in x-fastest order; unselected or void samples keep their value.
+		 * @param first_changed Minimum changed sample coordinate, updated by this call.
+		 * @param last_changed Maximum changed sample coordinate, updated by this call.
+		 * @param sample_mask Optional mask in x-fastest order. Zero entries are left untouched.
 		 * @param exterior_mask Optional mask of samples representing the natural exterior at coarse resolution.
+		 * @return False when the dimensions, destination, or masks are invalid.
 		 */
-		DynamicArray<MaterialId> getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
+		bool getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
 			const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode,
+			std::span<uint8> materials, glm::ivec3& first_changed, glm::ivec3& last_changed,
 			std::span<const uint8> sample_mask = {}, std::span<const uint8> exterior_mask = {}) const;
 		/**
 		 * @brief Computes signed height relative to the edited planet surface.

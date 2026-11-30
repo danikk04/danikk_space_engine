@@ -194,8 +194,22 @@ namespace danikk_space_engine
 			return material_id;
 		}
 
+		void updateChangedBounds(size_t index, const glm::ivec3& position, uint8 material, std::span<uint8> materials,
+			glm::ivec3& first_changed, glm::ivec3& last_changed)
+		{
+			if(materials[index] == material)
+			{
+				return;
+			}
+			materials[index] = material;
+			first_changed = glm::min(first_changed, position);
+			last_changed = glm::max(last_changed, position);
+		}
+
 		void applyChunkMaterialEdits(const PlanetTerrainEdits& edits, const glm::dvec3& first_position,
-			const glm::ivec3& sample_counts, double step, std::span<const uint8> sample_mask, DynamicArray<MaterialId>& materials)
+			const glm::ivec3& sample_counts, double step, std::span<const uint8> sample_mask,
+			DynamicArray<uint8>& assigned, std::span<uint8> materials,
+			glm::ivec3& first_changed, glm::ivec3& last_changed)
 		{
 			const glm::dvec3 last_sample(sample_counts - glm::ivec3(1));
 			const auto candidates = edits.collectIntersectingEdits(first_position, first_position + last_sample * step);
@@ -220,7 +234,7 @@ namespace danikk_space_engine
 						for(int x = first.x; x <= last.x; ++x)
 						{
 							const size_t index = z * plane + y * row + x;
-							if(materials[index] != default_materials::void_material || (!sample_mask.empty() && sample_mask[index] == 0))
+							if(assigned[index] != 0 || (!sample_mask.empty() && sample_mask[index] == 0))
 							{
 								continue;
 							}
@@ -228,7 +242,15 @@ namespace danikk_space_engine
 							const glm::dvec3 delta = position - edit.getCenter();
 							if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
 							{
-								materials[index] = edit.applyToMaterial(position, default_materials::void_material);
+								const MaterialId material = edit.applyToMaterial(position, default_materials::void_material);
+								if(material != default_materials::void_material)
+								{
+									const uint8 packed_material = material <= default_materials::dirt
+										? static_cast<uint8>(material) : static_cast<uint8>(default_materials::stone);
+									updateChangedBounds(index, glm::ivec3(x, y, z), packed_material,
+										materials, first_changed, last_changed);
+									assigned[index] = 1;
+								}
 							}
 						}
 					}
@@ -262,31 +284,34 @@ namespace danikk_space_engine
 		return material;
 	}
 
-	DynamicArray<MaterialId> PlanetSystem::getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
+	bool PlanetSystem::getPlanetMaterialChunk(PlanetId planet_id, const glm::dvec3& first_position,
 		const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode,
+		std::span<uint8> materials, glm::ivec3& first_changed, glm::ivec3& last_changed,
 		std::span<const uint8> sample_mask, std::span<const uint8> exterior_mask) const
 	{
 		if(!std::isfinite(step) || step <= 0.0 || glm::any(glm::lessThanEqual(sample_counts, glm::ivec3(0))))
 		{
-			return {};
+			return false;
 		}
 		constexpr size_t maximum_sample_count = std::numeric_limits<size_t>::max() / sizeof(MaterialId);
 		const size_t row = sample_counts.x;
 		if(row > maximum_sample_count / sample_counts.y / sample_counts.z)
 		{
-			return {};
+			return false;
 		}
 		const size_t count = row * sample_counts.y * sample_counts.z;
-		if((!sample_mask.empty() && sample_mask.size() != count) || (!exterior_mask.empty() && exterior_mask.size() != count))
+		if(materials.size() != count || (!sample_mask.empty() && sample_mask.size() != count)
+			|| (!exterior_mask.empty() && exterior_mask.size() != count))
 		{
-			return {};
+			return false;
 		}
 		const PlanetData& planet = getPlanet(planet_id);
 		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
-		DynamicArray<MaterialId> materials(count, default_materials::void_material);
+		DynamicArray<uint8> assigned(count, uint8(0));
 		if(includesEdits(mode))
 		{
-			applyChunkMaterialEdits(planet.terrain_edits, first_position, sample_counts, step, sample_mask, materials);
+			applyChunkMaterialEdits(planet.terrain_edits, first_position, sample_counts, step,
+				sample_mask, assigned, materials, first_changed, last_changed);
 		}
 		size_t index = 0;
 		for(int z = 0; z < sample_counts.z; ++z)
@@ -295,26 +320,37 @@ namespace danikk_space_engine
 			{
 				for(int x = 0; x < sample_counts.x; ++x, ++index)
 				{
-					if(materials[index] == default_materials::void_material && (sample_mask.empty() || sample_mask[index] != 0))
+					if(assigned[index] == 0 && (sample_mask.empty() || sample_mask[index] != 0))
 					{
+						MaterialId material = default_materials::void_material;
 						if(!exterior_mask.empty() && exterior_mask[index] != 0)
 						{
 							const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
 							const double radius = glm::length(position);
 							const glm::dvec3 direction = radius > 0.0 ? position / radius : glm::dvec3(0.0, 0.0, 1.0);
 							const double continentality = sampleContinentality(direction * default_planet_radius, settings.noise_seed);
-							materials[index] = continentality < 0.0 ? default_materials::dirt : default_materials::grass;
+							material = continentality < 0.0 ? default_materials::dirt : default_materials::grass;
 						}
 						else
 						{
 							const glm::dvec3 position = first_position + glm::dvec3(x, y, z) * step;
-							materials[index] = sampleBasePlanetMaterial(position, settings);
+							material = sampleBasePlanetMaterial(position, settings);
+						}
+						if(material != default_materials::void_material)
+						{
+							const uint8 packed_material = material <= default_materials::dirt
+								? static_cast<uint8>(material) : static_cast<uint8>(default_materials::stone);
+							const int x = static_cast<int>(index % row);
+							const int y = static_cast<int>((index / row) % sample_counts.y);
+							const int z = static_cast<int>(index / (row * sample_counts.y));
+							updateChangedBounds(index, glm::ivec3(x, y, z), packed_material,
+								materials, first_changed, last_changed);
 						}
 					}
 				}
 			}
 		}
-		return materials;
+		return true;
 	}
 
 	double PlanetSystem::getPlanetSurfaceRadius(PlanetId planet_id,
