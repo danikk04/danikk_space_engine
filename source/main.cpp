@@ -20,6 +20,7 @@
 #include <danikk_engine/input.h>
 #include <danikk_engine/render_statistics.h>
 #include <danikk_framework/memory.h>
+#include <danikk_framework/thread.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/controller/controller.h>
@@ -306,6 +307,7 @@ namespace danikk_engine_game
 	void end()
 	{
 		config.save();
+		danikk_framework::shutdownTaskPool();
 		world.shutdown();
 		getLocalizationSystem().shutdown();
 	}
@@ -322,6 +324,7 @@ namespace danikk_engine_game
      */
     void begin()
     {
+		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 		config.load();
