@@ -664,6 +664,8 @@ namespace danikk_space_engine
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
 			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
+			const bool camera_inside_terrain = world.getPlanetSystem().getPlanetDensity(planet->id, camera_position,
+				PlanetTerrainMode::cave_field_with_edits) > 0.0;
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
 			const int lod_count = activeLodCount(camera, terrain_ray_distance, maximum_lod_count);
 			glm::vec4 windows[maximum_lod_count] = {};
@@ -756,6 +758,7 @@ namespace danikk_space_engine
 					glUniform1i(90, lod_count);
 					glUniform3fv(91, lod_count, &window_minimums[0].x);
 					glUniform3fv(123, lod_count, &window_maximums[0].x);
+					glUniform1i(154, camera_inside_terrain ? 1 : 0);
 					glUniform1f(155, static_cast<float>(terrain_ray_distance));
 					glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
 					glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));

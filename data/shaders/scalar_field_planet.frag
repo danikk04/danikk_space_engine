@@ -72,7 +72,8 @@ void main()
 		start = max(0.0, float(double(start) - ray_base_distance));
 		maximum_distance = float(2.0 * outer_radius);
 	}
-	vec3 water = traceThroughWater(direction, start, maximum_distance);
+	vec3 water = camera_inside_terrain != 0 ? vec3(-1.0, -1.0, maximum_distance)
+		: traceThroughWater(direction, start, maximum_distance);
 	float water_entry = water.x;
 	float water_exit = water.y;
 	float terrain_limit = water.z;
