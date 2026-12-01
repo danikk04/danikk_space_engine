@@ -36,7 +36,7 @@ namespace danikk_space_engine
 	{
 		if(skin_atlas.isNull())
 		{
-			skin_atlas = Texture("minecraft_skins/human_skin_atlas", texture_filters::nearest);
+			skin_atlas.load("minecraft_skins/human_skin_atlas", texture_filters::nearest);
 		}
 		skin_regions.resize(skin_slot_count);
 		for(uint32 slot = 0; slot < skin_slot_count; ++slot)
@@ -50,7 +50,7 @@ namespace danikk_space_engine
 	{
 		body_mesh.free();
 		overlay_mesh.free();
-		skin_atlas = Texture();
+		skin_atlas.free();
 		skin_regions = DynamicArray<SkinAtlasRegion>();
 		body_geometry = DynamicMesh<DefaultVertex>();
 		overlay_geometry = DynamicMesh<DefaultVertex>();

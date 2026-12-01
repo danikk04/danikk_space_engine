@@ -10,8 +10,30 @@ namespace danikk_space_engine
 	}
 
 	HumanSkin::HumanSkin(const char* name, const char* texture_name, HumanSkinModelType model_type)
-		: name(name), texture(texture_name, texture_filters::nearest), model_type(model_type)
+		: name(name), texture(new Texture(texture_name, texture_filters::nearest)), model_type(model_type)
 	{}
+
+	HumanSkin::HumanSkin(HumanSkin&& other) noexcept
+		: name(other.name), texture(other.texture), model_type(other.model_type)
+	{
+		other.texture = nullptr;
+	}
+
+	HumanSkin& HumanSkin::operator=(HumanSkin&& other) noexcept
+	{
+		if(this == &other) return *this;
+		delete texture;
+		name = other.name;
+		texture = other.texture;
+		model_type = other.model_type;
+		other.texture = nullptr;
+		return *this;
+	}
+
+	HumanSkin::~HumanSkin()
+	{
+		delete texture;
+	}
 
 	void loadHumanSkins()
 	{

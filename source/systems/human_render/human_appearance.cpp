@@ -87,10 +87,10 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		HumanSkin& skin = getHumanSkin(human_render_internal::getMinecraftAppearanceSkinId(human));
 		const bool slim = skin.model_type == HumanSkinModelType::slim;
-		const bool has_skin = !skin.texture.isNull();
+		const bool has_skin = skin.texture != nullptr;
 		if(has_skin)
 		{
-			skin.texture.bind();
+			skin.texture->bind();
 		}
 		else
 		{

@@ -28,15 +28,21 @@ namespace danikk_space_engine
 	 * current array index. The packed color constructor argument is decoded from
 	 * 0xRRGGBB into normalized RGB channels. A null texture name creates an empty
 	 * Texture; rendering code can then bind the white fallback texture while still
-	 * applying this definition's tint.
+	 * applying this definition's tint. A separately allocated wrapper keeps the
+	 * catalog entry movable without moving the Texture resource itself.
 	 */
 	struct MaterialDefinition
 	{
 		const char* name;
 		vec3 color;
-		Texture texture;
+		Texture* texture = nullptr;
 
 		MaterialDefinition(const char* name, uint32 hexrgb_color, const char* texture_name);
+		MaterialDefinition(const MaterialDefinition&) = delete;
+		MaterialDefinition(MaterialDefinition&& other) noexcept;
+		MaterialDefinition& operator=(const MaterialDefinition&) = delete;
+		MaterialDefinition& operator=(MaterialDefinition&& other) noexcept;
+		~MaterialDefinition();
 	};
 
 	/**

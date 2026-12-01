@@ -22,8 +22,30 @@ namespace danikk_space_engine
 			((hexrgb_color >> 8) & 0xFF) / 255.0f,
 			(hexrgb_color & 0xFF) / 255.0f
 		  ),
-		  texture(texture_name ? Texture(texture_name) : Texture())
+		  texture(texture_name == nullptr ? nullptr : new Texture(texture_name))
 	{}
+
+	MaterialDefinition::MaterialDefinition(MaterialDefinition&& other) noexcept
+		: name(other.name), color(other.color), texture(other.texture)
+	{
+		other.texture = nullptr;
+	}
+
+	MaterialDefinition& MaterialDefinition::operator=(MaterialDefinition&& other) noexcept
+	{
+		if(this == &other) return *this;
+		delete texture;
+		name = other.name;
+		color = other.color;
+		texture = other.texture;
+		other.texture = nullptr;
+		return *this;
+	}
+
+	MaterialDefinition::~MaterialDefinition()
+	{
+		delete texture;
+	}
 
 	/**
 	 * @brief Populates the process-wide material catalog once in the ID order declared by default_materials.

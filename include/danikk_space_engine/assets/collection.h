@@ -3,7 +3,6 @@
 #include <danikk_framework/dictionary.h>
 #include <danikk_engine/texture.h>
 #include <danikk_engine/font.h>
-#include <danikk_engine/sprite.h>
 #include <danikk_engine/shader.h>
 #include <danikk_engine/style.h>
 #include <danikk_engine/mesh.h>

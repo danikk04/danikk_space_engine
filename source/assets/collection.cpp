@@ -24,6 +24,6 @@ namespace danikk_space_engine
 
 		loadItemCatalog();
 		loadHumanDefinition(human_definition);
-    	container_texture = Texture("container");
+		container_texture.load("container");
 	}
 }

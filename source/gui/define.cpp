@@ -21,8 +21,8 @@ namespace danikk_space_engine
 	/** @copydoc GUI::define */
 	void GUI::define(ControllerSystem& controller)
 	{
-		data->message_log.text_style.shader = static_asset_collection.base2d_shader;
-		data->message_log.text_style.font = static_asset_collection.base_font;
+		data->message_log.text_style.shader = &static_asset_collection.base2d_shader;
+		data->message_log.text_style.font = &static_asset_collection.base_font;
 		data->message_log.text_style.anchor = TextAnchor::multiline;
 		data->message_log.text_style.absolute_char_height = 0.014f;
 		data->message_log.text_style.absolute_char_width = 0.009f;
@@ -38,8 +38,8 @@ namespace danikk_space_engine
 		data->debug_overlay.text_style.anchor = TextAnchor::multiline;
 		data->debug_overlay.text_style.absolute_char_height = 0.014f;
 		data->debug_overlay.text_style.absolute_char_width = 0.014f;
-		data->debug_overlay.text_style.shader = static_asset_collection.base2d_shader;
-		data->debug_overlay.text_style.font = static_asset_collection.base_font;
+		data->debug_overlay.text_style.shader = &static_asset_collection.base2d_shader;
+		data->debug_overlay.text_style.font = &static_asset_collection.base_font;
 
 		data->debug_overlay.label.anchor = GUIAnchor::top_left;
 		data->debug_overlay.label.text_style = &data->debug_overlay.text_style;
@@ -48,40 +48,40 @@ namespace danikk_space_engine
 		data->debug_overlay.label.name = "debug_info_label";
 		data->debug_overlay.label.flags.set(GUIElementFlags::visible, false);
 
-		data->hotbar.slot_fill_style.shader = static_asset_collection.base2d_shader;
+		data->hotbar.slot_fill_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.slot_fill_style.color = vec4(0.20f, 0.21f, 0.22f, 1.0f);
-		data->hotbar.slot_border_style.shader = static_asset_collection.base2d_shader;
+		data->hotbar.slot_border_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.slot_border_style.color = vec4(0.48f, 0.49f, 0.50f, 1.0f);
 		data->hotbar.slot_border_style.width = getPixelSize() * 2.0f;
-		data->hotbar.selected_slot_border_style.shader = static_asset_collection.base2d_shader;
+		data->hotbar.selected_slot_border_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.selected_slot_border_style.color = vec4(0.78f, 0.79f, 0.80f, 1.0f);
 		data->hotbar.selected_slot_border_style.width = getPixelSize() * 3.0f;
-		data->hotbar.slot_text_style.shader = static_asset_collection.base2d_shader;
-		data->hotbar.slot_text_style.font = static_asset_collection.base_font;
+		data->hotbar.slot_text_style.shader = &static_asset_collection.base2d_shader;
+		data->hotbar.slot_text_style.font = &static_asset_collection.base_font;
 		data->hotbar.slot_text_style.anchor = TextAnchor::multiline;
 		data->hotbar.slot_text_style.absolute_char_width = 0.005f;
 		data->hotbar.slot_text_style.absolute_char_height = 0.010f;
 		data->hotbar.slot_text_style.color = vec4(0.78f, 0.79f, 0.80f, 1.0f);
-		data->hotbar.item_text_style.shader = static_asset_collection.base2d_shader;
-		data->hotbar.item_text_style.font = static_asset_collection.base_font;
+		data->hotbar.item_text_style.shader = &static_asset_collection.base2d_shader;
+		data->hotbar.item_text_style.font = &static_asset_collection.base_font;
 		data->hotbar.item_text_style.anchor = TextAnchor::center;
 		data->hotbar.item_text_style.absolute_char_width = 0.004f;
 		data->hotbar.item_text_style.absolute_char_height = 0.007f;
 		data->hotbar.item_text_style.color = vec4(0.88f, 0.89f, 0.90f, 1.0f);
-		data->selected_units.text_style.shader = static_asset_collection.base2d_shader;
-		data->selected_units.text_style.font = static_asset_collection.base_font;
+		data->selected_units.text_style.shader = &static_asset_collection.base2d_shader;
+		data->selected_units.text_style.font = &static_asset_collection.base_font;
 		data->selected_units.text_style.anchor = TextAnchor::multiline;
 		data->selected_units.text_style.absolute_char_width = 0.008f;
 		data->selected_units.text_style.absolute_char_height = 0.014f;
 		data->selected_units.text_style.color = vec4(0.88f, 0.89f, 0.90f, 1.0f);
 
-		data->shared_styles.panel_fill.shader = static_asset_collection.base2d_shader;
+		data->shared_styles.panel_fill.shader = &static_asset_collection.base2d_shader;
 		data->shared_styles.panel_fill.color = vec4(0.12f, 0.13f, 0.14f, 0.97f);
-		data->shared_styles.button_fill.shader = static_asset_collection.base2d_shader;
+		data->shared_styles.button_fill.shader = &static_asset_collection.base2d_shader;
 		data->shared_styles.button_fill.color = vec4(0.20f, 0.21f, 0.22f, 1.0f);
-		data->shared_styles.selected_button_fill.shader = static_asset_collection.base2d_shader;
+		data->shared_styles.selected_button_fill.shader = &static_asset_collection.base2d_shader;
 		data->shared_styles.selected_button_fill.color = vec4(0.32f, 0.34f, 0.36f, 1.0f);
-		data->shared_styles.border.shader = static_asset_collection.base2d_shader;
+		data->shared_styles.border.shader = &static_asset_collection.base2d_shader;
 		data->shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		data->shared_styles.border.width = getPixelSize() * 2.0f;
 		data->world_action_info_panel.anchor = GUIAnchor::center;
@@ -94,8 +94,8 @@ namespace danikk_space_engine
 		data->world_action_info_label.anchor = GUIAnchor::center;
 		data->world_action_info_label.text_style = &data->selected_units.text_style;
 		data->world_action_info_label.name = "data->world_action_info_label";
-		data->help_overlay.text_style.shader = static_asset_collection.base2d_shader;
-		data->help_overlay.text_style.font = static_asset_collection.base_font;
+		data->help_overlay.text_style.shader = &static_asset_collection.base2d_shader;
+		data->help_overlay.text_style.font = &static_asset_collection.base_font;
 		data->help_overlay.text_style.anchor = TextAnchor::multiline;
 		data->help_overlay.text_style.absolute_char_width = 0.010f;
 		data->help_overlay.text_style.absolute_char_height = 0.020f;
@@ -110,8 +110,8 @@ namespace danikk_space_engine
 		data->help_overlay.panel.border_draw_style = &data->shared_styles.border;
 		data->help_overlay.panel.name = "help_controls_overlay";
 		data->help_overlay.panel.flags.set(GUIElementFlags::visible, false);
-		data->world_action_catalog.text_style.shader = static_asset_collection.base2d_shader;
-		data->world_action_catalog.text_style.font = static_asset_collection.base_font;
+		data->world_action_catalog.text_style.shader = &static_asset_collection.base2d_shader;
+		data->world_action_catalog.text_style.font = &static_asset_collection.base_font;
 		data->world_action_catalog.text_style.anchor = TextAnchor::center;
 		data->world_action_catalog.text_style.absolute_char_width = 0.009f;
 		data->world_action_catalog.text_style.absolute_char_height = 0.016f;

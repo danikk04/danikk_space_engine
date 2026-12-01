@@ -16,11 +16,11 @@ namespace danikk_space_engine
 	{
 		glm::vec3 averageMaterialColor(MaterialDefinition& material)
 		{
-			if(material.texture.isNull())
+			if(material.texture == nullptr)
 			{
 				return material.color;
 			}
-			const uint32 texture = material.texture.handle();
+			const uint32 texture = material.texture->handle();
 			GLint width = 0;
 			GLint height = 0;
 			glGetTextureLevelParameteriv(texture, 0, GL_TEXTURE_WIDTH, &width);

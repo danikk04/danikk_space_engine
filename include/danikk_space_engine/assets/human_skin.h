@@ -26,18 +26,23 @@ namespace danikk_space_engine
 		inline constexpr HumanSkinId tsumi_bukuro = 4;
 	}
 
-	/** @brief Owns the name and texture asset for one Minecraft-style human skin. */
+	/** @brief Owns the name and a separately allocated texture wrapper for one skin. */
 	struct HumanSkin
 	{
 		/** @brief Display/debug name of the skin. */
 		const char* name = "";
-		/** @brief Skin atlas texture; empty for the fallback skin. */
-		danikk_engine::Texture texture;
+		/** @brief Skin atlas texture; null for the fallback skin. */
+		danikk_engine::Texture* texture = nullptr;
 		/** @brief Classic or slim arm geometry expected by this skin's UV layout. */
 		HumanSkinModelType model_type = HumanSkinModelType::classic;
 
 		/** @brief Creates an empty fallback skin record. */
 		HumanSkin() = default;
+		HumanSkin(const HumanSkin&) = delete;
+		HumanSkin(HumanSkin&& other) noexcept;
+		HumanSkin& operator=(const HumanSkin&) = delete;
+		HumanSkin& operator=(HumanSkin&& other) noexcept;
+		~HumanSkin();
 		/** @brief Loads one skin atlas and records its arm model type. */
 		HumanSkin(const char* name, const char* texture_name,
 			HumanSkinModelType model_type = HumanSkinModelType::classic);

@@ -91,8 +91,8 @@ namespace danikk_space_engine
 		{
 			if(range.index_count == 0) continue;
 			MaterialDefinition& material = getMaterial(range.material_id);
-			if(material.texture.isNull()) white_texture.bind();
-			else material.texture.bind();
+			if(material.texture == nullptr) white_texture.bind();
+			else material.texture->bind();
 			setDrawColor(vec4(material.color, 1.0f));
 			record.mesh->drawRange(range.first_index, range.index_count);
 			drew_range = true;
