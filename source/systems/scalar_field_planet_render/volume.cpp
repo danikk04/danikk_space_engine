@@ -166,8 +166,9 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		}
 	}
 
-	void uploadLodSamples(uint32 density_texture, uint32 material_texture, uint32 gradient_texture, int lod,
-		const glm::ivec3& first, const glm::ivec3& last, const DynamicArray<uint16>& density,
+	void uploadLodSamples(uint32 density_texture, uint32 fluid_density_texture, uint32 material_texture,
+		uint32 gradient_texture, int lod, const glm::ivec3& first, const glm::ivec3& last,
+		const DynamicArray<uint16>& density, const DynamicArray<uint16>& fluid_density,
 		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient,
 		const glm::ivec3& gradient_first, const glm::ivec3& gradient_last)
 	{
@@ -185,6 +186,7 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, samples_per_lod);
 		const int atlas_z = lod * samples_per_lod + first.z;
 		glTextureSubImage3D(density_texture, 0, first.x, first.y, atlas_z, extent.x, extent.y, extent.z, GL_RED, GL_HALF_FLOAT, density.data() + first_index);
+		glTextureSubImage3D(fluid_density_texture, 0, first.x, first.y, atlas_z, extent.x, extent.y, extent.z, GL_RED, GL_HALF_FLOAT, fluid_density.data() + first_index);
 		glTextureSubImage3D(material_texture, 0, first.x, first.y, atlas_z, extent.x, extent.y, extent.z, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data() + first_index);
 		if(!gradient.empty() && hasChangedSamples(gradient_first, gradient_last))
 		{

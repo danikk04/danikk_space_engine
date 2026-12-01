@@ -10,11 +10,23 @@ vec3 lodPosition(int lod, vec3 ray_offset)
 	return lod_windows[lod].xyz + ray_offset / lod_windows[lod].w;
 }
 
-float rawDensity(int lod, vec3 position)
+float rawTerrainDensity(int lod, vec3 position)
 {
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	texel.z += float(lod * samples_per_lod);
 	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * lod_windows[lod].w;
+}
+
+float rawFluidDensity(int lod, vec3 position)
+{
+	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
+	texel.z += float(lod * samples_per_lod);
+	return textureLod(fluid_density_atlas, (texel + 0.5) / vec3(textureSize(fluid_density_atlas, 0)), 0.0).r * lod_windows[lod].w;
+}
+
+float rawDensity(int lod, vec3 position)
+{
+	return max(rawTerrainDensity(lod, position), rawFluidDensity(lod, position));
 }
 
 vec3 rawGradient(int lod, vec3 position)

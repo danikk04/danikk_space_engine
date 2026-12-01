@@ -68,7 +68,7 @@ namespace danikk_space_engine
 		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_resolved_color_texture);
 		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_depth_texture);
 		// Local hits store shaded RGB and a linear hit distance in alpha. The resolve pass
-		// writes opaque depth, then the water shader blends against the completed scene.
+		// writes opaque depth for the combined terrain and water volume.
 		glTextureStorage2D(terrain_hit_color_texture, 1, GL_RGBA32F, size.x, size.y);
 		glTextureStorage2D(terrain_resolved_color_texture, 1, GL_RGBA8, size.x, size.y);
 		glTextureStorage2D(terrain_depth_texture, 1, GL_DEPTH_COMPONENT24, size.x, size.y);
@@ -122,8 +122,6 @@ namespace danikk_space_engine
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
 			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
-			const bool camera_inside_terrain = world.getPlanetSystem().getPlanetDensity(planet->id, camera_position,
-				PlanetTerrainMode::cave_field_with_edits) > 0.0;
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
 			const int base_lod_level = glm::max(sampled_lod_base_level, 0);
 			constexpr int lod_count = active_lod_count;
@@ -182,10 +180,10 @@ namespace danikk_space_engine
 				glDisable(GL_BLEND);
 
 				const double camera_radius = glm::length(camera_position);
-				const glm::vec3 sea_up(camera_radius > 0.0 ? camera_position / camera_radius : glm::dvec3(0.0, 0.0, 1.0));
 				glBindTextureUnit(0, local_density_texture);
 				glBindTextureUnit(1, local_material_texture);
 				glBindTextureUnit(11, local_gradient_texture);
+				glBindTextureUnit(14, local_fluid_density_texture);
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, local_terrain_framebuffer);
 				glClearBufferfv(GL_COLOR, 0, empty_color);
 				local_terrain_shader.use();
@@ -240,51 +238,6 @@ namespace danikk_space_engine
 					glDisable(GL_BLEND);
 				}
 				glDepthFunc(GL_LESS);
-
-				glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolved_terrain_framebuffer);
-				glBlitFramebuffer(viewport[0], viewport[1], viewport[0] + viewport_size.x, viewport[1] + viewport_size.y,
-					0, 0, terrain_framebuffer_size.x, terrain_framebuffer_size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
-				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
-				water_terrain_shader.use();
-				camera.applyProjection();
-				glUniform3f(11, front.x, front.y, front.z);
-				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
-				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
-				glUniform1f(15, camera.near_clip_distance);
-				glUniform1f(16, camera.far_clip_distance);
-				glUniform1iv(57, lod_count, states);
-				glUniform1i(89, first_raycast_lod);
-				glUniform1i(90, lod_count);
-				glUniform1i(154, camera_inside_terrain ? 1 : 0);
-				glUniform1f(155, static_cast<float>(terrain_ray_distance));
-				glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
-				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
-				glBindTextureUnit(12, terrain_hit_color_texture);
-				glBindTextureUnit(14, terrain_depth_texture);
-				GLint blend_source_rgb = GL_ONE;
-				GLint blend_destination_rgb = GL_ZERO;
-				GLint blend_source_alpha = GL_ONE;
-				GLint blend_destination_alpha = GL_ZERO;
-				GLboolean depth_write_enabled = GL_TRUE;
-				glGetIntegerv(GL_BLEND_SRC_RGB, &blend_source_rgb);
-				glGetIntegerv(GL_BLEND_DST_RGB, &blend_destination_rgb);
-				glGetIntegerv(GL_BLEND_SRC_ALPHA, &blend_source_alpha);
-				glGetIntegerv(GL_BLEND_DST_ALPHA, &blend_destination_alpha);
-				glGetBooleanv(GL_DEPTH_WRITEMASK, &depth_write_enabled);
-				glEnable(GL_BLEND);
-				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-				glDepthFunc(GL_LEQUAL);
-				glDepthMask(GL_FALSE);
-				fullscreen_mesh.draw();
-				glBlendFuncSeparate(blend_source_rgb, blend_destination_rgb, blend_source_alpha, blend_destination_alpha);
-				glDepthMask(depth_write_enabled);
-				glDepthFunc(GL_LESS);
-				if(!blend_was_enabled)
-				{
-					glDisable(GL_BLEND);
-				}
 			}
 		}
 		static_asset_collection.base3d_shader.use();

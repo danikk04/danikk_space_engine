@@ -1,3 +1,0 @@
-layout(location = 154) uniform int camera_inside_terrain;
-layout(location = 156) uniform vec4 sea_sphere;
-layout(binding = 14) uniform sampler2D scene_depth_texture;

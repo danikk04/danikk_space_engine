@@ -98,8 +98,9 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	void markSurfaceSamples(const DynamicArray<uint16>& density, const DynamicArray<uint8>& affected,
 		const DynamicArray<uint8>& excavated, DynamicArray<uint8>& sample_mask,
 		DynamicArray<uint8>& exterior_mask, DynamicArray<uint8>& dirty_materials);
-	void uploadLodSamples(uint32 density_texture, uint32 material_texture, uint32 gradient_texture, int lod,
-		const glm::ivec3& first, const glm::ivec3& last, const DynamicArray<uint16>& density,
+	void uploadLodSamples(uint32 density_texture, uint32 fluid_density_texture, uint32 material_texture,
+		uint32 gradient_texture, int lod, const glm::ivec3& first, const glm::ivec3& last,
+		const DynamicArray<uint16>& density, const DynamicArray<uint16>& fluid_density,
 		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient,
 		const glm::ivec3& gradient_first, const glm::ivec3& gradient_last);
 }

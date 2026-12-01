@@ -89,13 +89,15 @@ namespace danikk_space_engine
 				&& job.base_lod_level == base_lod_level && sameTerrainBasis(job.terrain_basis, target_basis)
 				&& glm::all(glm::equal(job.center, center));
 			const bool staged_samples_ready = !job.is_active && job_matches_target
-				&& job.density.size() == lod_sample_count && job.materials.size() == lod_sample_count;
+				&& job.density.size() == lod_sample_count && job.fluid_density.size() == lod_sample_count
+				&& job.materials.size() == lod_sample_count;
 			if(active_window_is_current)
 			{
 				if(!job.is_active && job.planet_id != 0 && !job_matches_target)
 				{
 					job.planet_id = 0;
 					job.density.clear();
+					job.fluid_density.clear();
 					job.materials.clear();
 					job.gradient.clear();
 				}
@@ -113,6 +115,7 @@ namespace danikk_space_engine
 			}
 			job.planet_id = 0;
 			job.density.clear();
+			job.fluid_density.clear();
 			job.materials.clear();
 			job.gradient.clear();
 			scheduleLodGeneration(*selected_planet, index, base_lod_level, center, target_basis);
@@ -129,9 +132,11 @@ namespace danikk_space_engine
 				LodWindow& lod = lod_windows[index];
 				const glm::ivec3 first(0);
 				const glm::ivec3 last(cells_per_lod);
-				uploadLodSamples(local_density_texture, local_material_texture, local_gradient_texture,
-					index, first, last, job.density, job.materials, job.gradient, first, last);
+				uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
+					local_gradient_texture, index, first, last, job.density, job.fluid_density, job.materials,
+					job.gradient, first, last);
 				lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
+				lod.fluid_density = static_cast<DynamicArray<uint16>&&>(job.fluid_density);
 				lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
 				lod.center = job.center;
 				lod.density_state = job.density_state;

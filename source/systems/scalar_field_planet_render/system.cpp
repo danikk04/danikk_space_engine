@@ -81,7 +81,6 @@ namespace danikk_space_engine
 
 		local_terrain_shader.load("scalar_field_planet_lod");
 		terrain_resolve_shader.load("scalar_field_planet");
-		water_terrain_shader.load("scalar_field_planet_water");
 		terrain_composite_shader.load("scalar_field_planet_composite");
 		local_terrain_shader.use();
 		for(unsigned id = 0; id < material_layer_count; ++id)
@@ -99,6 +98,7 @@ namespace danikk_space_engine
 		DefaultVertex::setAttributes();
 		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
 		allocateVolume(local_density_texture, GL_R16F, GL_LINEAR, atlas_size);
+		allocateVolume(local_fluid_density_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(local_material_texture, GL_R8UI, GL_NEAREST, atlas_size);
 		allocateVolume(local_gradient_texture, GL_RGB16F, GL_LINEAR, atlas_size);
 	}
@@ -138,6 +138,7 @@ namespace danikk_space_engine
 		resetWindow();
 		releaseTerrainFramebuffer();
 		releaseTerrainTexture(local_density_texture);
+		releaseTerrainTexture(local_fluid_density_texture);
 		releaseTerrainTexture(local_material_texture);
 		if(local_gradient_texture != 0)
 		{
@@ -188,6 +189,7 @@ namespace danikk_space_engine
 			job.lod_index = -1;
 			job.planet = nullptr;
 			job.density.clear();
+			job.fluid_density.clear();
 			job.materials.clear();
 			job.gradient.clear();
 		}

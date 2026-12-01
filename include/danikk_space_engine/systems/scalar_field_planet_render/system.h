@@ -44,11 +44,13 @@ namespace danikk_space_engine
 		{
 			/** Planet-local center of this window, in the current terrain basis. */
 			glm::dvec3 center = glm::dvec3(0.0);
-			/** Encoded density samples copied to the density atlas after generation. */
+			/** Encoded terrain density samples copied to the terrain density atlas. */
 			DynamicArray<uint16> density;
+			/** Encoded fluid density samples copied to the fluid density atlas. */
+			DynamicArray<uint16> fluid_density;
 			/** Material IDs corresponding to density samples, copied to the material atlas. */
 			DynamicArray<uint8> materials;
-			/** Bit mask indicating whether samples are empty, solid, or mixed. Zero means invalid. */
+			/** Bit mask for the combined terrain-and-fluid field; zero means invalid. */
 			int density_state = 0;
 		};
 
@@ -75,31 +77,33 @@ namespace danikk_space_engine
 			uint64 terrain_revision = 0;
 			/** Live planet data read by the worker; edits can race with generation (see warning in generation.cpp). */
 			const PlanetData* planet = nullptr;
-			/** Worker output: encoded scalar-field values. */
+			/** Worker output: encoded terrain scalar-field values. */
 			DynamicArray<uint16> density;
+			/** Worker output: encoded sea-level sphere density, combined with terrain to form the opaque water volume. */
+			DynamicArray<uint16> fluid_density;
 			/** Worker output: material IDs for surface samples. */
 			DynamicArray<uint8> materials;
 			/** Worker output: packed density gradients used by the raycast shader for surface normals. */
 			DynamicArray<uint16> gradient;
-			/** Coverage classification for the generated density window. */
+			/** Coverage classification for the combined terrain-and-fluid field. */
 			int density_state = 0;
 		};
 
 		/** World services from which camera, planet, and body state is read. */
 		World& world;
-		/** Raycasts the active local density/material/gradient atlases into hit color and ray distance. */
+		/** Raycasts the active local terrain/fluid/material/gradient atlases into hit color and ray distance. */
 		Shader local_terrain_shader;
 		/** Converts local hit color and ray distance into full-resolution scene color and depth. */
 		Shader terrain_resolve_shader;
-		/** Continues the ray through water and blends its color with the terrain hit. */
-		Shader water_terrain_shader;
 		/** Upscales and composites the half-resolution terrain color into the main framebuffer. */
 		Shader terrain_composite_shader;
-		/** Fullscreen triangle shared by the terrain, resolve, composite, and water passes. */
+		/** Fullscreen triangle shared by the terrain, resolve, and composite passes. */
 		Mesh fullscreen_mesh;
-		/** 3D atlas containing normalized scalar-field density for each LOD slot. */
+		/** 3D atlas containing normalized terrain density for each LOD slot. */
 		uint32 local_density_texture = 0;
-		/** 3D atlas containing material IDs associated with the local density samples. */
+		/** 3D atlas containing normalized fluid density for each LOD slot. */
+		uint32 local_fluid_density_texture = 0;
+		/** 3D atlas containing terrain and fluid material IDs for local samples. */
 		uint32 local_material_texture = 0;
 		/** 3D atlas containing precomputed density gradients used for lighting normals. */
 		uint32 local_gradient_texture = 0;
@@ -111,7 +115,7 @@ namespace danikk_space_engine
 		uint32 local_terrain_framebuffer = 0;
 		/** Framebuffer holding resolved color and terrain depth for composition and water occlusion. */
 		uint32 resolved_terrain_framebuffer = 0;
-		/** Resolved terrain depth, also sampled by the water pass to respect opaque terrain hits. */
+		/** Resolved terrain and fluid depth, sampled by the composition pass. */
 		uint32 terrain_depth_texture = 0;
 		/** Current dimensions of the half-resolution terrain framebuffers; zero means unallocated. */
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);

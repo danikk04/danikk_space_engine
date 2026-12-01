@@ -6,7 +6,7 @@ bool findSurface(int lod, int parent, vec3 direction, float start, float end, fl
 	{
 		float distance = min(start + float(step_index) * ray_step, end);
 		bool solid = traceDensity(lod, parent, direction * distance) >= 0.0;
-		if(!previous_solid && solid)
+		if(previous_solid != solid)
 		{
 			float low = previous_distance;
 			float high = distance;
