@@ -22,6 +22,7 @@ namespace danikk_space_engine
 	void GUI::tick()
 	{
 		PROFILER_WATCH();
+		processGUIInput();
 		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
 		updateMessages(dt);
 		data->debug_overlay.memory_sample_timer += dt;

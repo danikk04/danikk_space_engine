@@ -9,6 +9,7 @@
 
 #include <danikk_engine/mesh.h>
 #include <danikk_engine/texture_methods.h>
+#include <danikk_space_engine/gui/engine/font.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/camera/camera.h>

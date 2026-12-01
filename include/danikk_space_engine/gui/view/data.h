@@ -1,7 +1,7 @@
 #pragma once
 
-#include <danikk_engine/gui.h>
-#include <danikk_engine/style.h>
+#include <danikk_space_engine/gui/engine/gui.h>
+#include <danikk_space_engine/gui/engine/style.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 

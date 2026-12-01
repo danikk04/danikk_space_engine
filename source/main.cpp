@@ -6,6 +6,7 @@
 
 #include <danikk_engine/profiler.h>
 #include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/gui/view/world_info.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
@@ -97,5 +98,6 @@ namespace danikk_engine_game
 		world.tick();
 		gui.setWorldActionInfo(getWorldActionInfo(world.getControllerSystem()));
 		world.render();
+		renderGUI();
     }
 }

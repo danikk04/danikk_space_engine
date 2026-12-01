@@ -2,9 +2,9 @@
 
 #include <danikk_framework/dictionary.h>
 #include <danikk_engine/texture.h>
-#include <danikk_engine/font.h>
+#include <danikk_space_engine/gui/engine/font.h>
 #include <danikk_engine/shader.h>
-#include <danikk_engine/style.h>
+#include <danikk_space_engine/gui/engine/style.h>
 #include <danikk_engine/mesh.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/systems/human/human.h>
