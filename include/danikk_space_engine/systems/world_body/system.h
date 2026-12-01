@@ -6,10 +6,10 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns WorldBody instances and their point, transform, and lifecycle operations. */
+	/** @brief Owns WorldBody instances and coordinates their lifecycle operations. */
 	class WorldBodySystem
 	{
-		/** @brief World whose point, planet, and human state is coordinated during body removal. */
+		/** @brief World whose planet, build-object, and entity state is coordinated during body removal. */
 		World& world;
 		/** @brief Stable-ID pool for positioned WorldBody resources. */
 		WorldResourcePool<WorldBody, WorldBodyId> world_bodies{"WorldBody"};
@@ -23,16 +23,7 @@ namespace danikk_space_engine
 		void shutdown();
 		/** @brief Creates a default WorldBody and returns its ID. */
 		WorldBodyId createWorldBody();
-		/** @brief Attaches a point to a body's local frame and spatial tree. */
-		void attachPointToBody(WorldBodyId body_id, PointId point_id,
-			const glm::dvec3& body_local_position);
-		/** @brief Converts a body's local point position to world coordinates. */
-		glm::dvec3 getPointWorldPosition(PointId point_id) const;
-		/** @brief Builds a camera-relative world transform for a point. */
-		mat4 getPointWorldMatrix(PointId point_id) const;
-		/** @brief Moves a point in its body frame and updates the spatial tree. */
-		void setPointBodyLocalPosition(PointId point_id, const glm::dvec3& body_local_position);
-		/** @brief Destroys a body's humans, points, planet, mesh, and resource. */
+		/** @brief Destroys a body's humans, planet, build objects, projectiles, and resource. */
 		void destroyWorldBody(WorldBodyId id);
 		/** @brief Destroys every active body together with its owned and attached data. */
 		void destroyAllWorldBodies();

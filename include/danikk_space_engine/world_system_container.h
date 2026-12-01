@@ -1,6 +1,5 @@
 #pragma once
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -27,7 +26,6 @@ namespace danikk_space_engine
 	/** @brief Owns World data containers and subsystems without exposing their headers through world.h. */
 	struct WorldSystemContainer
 	{
-		PointData point_data;
 		WorldBodySystem world_body;
 		BuildObjectSystem build_objects;
 		BuildPartSystem build_parts;

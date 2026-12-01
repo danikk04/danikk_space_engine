@@ -22,7 +22,7 @@ namespace danikk_space_engine::unit_system_internal
 		glm::dvec3 position = glm::dvec3(0.0);
 	};
 
-	/** @brief Flat unit identity list; nearby queries are pruned by WorldBodySpatialTree. */
+	/** @brief Flat unit identity list used by UnitSpatialIndex nearby queries. */
 	struct UnitSpatialIndex
 	{ DynamicArray<UnitSpatialEntry> entries; };
 

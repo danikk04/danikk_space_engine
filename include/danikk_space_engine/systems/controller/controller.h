@@ -21,7 +21,7 @@ namespace danikk_space_engine
 	};
 
 	/**
-	 * @brief Owns local player input, selection, tools, and the point currently under control.
+	 * @brief Owns local player input, selection, and world actions.
 	 *
 	 * The same command system can later
 	 * receive commands from local input or a network session.

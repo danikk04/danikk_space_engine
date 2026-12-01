@@ -15,7 +15,7 @@
 namespace danikk_space_engine
 {
 	WorldSystemContainer::WorldSystemContainer(World& world)
-		: point_data(world), world_body(world), build_objects(world), build_parts(world),
+		: world_body(world), build_objects(world), build_parts(world),
 		  environment(world),
 		  physics(world), controller(world), camera(world), bullet_system(world), bullet_render_system(world), planets(world),
 		  scalar_field_planet_render_system(world),
@@ -30,8 +30,6 @@ namespace danikk_space_engine
 
 	World::~World() = default;
 
-	PointData& World::getPointData() { return system_container->point_data; }
-	const PointData& World::getPointData() const { return system_container->point_data; }
 	WorldBodySystem& World::getWorldBodySystem() { return system_container->world_body; }
 	const WorldBodySystem& World::getWorldBodySystem() const { return system_container->world_body; }
 	BuildObjectSystem& World::getBuildObjectSystem() { return system_container->build_objects; }
@@ -108,7 +106,6 @@ namespace danikk_space_engine
 		getRaycastSystem().shutdown();
 		getSaveSystem().shutdown();
 		getWorldBodySystem().shutdown();
-		getPointData().release();
 		getBulletSystem().shutdown();
 		getWorldActionSystem().shutdown();
 		getBuildObjectSystem().shutdown();

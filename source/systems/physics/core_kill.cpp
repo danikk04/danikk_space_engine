@@ -60,9 +60,13 @@ namespace danikk_space_engine
 			if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) continue;
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
 			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(body_id);
-			if(world.getPlanetSystem().isPlanetWorldBody(body_id) || (body.point_ids.size() == 0
-				&& (object_id == static_cast<BuildObjectId>(-1)
-					|| world.getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() == 0))) continue;
+			const bool has_build_parts = object_id != static_cast<BuildObjectId>(-1)
+				&& world.getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() > 0;
+			if(world.getPlanetSystem().isPlanetWorldBody(body_id)
+				|| (!has_build_parts && body.collision_radius <= 0.0))
+			{
+				continue;
+			}
 			if(isInsideAnyPlanetCore(body.position, planets)) bodies_to_destroy.push(body_id);
 		}
 		for(WorldBodyId body_id : bodies_to_destroy)

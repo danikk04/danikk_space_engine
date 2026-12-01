@@ -4,8 +4,6 @@
 
 namespace danikk_space_engine
 {
-	/** @brief 32-bit handle for an entry in PointData's point pool. */
-	using PointId = uint32;
 	/** @brief Stable handle for a living or dead human owned by HumanSystem. */
 	using HumanId = uint32;
 	/** @brief 32-bit handle for a world-space body and its transform. */

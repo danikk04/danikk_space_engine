@@ -8,7 +8,6 @@
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/systems/physics/internal.h>
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine::collision_internal
@@ -101,7 +100,7 @@ namespace danikk_space_engine::collision_internal
 
 	/**
 	 * @brief Builds body-relative convex proxies from active BuildParts.
-	 * @param world World supplying point-owned entitiess and component data.
+	 * @param world World supplying BuildPart geometry and body transforms.
 	 * @param id ID of the body to prepare.
 	 * @param dragged_id Body whose proxy must be kinematic during pair resolution.
 	 * @return One proxy for each BuildPart with at least four unique valid vertices.

@@ -5,7 +5,6 @@
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/geometry/build_part.h>
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>

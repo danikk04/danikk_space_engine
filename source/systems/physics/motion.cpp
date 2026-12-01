@@ -35,7 +35,7 @@ namespace danikk_space_engine
 	 * @brief Applies sampled gravity and integrates position and rotation of eligible bodies.
 		 * @param world World providing bodies and the gravity field.
 	 * A non-positive target frame delay ends the stage. Planet bodies, the body
-		 * held by Drag, and bodies without points or BuildParts are skipped. Linear
+	 * held by Drag, and bodies without BuildParts or a collision radius are skipped. Linear
 	 * acceleration and position use semi-implicit Euler integration; rotation is
 	 * advanced from angular velocity using an axis-angle delta and normalized.
 	 */
@@ -54,9 +54,12 @@ namespace danikk_space_engine
 			if(world.getPlanetSystem().isPlanetWorldBody(body_id)) continue;
 
 			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(body_id);
-			if(body.point_ids.size() == 0
-				&& (object_id == static_cast<BuildObjectId>(-1)
-					|| world.getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() == 0)) continue;
+			const bool has_build_parts = object_id != static_cast<BuildObjectId>(-1)
+				&& world.getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() > 0;
+			if(!has_build_parts && body.collision_radius <= 0.0)
+			{
+				continue;
+			}
 			const glm::dvec3 acceleration = world.getEnvironmentSystem().sampleGravityAt(body.position);
 			body.linear_velocity += acceleration * static_cast<double>(delta_time);
 			body.position += body.linear_velocity * static_cast<double>(delta_time);

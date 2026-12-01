@@ -8,12 +8,6 @@
 namespace danikk_space_engine::collision_internal
 {
 
-	/** @brief Reports whether a body owns any points. */
-	inline bool hasSpatialPoints(const WorldBody& body)
-	{
-		return body.point_ids.size() > 0;
-	}
-
 	/**
 	 * @brief Stores the mass, local center of mass, and scalar inertia used by rigid-body impulses.
 	 */
@@ -94,7 +88,7 @@ namespace danikk_space_engine::collision_internal
 
 	/**
 	 * @brief Builds convex per-part proxies and aggregate inverse mass/inertia for a body.
-	 * @param world World supplying BuildPart triangles and point positions.
+	 * @param world World supplying BuildPart triangles.
 	 * @param id Body ID to convert into collision proxies.
 	 * @param dragged_id Body treated as kinematic by assigning zero inverse mass and inertia.
 	 * @return Proxies for parts with at least four unique valid vertices, plus a

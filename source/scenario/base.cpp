@@ -8,7 +8,6 @@
 
 #include <cmath>
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/faction/faction.h>
@@ -120,7 +119,6 @@ namespace danikk_space_engine
 	void startBaseScenario(World& world)
 	{
 		world.getWorldBodySystem().destroyAllWorldBodies();
-		world.getPointData().clear();
 		world.getWorldBodySystem().clear();
 		world.getFactionSystem().create(faction_definition_ids::celestial_body);
 		world.getFactionSystem().create(faction_definition_ids::player);

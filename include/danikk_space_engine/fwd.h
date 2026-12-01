@@ -18,7 +18,6 @@ namespace danikk_space_engine
 	 */
 	class World;
 	struct WorldSystemContainer;
-	class PointData;
 	class WorldBodySystem;
 	class BuildObjectSystem;
 	class BuildPartSystem;
@@ -64,13 +63,6 @@ namespace danikk_space_engine
 	 * @brief Stores a human character’s state, orientation, pose, and appearance.
 	 */
 	struct HumanState;
-
-	/**
-	 * @brief Associates component data and callbacks with a world point.
-	 */
-
-	/** @brief Stores a point's local position in its owning body's frame. */
-	struct Point;
 
 	/**
 	 * @brief Stores the nearest face hit and geometric data returned by a raycast.

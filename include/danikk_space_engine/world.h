@@ -11,7 +11,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
 	 *
-	 * PointData and WorldBodySystem own point and body lifecycles. World orders simulation and physics updates.
+	 * WorldBodySystem owns body lifecycles. World orders simulation and physics updates.
 	 */
 	class World
 	{
@@ -22,9 +22,7 @@ namespace danikk_space_engine
 		World(const World&) = delete;
 		World& operator=(const World&) = delete;
 
-		/** @brief Returns the point and WorldBody data containers. */
-		PointData& getPointData();
-		const PointData& getPointData() const;
+		/** @brief Returns the WorldBody data container. */
 		WorldBodySystem& getWorldBodySystem();
 		const WorldBodySystem& getWorldBodySystem() const;
 		BuildObjectSystem& getBuildObjectSystem();

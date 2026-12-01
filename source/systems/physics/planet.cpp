@@ -9,7 +9,6 @@
 #include <danikk_space_engine/systems/build_part/system.h>
 #include <danikk_space_engine/geometry/build_part.h>
 
-#include <danikk_space_engine/point.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine
@@ -47,13 +46,13 @@ namespace danikk_space_engine
 		};
 
 		/**
-		 * @brief Resolves body point and BuildPart geometry penetration into a planet scalar field.
-		 * @param world World providing point data and planet/body transforms.
-		 * @param moving_body Non-planet body that receives position and velocity corrections.
-		 * @param moving_body Body whose indexed points and BuildParts are sampled.
+		 * @brief Resolves BuildPart geometry penetration into a planet scalar field.
+		 * @param world World providing planet/body transforms and BuildPart geometry.
+		 * @param moving_body_id ID of the non-planet body that receives position and velocity corrections.
+		 * @param moving_body Body whose BuildParts are sampled.
 		 * @param mass_properties Approximate mass and scalar inertia for contact impulses.
 		 * @param target Planet body and scalar-field settings used for sampling.
-		 * For each point inside terrain, estimates the field gradient with central
+		 * For each mesh vertex inside terrain, estimates the field gradient with central
 		 * differences at one quarter of planet_voxel_size. Penetration is density
 		 * divided by gradient magnitude. Contacts deeper than two voxel sizes are
 		 * discarded; remaining contacts with normals having dot product >= 0.98
@@ -67,27 +66,20 @@ namespace danikk_space_engine
 			const PlanetData& planet = world.getPlanetSystem().getPlanet(target.planet_id);
 			const WorldBody& planet_body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dquat inverse_planet_rotation = glm::conjugate(planet_body.rotation);
-			DynamicArray<SurfaceContact> point_contacts;
+			DynamicArray<SurfaceContact> surface_contacts;
 			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(moving_body_id);
 			const BuildObject* object = object_id == static_cast<BuildObjectId>(-1)
 				? nullptr : &world.getBuildObjectSystem().getBuildObject(object_id);
 			const size_t build_part_count = object == nullptr ? 0 : object->build_part_ids.size();
-			point_contacts.reserve(moving_body.point_ids.size() + build_part_count * 8);
+			surface_contacts.reserve(build_part_count * 8);
 			const auto sample_field = [&](const glm::dvec3& position)
 			{
 				return world.getPlanetSystem().getPlanetDensity(target.planet_id, position,
 					PlanetTerrainMode::cave_field_with_edits);
 			};
 			constexpr double gradient_step = planet_voxel_size * 0.25;
-			DynamicArray<glm::dvec3> local_points;
-			local_points.reserve(moving_body.point_ids.size() + build_part_count * 8);
-			for(PointId point_id : moving_body.point_ids)
-			{
-				if(!world.getPointData().isPointActive(point_id)) continue;
-				const Point& point = world.getPointData().getPoint(point_id);
-				if(point.world_body_id != moving_body_id) continue;
-				local_points.push(point.body_local_position);
-			}
+			DynamicArray<glm::dvec3> local_vertices;
+			local_vertices.reserve(build_part_count * 8);
 			if(object != nullptr)
 				for(BuildPartId part_id : object->build_part_ids)
 				{
@@ -95,10 +87,10 @@ namespace danikk_space_engine
 					const BuildPart& part = world.getBuildPartSystem().getBuildPart(part_id);
 					const BuildPartGeometry& geometry = getBuildPartGeometry(part.shape);
 					for(const vec3& vertex : geometry.positions)
-						local_points.push(part.body_local_position
+						local_vertices.push(part.body_local_position
 							+ glm::dvec3(part.rotation * vec4(vertex * part.size, 0.0f)));
 				}
-			for(const glm::dvec3& local_point : local_points)
+			for(const glm::dvec3& local_point : local_vertices)
 			{
 				const glm::dvec3 planet_local_point = inverse_planet_rotation
 					* (moving_body.position + moving_body.rotation * local_point - planet_body.position);
@@ -116,14 +108,14 @@ namespace danikk_space_engine
 				const double gradient_magnitude = glm::length(outward_direction);
 				if(gradient_magnitude <= 0.000001) continue;
 				outward_direction /= gradient_magnitude;
-				point_contacts.push(SurfaceContact{
+				surface_contacts.push(SurfaceContact{
 					local_point,
 					planet_body.rotation * outward_direction,
 					density / gradient_magnitude});
 			}
 			constexpr double maximum_surface_correction = planet_voxel_size * 2.0;
 			DynamicArray<SurfaceContactManifold> contact_manifolds;
-			for(const SurfaceContact& contact : point_contacts)
+			for(const SurfaceContact& contact : surface_contacts)
 			{
 				if(contact.penetration <= 0.0
 					|| contact.penetration > maximum_surface_correction) continue;
@@ -236,11 +228,11 @@ namespace danikk_space_engine
 	}
 
 	/**
-		 * @brief Collects planets, then resolves each eligible body's scalar-field contacts.
-	 * @param world World containing planet components, point-owned entities, and moving bodies.
+	 * @brief Collects planets, then resolves each eligible body's scalar-field contacts.
+	 * @param world World containing planet data, BuildParts, and moving bodies.
 	 * A body with a positive collision radius and no active triangle mesh uses the
-		 * spherical fallback. Otherwise the body's points and BuildPart vertices are tested.
-		 * Planet bodies, unloaded bodies, and bodies with invalid mass
+	 * spherical fallback. Otherwise the body's BuildPart vertices are tested.
+	 * Planet bodies, bodies without BuildParts and a positive collision radius, and bodies with invalid mass
 	 * properties are skipped; planets remain static during contact resolution.
 	 */
 	void PhysicsSystem::resolvePlanetCollisions()
@@ -260,13 +252,14 @@ namespace danikk_space_engine
 			WorldBody& moving_body = world.getWorldBodySystem().getWorldBody(moving_body_id);
 			if(world.getPlanetSystem().isPlanetWorldBody(moving_body_id)) continue;
 			const BuildObjectId build_object_id = world.getBuildObjectSystem().findBuildObjectId(moving_body_id);
-			if(moving_body.point_ids.size() == 0
-				&& (build_object_id == static_cast<BuildObjectId>(-1)
-					|| world.getBuildObjectSystem().getBuildObject(build_object_id).build_part_ids.size() == 0)) continue;
-			const BodyMassProperties mass_properties = calculateMassProperties(moving_body);
-			if(mass_properties.mass <= 0.0) continue;
 			const bool has_surface_geometry = build_object_id != static_cast<BuildObjectId>(-1)
 				&& world.getBuildObjectSystem().getBuildObject(build_object_id).build_part_ids.size() > 0;
+			if(!has_surface_geometry && moving_body.collision_radius <= 0.0)
+			{
+				continue;
+			}
+			const BodyMassProperties mass_properties = calculateMassProperties(moving_body);
+			if(mass_properties.mass <= 0.0) continue;
 
 			if(moving_body.collision_radius > 0.0 && !has_surface_geometry)
 			{
