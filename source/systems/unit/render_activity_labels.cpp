@@ -8,7 +8,8 @@
 #include <danikk_space_engine/world.h>
 
 #include <danikk_engine/mesh.h>
-#include <danikk_engine/texture_methods.h>
+#include <glad/glad.h>
+#include <danikk_engine/shader.h>
 #include <danikk_space_engine/gui/engine/font.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -97,8 +98,7 @@ namespace danikk_space_engine
 		const vec3 camera_right = glm::normalize(glm::cross(camera_front, camera_up));
 		const vec3 billboard_normal = glm::normalize(glm::cross(camera_right, camera_up));
 		const mat4 view = glm::lookAt(vec3(0.0f), camera_front, camera_up);
-		const mat4 projection = glm::perspective(glm::radians(camera.vertical_fov_degrees),
-			screen_ratio_gz, camera.near_clip_distance, camera.far_clip_distance);
+		const mat4 projection = camera.getProjectionMatrix();
 		constexpr vec2 glyph_size(0.075f, 0.12f);
 		constexpr float glyph_spacing = 0.012f;
 		constexpr float panel_padding_x = 0.05f;
@@ -148,9 +148,10 @@ namespace danikk_space_engine
 
 		static_asset_collection.bullet_tracer_shader.use();
 		camera.applyViewMatrix();
-		setProjectionMatrix(projection);
-		setWorldMatrix(mat4(1.0f));
-		setDepthWriteEnabled(false);
+		camera.applyProjection();
+		const mat4 world_matrix(1.0f);
+		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		glDepthMask(GL_FALSE);
 		if(panel_indices.size() > 0)
 		{
 			panel_mesh.setData(reinterpret_cast<const float*>(panel_vertices.data()),
@@ -158,7 +159,8 @@ namespace danikk_space_engine
 				panel_indices.data(), panel_indices.size());
 			DefaultVertex::setAttributes();
 			static_asset_collection.white_texture.bind();
-			setDrawColor(vec4(0.055f, 0.065f, 0.075f, 1.0f));
+			const vec4 panel_color(0.055f, 0.065f, 0.075f, 1.0f);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&panel_color);
 			panel_mesh.draw();
 		}
 		for(FontMeshBatch& batch : text_mesh.getBatches())
@@ -166,11 +168,13 @@ namespace danikk_space_engine
 			if(batch.geometry.empty()) continue;
 			batch.geometry.setDataToMesh(batch.mesh);
 			DefaultVertex::setAttributes();
-			bindTexture(batch.atlas_texture_handle, 0);
-			setDrawColor(vec4(0.92f, 0.94f, 0.97f, 1.0f));
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, batch.atlas_texture_handle);
+			const vec4 text_color(0.92f, 0.94f, 0.97f, 1.0f);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&text_color);
 			batch.mesh.draw();
 		}
-		setDepthWriteEnabled(true);
+		glDepthMask(GL_TRUE);
 		static_asset_collection.base3d_shader.use(true);
 	}
 }

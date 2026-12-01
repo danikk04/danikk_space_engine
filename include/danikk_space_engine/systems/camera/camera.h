@@ -80,6 +80,8 @@ namespace danikk_space_engine
 		vec3 getRight() const;
 		/** @brief Returns the camera position in double-precision world coordinates. */
 		glm::dvec3 getWorldPosition() const;
+		/** @brief Returns the active perspective projection matrix without uploading it. */
+		mat4 getProjectionMatrix() const;
 		/** @brief Uploads the active camera's view matrix to the currently bound shader. */
 		void applyViewMatrix() const;
 		/** @brief Validates projection settings and uploads the active perspective matrix to the current shader. */

@@ -1,3 +1,5 @@
+#include <glad/glad.h>
+
 #include <danikk_space_engine/item/category.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/item/item.h>
@@ -7,6 +9,7 @@
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/item/definition.h>
 #include <danikk_space_engine/world.h>
+#include <danikk_engine/shader.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/human/system.h>
@@ -73,8 +76,8 @@ namespace danikk_space_engine
 			if(definition.mesh.isNull()) formatFatalError("Weapon item has no loaded mesh: %", definition.name);
 			if(definition.texture.isNull()) static_asset_collection.white_texture.bind();
 			else definition.texture.bind();
-			setDrawColor(definition.render_color);
-			setWorldMatrix(world_matrix);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&definition.render_color);
+			glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&world_matrix);
 			definition.mesh.draw();
 		}
 

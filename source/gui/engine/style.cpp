@@ -1,6 +1,8 @@
+#include <glad/glad.h>
+
 #include <danikk_space_engine/gui/engine/style.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/texture_methods.h>
+#include <danikk_engine/shader.h>
 #include <danikk_engine/matrix/pos.h>
 #include <danikk_engine/matrix/uv.h>
 
@@ -29,9 +31,9 @@ namespace danikk_space_engine
 		};
 		for(const mat4& pos : poses)
 		{
-			setWorldMatrix(pos);
-			setUVMatrix(fill_uv_matrix);
-			setDrawColor(color);
+			glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&pos);
+			glUniformMatrix2fv(shader_layout_locations::uv, 1, 0, (float*)&fill_uv_matrix);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&color);
 			static_asset_collection.white_texture.bind();
 			static_asset_collection.quad_mesh.draw();
 		}

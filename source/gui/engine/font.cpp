@@ -1,3 +1,5 @@
+#include <glad/glad.h>
+
 #include <danikk_framework/glm.h>
 
 #include <danikk_engine/danikk_engine.h>
@@ -8,7 +10,7 @@
 #include <danikk_engine/internal/data_manager.h>
 #include <danikk_space_engine/gui/engine/internal/font.h>
 #include <danikk_engine/internal/stb.h>
-#include <danikk_engine/texture_methods.h>
+#include <danikk_engine/shader.h>
 #include <danikk_engine/internal/gl_object_manager.h>
 #include <danikk_engine/internal/glexec.h>
 #include <danikk_engine/matrix/pos.h>
@@ -20,7 +22,6 @@
 #include <danikk_framework/format.h>
 
 #include <utf8.h>
-#include <glad/glad.h>
 
 namespace danikk_space_engine
 {
@@ -128,7 +129,10 @@ namespace danikk_space_engine
 
 		char_atlas.gl_handle = danikk_engine::internal::glGenTexture();
 		glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
-		setupDefaultTextureParameters();
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, FontData::atlas_axis_size, FontData::atlas_axis_size,
 			0, GL_RGBA, GL_UNSIGNED_BYTE, atlas_buffer);
 		for(FontData::rasterized_page& page : data.rasterized_pages)
@@ -277,7 +281,7 @@ namespace danikk_space_engine
 					draw_start.x + line_char_counter * (char_size.x + style.char_interval),
 					draw_start.y - line_counter * char_size.y);
 
-				uv_matrix pos_matrix;
+				mat4 pos_matrix;
 				uv_matrix uv_matrix;
 				if constexpr (draw_atlas)
 				{
@@ -289,10 +293,11 @@ namespace danikk_space_engine
 					pos_matrix = create_pos_matrix(char_pos, char_size, 0);
 					uv_matrix = create_uv_matrix(char_atlas_pos.x, char_atlas_pos.y, FontData::char_uv_scale);
 				}
-				setWorldMatrix(pos_matrix);
-				setUVMatrix(uv_matrix);
-				setDrawColor(style.color);
-				bindTexture(char_atlas.gl_handle, 0);
+				glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&pos_matrix);
+				glUniformMatrix2fv(shader_layout_locations::uv, 1, 0, (float*)&uv_matrix);
+				glUniform4fv(shader_layout_locations::color, 1, (float*)&style.color);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
 				static_asset_collection.quad_mesh.draw();
 			}
 			line_char_counter++;

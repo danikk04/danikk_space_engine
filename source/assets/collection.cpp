@@ -5,7 +5,6 @@
 #include <danikk_framework/static_string.h>
 #include <danikk_engine/dynamic_mesh.h>
 #include <danikk_engine/internal/gl_object_manager.h>
-#include <danikk_engine/texture_methods.h>
 
 namespace danikk_space_engine
 {
@@ -36,7 +35,10 @@ namespace danikk_space_engine
 		white_texture.free();
 		white_texture.handle() = danikk_engine::internal::glGenTexture();
 		glBindTexture(GL_TEXTURE_2D, white_texture.handle());
-		setupDefaultTextureParameters(danikk_engine::texture_filters::nearest);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white_pixel);
 		glBindTexture(GL_TEXTURE_2D, 0);
 

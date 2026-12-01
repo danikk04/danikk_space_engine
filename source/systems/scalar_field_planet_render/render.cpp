@@ -104,7 +104,7 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		CameraSystem& camera = world.getCameraSystem();
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
-		setDepthRange(0.0f, 1.0f);
+		glDepthRange(0.0, 1.0);
 		const PlanetData* planet = world.getPlanetSystem().findPlanet(sampled_planet_id);
 		GLint viewport[4];
 		glGetIntegerv(GL_VIEWPORT, viewport);

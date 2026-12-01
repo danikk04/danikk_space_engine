@@ -2,8 +2,8 @@
 
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/assets/collection.h>
+#include <danikk_engine/shader.h>
 #include <danikk_engine/input.h>
-#include <danikk_engine/texture_methods.h>
 #include <danikk_engine/matrix/uv.h>
 #include <danikk_engine/matrix/pos.h>
 #include <danikk_framework/assert.h>
@@ -54,9 +54,10 @@ namespace danikk_space_engine
 		{
 			draw_style->shader->use();
 			static_asset_collection.white_texture.bind();
-			setWorldMatrix(create_pos_matrix(offset, scale, 0));
-			setUVMatrix(fill_uv_matrix);
-			setDrawColor(draw_style->color);
+			const mat4 world_matrix = create_pos_matrix(offset, scale, 0);
+			glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&world_matrix);
+			glUniformMatrix2fv(shader_layout_locations::uv, 1, 0, (float*)&fill_uv_matrix);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_style->color);
 			static_asset_collection.quad_mesh.draw();
 		}
 		if(border_draw_style != NULL)

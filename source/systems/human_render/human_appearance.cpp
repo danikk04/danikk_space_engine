@@ -1,7 +1,8 @@
 #include <cmath>
 
+#include <glad/glad.h>
 #include <danikk_framework/log.h>
-#include <danikk_engine/texture_methods.h>
+#include <danikk_engine/shader.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_engine/profiler.h>
@@ -104,26 +105,27 @@ namespace danikk_space_engine
 		{
 			HumanPartDefinition& part = definition.parts[index];
 			const bool slim_arm = slim && (index == static_cast<size_t>(HumanPart::right_arm) || index == static_cast<size_t>(HumanPart::left_arm));
-			setDrawColor(vec4((has_skin ? vec3(1.0f) : part.color) * vec3(color_tint), color_tint.a));
-			setWorldMatrix(body[index]);
+			const vec4 draw_color((has_skin ? vec3(1.0f) : part.color) * vec3(color_tint), color_tint.a);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_color);
+			glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&body[index]);
 			(slim_arm ? part.slim_mesh : part.mesh).draw();
 		}
 		if(!has_skin)
 		{
 			return;
 		}
-		setDepthWriteEnabled(true);
-		setAlphaDiscardEnabled(true);
-		setFaceCullingEnabled(false);
-		setDrawColor(color_tint);
+		glDepthMask(GL_TRUE);
+		glUniform1i(shader_layout_locations::alpha_discard_enabled, 1);
+		glDisable(GL_CULL_FACE);
+		glUniform4fv(shader_layout_locations::color, 1, (float*)&color_tint);
 		for(size_t index = 0; index < static_cast<size_t>(HumanPart::count); ++index)
 		{
 			HumanPartDefinition& part = definition.parts[index];
 			const bool slim_arm = slim && (index == static_cast<size_t>(HumanPart::right_arm) || index == static_cast<size_t>(HumanPart::left_arm));
-			setWorldMatrix(overlay[index]);
+			glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&overlay[index]);
 			(slim_arm ? part.slim_overlay_mesh : part.overlay_mesh).draw();
 		}
-		setFaceCullingEnabled(true);
-		setAlphaDiscardEnabled(false);
+		glEnable(GL_CULL_FACE);
+		glUniform1i(shader_layout_locations::alpha_discard_enabled, 0);
 	}
 }

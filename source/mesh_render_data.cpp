@@ -1,3 +1,5 @@
+#include <glad/glad.h>
+
 #include <cstdlib>
 #include <limits>
 #include <memory>
@@ -9,7 +11,7 @@
 #include <danikk_engine/profiler.h>
 
 #include <danikk_engine/danikk_engine.h>
-#include <danikk_engine/texture_methods.h>
+#include <danikk_engine/shader.h>
 
 namespace danikk_space_engine
 {
@@ -86,7 +88,7 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		if(record.mesh == nullptr) return MeshDrawResult::missing_mesh;
 		if(record.material_ranges.size() == 0) return MeshDrawResult::empty_mesh;
-		setWorldMatrix(world_matrix);
+		glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&world_matrix);
 		bool drew_range = false;
 		for(const MeshMaterialRange& range : record.material_ranges)
 		{
@@ -94,7 +96,8 @@ namespace danikk_space_engine
 			MaterialDefinition& material = getMaterial(range.material_id);
 			if(material.texture == nullptr) static_asset_collection.white_texture.bind();
 			else material.texture->bind();
-			setDrawColor(vec4(material.color, 1.0f));
+			const vec4 draw_color(material.color, 1.0f);
+			glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_color);
 			record.mesh->drawRange(range.first_index, range.index_count);
 			drew_range = true;
 		}

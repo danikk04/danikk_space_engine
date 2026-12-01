@@ -9,7 +9,6 @@
 #include <danikk_space_engine/effects/world_body_preview.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_engine/profiler.h>
-#include <danikk_engine/texture_methods.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>

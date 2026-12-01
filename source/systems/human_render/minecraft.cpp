@@ -1,4 +1,5 @@
-#include <danikk_engine/texture_methods.h>
+#include <glad/glad.h>
+#include <danikk_engine/shader.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human_render/minecraft.h>
 #include <danikk_engine/profiler.h>
@@ -36,7 +37,7 @@ namespace danikk_space_engine
 	{
 		if(skin_atlas.isNull())
 		{
-			skin_atlas.load("minecraft_skins/human_skin_atlas", texture_filters::nearest);
+		skin_atlas.load("minecraft_skins/human_skin_atlas");
 		}
 		skin_regions.resize(skin_slot_count);
 		for(uint32 slot = 0; slot < skin_slot_count; ++slot)
@@ -98,23 +99,25 @@ namespace danikk_space_engine
 			return;
 		}
 		skin_atlas.bind();
-		setWorldMatrix(mat4(1.0f));
-		setDrawColor(vec4(1.0f));
-		setDepthWriteEnabled(true);
-		setAlphaDiscardEnabled(false);
-		setFaceCullingEnabled(true);
+		const mat4 world_matrix(1.0f);
+		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		const vec4 draw_color(1.0f);
+		glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_color);
+		glDepthMask(GL_TRUE);
+		glUniform1i(shader_layout_locations::alpha_discard_enabled, 0);
+		glEnable(GL_CULL_FACE);
 		body_geometry.setDataToMesh(body_mesh);
 		DefaultVertex::setAttributes();
 		body_mesh.draw();
 		if(!overlay_geometry.empty())
 		{
-			setAlphaDiscardEnabled(true);
-			setFaceCullingEnabled(false);
+			glUniform1i(shader_layout_locations::alpha_discard_enabled, 1);
+			glDisable(GL_CULL_FACE);
 			overlay_geometry.setDataToMesh(overlay_mesh);
 			DefaultVertex::setAttributes();
 			overlay_mesh.draw();
-			setFaceCullingEnabled(true);
-			setAlphaDiscardEnabled(false);
+			glEnable(GL_CULL_FACE);
+			glUniform1i(shader_layout_locations::alpha_discard_enabled, 0);
 		}
 	}
 }

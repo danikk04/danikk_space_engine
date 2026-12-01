@@ -1,6 +1,7 @@
 #include <danikk_framework/glm.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_engine/danikk_engine.h>
+#include <glad/glad.h>
 
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_engine/profiler.h>
@@ -150,7 +151,7 @@ namespace danikk_space_engine
 		getScalarFieldPlanetRenderSystem().render();
 		getControllerSystem().render();
 		getUnitSystem().render();
-		setDepthRange(0.0f, 1.0f);
+		glDepthRange(0.0, 1.0);
 	}
 
 }

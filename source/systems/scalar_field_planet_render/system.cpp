@@ -1,7 +1,6 @@
 #include "internal.h"
 #include <glad/glad.h>
 
-#include <danikk_engine/texture_methods.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/world_body/system.h>

@@ -1,5 +1,6 @@
+#include <glad/glad.h>
+
 #include <danikk_space_engine/systems/environment/environment.h>
-#include <danikk_engine/texture_methods.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -17,7 +18,7 @@ namespace danikk_space_engine
 	{
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 		const glm::vec3 atmosphere_color = world.getPlanetSystem().getAtmosphereBackgroundColor(camera_position);
-		danikk_engine::setClearColor(atmosphere_color);
+		glClearColor(atmosphere_color.r, atmosphere_color.g, atmosphere_color.b, 1.0f);
 	}
 
 	/**

@@ -4,7 +4,8 @@
 #include <danikk_space_engine/world.h>
 
 #include <danikk_engine/danikk_engine.h>
-#include <danikk_engine/texture_methods.h>
+#include <glad/glad.h>
+#include <danikk_engine/shader.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -130,6 +131,12 @@ namespace danikk_space_engine
 		return body.position + body.rotation * body_local_position;
 	}
 
+	mat4 CameraSystem::getProjectionMatrix() const
+	{
+		return glm::perspective(glm::radians(vertical_fov_degrees), screen_ratio_gz,
+			projection_near_clip_distance, projection_far_clip_distance);
+	}
+
 	/** @copydoc CameraSystem::moveBodyLocal */
 	void CameraSystem::moveBodyLocal(const glm::dvec3& displacement)
 	{
@@ -142,7 +149,8 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		validateBinding();
-		setViewMatrix(glm::lookAt(vec3(0.0f), getFront(), getUp()));
+		const mat4 view_matrix = glm::lookAt(vec3(0.0f), getFront(), getUp());
+		glUniformMatrix4fv(shader_layout_locations::view, 1, GL_FALSE, (float*)&view_matrix);
 	}
 
 	/** @copydoc CameraSystem::applyProjection */
@@ -156,7 +164,7 @@ namespace danikk_space_engine
 			|| (projection_mode != CameraProjectionMode::near_clip
 				&& projection_mode != CameraProjectionMode::far_clip))
 			danikk_engine::formatFatalError("Camera has invalid projection parameters");
-		setProjectionMatrix(glm::perspective(glm::radians(vertical_fov_degrees), screen_ratio_gz,
-			projection_near_clip_distance, projection_far_clip_distance));
+		const mat4 projection_matrix = getProjectionMatrix();
+		glUniformMatrix4fv(shader_layout_locations::projection, 1, GL_FALSE, (float*)&projection_matrix);
 	}
 }
