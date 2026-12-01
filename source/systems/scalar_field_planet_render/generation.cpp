@@ -54,7 +54,7 @@ namespace danikk_space_engine
 	}
 
 	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,
-		int base_lod_level, const glm::dvec3& center)
+		int base_lod_level, const glm::dvec3& center, const glm::dmat3& basis)
 	{
 		LodGenerationJob& job = lod_generation_jobs[index];
 		if(job.is_active)
@@ -65,7 +65,7 @@ namespace danikk_space_engine
 		job.lod_index = index;
 		job.base_lod_level = base_lod_level;
 		job.center = center;
-		job.terrain_basis = terrain_basis;
+		job.terrain_basis = basis;
 		job.step = lodStep(base_lod_level + index);
 		job.terrain_revision = planet.terrain_revision;
 		job.planet = &planet;
@@ -74,7 +74,8 @@ namespace danikk_space_engine
 		job.task.run();
 	}
 
-	void ScalarFieldPlanetRenderSystem::pollLodGenerationJobs(const PlanetData& planet)
+	void ScalarFieldPlanetRenderSystem::pollLodGenerationJobs(const PlanetData& planet,
+		int base_lod_level, const glm::dmat3& basis)
 	{
 		for(LodGenerationJob& job : lod_generation_jobs)
 		{
@@ -91,26 +92,17 @@ namespace danikk_space_engine
 			{
 				completed = false;
 			}
-			// Publish completed work even if edits advanced the revision; tick() will queue a fresh pass.
-			if(completed && job.planet_id == planet.id && job.base_lod_level == sampled_lod_base_level
-				&& sameTerrainBasis(job.terrain_basis, terrain_basis))
-			{
-				LodWindow& lod = lod_windows[job.lod_index];
-				lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
-				lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
-				lod.center = job.center;
-				lod.density_state = job.density_state;
-				const glm::ivec3 first(0);
-				const glm::ivec3 last(cells_per_lod);
-				uploadLodSamples(local_density_texture, local_material_texture, local_gradient_texture,
-					job.lod_index, first, last, lod.density, lod.materials, job.gradient, first, last);
-			}
-			else
+			const bool matches_pending_set = completed && job.planet_id == planet.id
+				&& job.terrain_revision == planet.terrain_revision
+				&& job.base_lod_level == base_lod_level && sameTerrainBasis(job.terrain_basis, basis);
+			if(!matches_pending_set)
 			{
 				job.planet_id = 0;
+				job.density.clear();
+				job.materials.clear();
+				job.gradient.clear();
 			}
 			job.is_active = false;
-			job.lod_index = -1;
 			job.task = danikk_framework::Task{};
 			job.planet = nullptr;
 		}

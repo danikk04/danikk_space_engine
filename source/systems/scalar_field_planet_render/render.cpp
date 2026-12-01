@@ -125,9 +125,8 @@ namespace danikk_space_engine
 			const bool camera_inside_terrain = world.getPlanetSystem().getPlanetDensity(planet->id, camera_position,
 				PlanetTerrainMode::cave_field_with_edits) > 0.0;
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
-			const double height_above_surface = world.getPlanetSystem().getPlanetHeightAboveSurface(planet->id, camera_position);
-		const int base_lod_level = targetLodBaseLevel(height_above_surface);
-		constexpr int lod_count = active_lod_count;
+			const int base_lod_level = glm::max(sampled_lod_base_level, 0);
+			constexpr int lod_count = active_lod_count;
 			glm::vec4 windows[maximum_lod_count] = {};
 			glm::vec3 window_minimums[maximum_lod_count] = {};
 			glm::vec3 window_maximums[maximum_lod_count] = {};

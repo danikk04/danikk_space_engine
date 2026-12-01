@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		explicit ScalarFieldPlanetRenderSystem(World& world);
 		/** Loads shaders and allocates the 3D atlases and fullscreen triangle. */
 		void init();
-		/** Selects the nearest planet and schedules or publishes local LOD sample jobs. */
+		/** Selects the nearest planet and stages samples before replacing the visible LOD set. */
 		void tick();
 		/** Raycasts the active LOD windows, resolves terrain depth, composites the result, and draws water. */
 		void render();
@@ -52,7 +52,7 @@ namespace danikk_space_engine
 			int density_state = 0;
 		};
 
-		/** Worker-owned output and input metadata for one asynchronous LOD generation job. */
+		/** Worker input and staged output for one asynchronous LOD generation job. */
 		struct LodGenerationJob
 		{
 			/** Handle used by tick() to detect completion and wait before reading the output. */
@@ -136,10 +136,11 @@ namespace danikk_space_engine
 		void resizeTerrainFramebuffer(const glm::ivec2& size);
 		/** Deletes framebuffer attachments and resets their handles and dimensions. */
 		void releaseTerrainFramebuffer();
-		/** Publishes completed jobs for this planet and uploads their samples to the GPU atlases. */
-		void pollLodGenerationJobs(const PlanetData& planet);
+		/** Collects completed samples for the pending set without replacing the visible LOD set. */
+		void pollLodGenerationJobs(const PlanetData& planet, int base_lod_level, const glm::dmat3& basis);
 		/** Starts generation for one LOD slot unless its worker is already active. */
-		void scheduleLodGeneration(const PlanetData& planet, int lod, int base_lod_level, const glm::dvec3& center);
+		void scheduleLodGeneration(const PlanetData& planet, int lod, int base_lod_level,
+			const glm::dvec3& center, const glm::dmat3& basis);
 		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);
 	};

@@ -168,22 +168,28 @@ namespace danikk_space_engine
 	{
 		for(LodGenerationJob& job : lod_generation_jobs)
 		{
-			if(!job.is_active || job.planet_id != planet_id)
+			if(job.planet_id != planet_id)
 			{
 				continue;
 			}
-			try
+			if(job.is_active)
 			{
-				job.task.waitFor();
-			}
-			catch(...)
-			{
+				try
+				{
+					job.task.waitFor();
+				}
+				catch(...)
+				{
+				}
 			}
 			job.task = danikk_framework::Task{};
 			job.is_active = false;
 			job.planet_id = 0;
 			job.lod_index = -1;
 			job.planet = nullptr;
+			job.density.clear();
+			job.materials.clear();
+			job.gradient.clear();
 		}
 	}
 }
