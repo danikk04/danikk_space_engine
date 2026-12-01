@@ -40,6 +40,19 @@ namespace danikk_space_engine
 			const double horizon_to_outer_surface = std::sqrt((outer_radius - inner_radius) * (outer_radius + inner_radius));
 			return glm::min(camera_radius + outer_radius, camera_to_horizon + horizon_to_outer_surface);
 		}
+
+		void configureTerrainFramebuffer(uint32 framebuffer, uint32 color_texture, const glm::ivec2& size)
+		{
+			glTextureParameteri(color_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTextureParameteri(color_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, color_texture, 0);
+			glNamedFramebufferDrawBuffer(framebuffer, GL_COLOR_ATTACHMENT0);
+			const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_DRAW_FRAMEBUFFER);
+			if(status != GL_FRAMEBUFFER_COMPLETE)
+			{
+				danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
+			}
+		}
 	}
 
 	void ScalarFieldPlanetRenderSystem::resizeTerrainFramebuffer(const glm::ivec2& size)
@@ -49,48 +62,39 @@ namespace danikk_space_engine
 			return;
 		}
 		releaseTerrainFramebuffer();
-		glCreateFramebuffers(2, terrain_framebuffers);
-		glCreateTextures(GL_TEXTURE_2D, 2, terrain_color_textures);
+		glCreateFramebuffers(1, &local_terrain_framebuffer);
+		glCreateFramebuffers(1, &resolved_terrain_framebuffer);
+		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_hit_color_texture);
+		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_resolved_color_texture);
 		glCreateTextures(GL_TEXTURE_2D, 1, &terrain_depth_texture);
 		// Local hits store shaded RGB and a linear hit distance in alpha. The resolve pass
 		// writes opaque depth, then the water shader blends against the completed scene.
-		glTextureStorage2D(terrain_color_textures[local_terrain_pass], 1, GL_RGBA32F, size.x, size.y);
-		glTextureStorage2D(terrain_color_textures[resolve_terrain_pass], 1, GL_RGBA8, size.x, size.y);
+		glTextureStorage2D(terrain_hit_color_texture, 1, GL_RGBA32F, size.x, size.y);
+		glTextureStorage2D(terrain_resolved_color_texture, 1, GL_RGBA8, size.x, size.y);
 		glTextureStorage2D(terrain_depth_texture, 1, GL_DEPTH_COMPONENT24, size.x, size.y);
 		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTextureParameteri(terrain_depth_texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glNamedFramebufferTexture(terrain_framebuffers[resolve_terrain_pass], GL_DEPTH_ATTACHMENT, terrain_depth_texture, 0);
-		for(int pass = local_terrain_pass; pass <= resolve_terrain_pass; ++pass)
-		{
-			const uint32 color = terrain_color_textures[pass];
-			const uint32 framebuffer = terrain_framebuffers[pass];
-			glTextureParameteri(color, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTextureParameteri(color, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			glNamedFramebufferTexture(framebuffer, GL_COLOR_ATTACHMENT0, color, 0);
-			glNamedFramebufferDrawBuffer(framebuffer, GL_COLOR_ATTACHMENT0);
-			const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_DRAW_FRAMEBUFFER);
-			if(status != GL_FRAMEBUFFER_COMPLETE)
-			{
-				danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
-			}
-		}
+		glNamedFramebufferTexture(resolved_terrain_framebuffer, GL_DEPTH_ATTACHMENT, terrain_depth_texture, 0);
+		configureTerrainFramebuffer(local_terrain_framebuffer, terrain_hit_color_texture, size);
+		configureTerrainFramebuffer(resolved_terrain_framebuffer, terrain_resolved_color_texture, size);
 		terrain_framebuffer_size = size;
 	}
 
 	void ScalarFieldPlanetRenderSystem::releaseTerrainFramebuffer()
 	{
-		if(terrain_framebuffers[resolve_terrain_pass] == 0)
+		if(resolved_terrain_framebuffer == 0)
 		{
 			return;
 		}
-		glDeleteFramebuffers(2, terrain_framebuffers);
-		glDeleteTextures(2, terrain_color_textures);
+		glDeleteFramebuffers(1, &local_terrain_framebuffer);
+		glDeleteFramebuffers(1, &resolved_terrain_framebuffer);
+		glDeleteTextures(1, &terrain_hit_color_texture);
+		glDeleteTextures(1, &terrain_resolved_color_texture);
 		glDeleteTextures(1, &terrain_depth_texture);
-		for(int pass = local_terrain_pass; pass <= resolve_terrain_pass; ++pass)
-		{
-			terrain_framebuffers[pass] = 0;
-			terrain_color_textures[pass] = 0;
-		}
+		local_terrain_framebuffer = 0;
+		resolved_terrain_framebuffer = 0;
+		terrain_hit_color_texture = 0;
+		terrain_resolved_color_texture = 0;
 		terrain_depth_texture = 0;
 		terrain_framebuffer_size = glm::ivec2(0);
 	}
@@ -180,52 +184,56 @@ namespace danikk_space_engine
 
 				const double camera_radius = glm::length(camera_position);
 				const glm::vec3 sea_up(camera_radius > 0.0 ? camera_position / camera_radius : glm::dvec3(0.0, 0.0, 1.0));
-				glBindTextureUnit(0, local_terrain_textures.x);
-				glBindTextureUnit(1, local_terrain_textures.y);
+				glBindTextureUnit(0, local_density_texture);
+				glBindTextureUnit(1, local_material_texture);
 				glBindTextureUnit(10, local_gradient_texture);
-				for(int pass = local_terrain_pass; pass <= resolve_terrain_pass; ++pass)
+				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, local_terrain_framebuffer);
+				glClearBufferfv(GL_COLOR, 0, empty_color);
+				local_terrain_shader.use();
+				glUniform3f(11, front.x, front.y, front.z);
+				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
+				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
+				glUniform1f(16, camera.far_clip_distance);
+				glUniform1iv(57, lod_count, states);
+				glUniform1i(89, first_raycast_lod);
+				glUniform1i(90, lod_count);
+				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
+				glUniform1f(15, camera.near_clip_distance);
+				glUniform4fv(25, lod_count, &windows[0].x);
+				glUniform3fv(91, lod_count, &window_minimums[0].x);
+				glUniform3fv(123, lod_count, &window_maximums[0].x);
+				glUniform1f(155, static_cast<float>(terrain_ray_distance));
+				glUniformMatrix3fv(170, 1, GL_FALSE, &shader_terrain_basis[0][0]);
+				for(unsigned id = 0; id < material_layer_count; ++id)
 				{
-					glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffers[pass]);
-					glClearBufferfv(GL_COLOR, 0, empty_color);
-					terrain_raycast_shaders[pass].use();
-					glUniform3f(11, front.x, front.y, front.z);
-					glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
-					glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
-					glUniform1f(16, camera.far_clip_distance);
-					glUniform1iv(57, lod_count, states);
-					glUniform1i(89, first_raycast_lod);
-					glUniform1i(90, lod_count);
-					glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
-					if(pass == local_terrain_pass)
-					{
-						glUniform1f(15, camera.near_clip_distance);
-						glUniform4fv(25, lod_count, &windows[0].x);
-						glUniform3fv(91, lod_count, &window_minimums[0].x);
-						glUniform3fv(123, lod_count, &window_maximums[0].x);
-						glUniform1f(155, static_cast<float>(terrain_ray_distance));
-						glUniformMatrix3fv(170, 1, GL_FALSE, &shader_terrain_basis[0][0]);
-						for(unsigned id = 0; id < material_layer_count; ++id)
-						{
-							MaterialDefinition& material = getMaterial(id);
-							Texture& texture = material.texture.isNull() ? white_texture : material.texture;
-							glBindTextureUnit(2 + id, texture.handle());
-							glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
-						}
-					}
-					else
-					{
-						glClearBufferfv(GL_DEPTH, 0, &far_depth);
-						camera.applyProjection();
-						glBindTextureUnit(12, terrain_color_textures[local_terrain_pass]);
-					}
-					fullscreen_mesh.draw();
+					MaterialDefinition& material = getMaterial(id);
+					Texture& texture = material.texture.isNull() ? white_texture : material.texture;
+					glBindTextureUnit(2 + id, texture.handle());
+					glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
 				}
+				fullscreen_mesh.draw();
+
+				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolved_terrain_framebuffer);
+				glClearBufferfv(GL_COLOR, 0, empty_color);
+				glClearBufferfv(GL_DEPTH, 0, &far_depth);
+				terrain_resolve_shader.use();
+				glUniform3f(11, front.x, front.y, front.z);
+				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
+				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
+				glUniform1f(16, camera.far_clip_distance);
+				glUniform1iv(57, lod_count, states);
+				glUniform1i(89, first_raycast_lod);
+				glUniform1i(90, lod_count);
+				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
+				camera.applyProjection();
+				glBindTextureUnit(12, terrain_hit_color_texture);
+				fullscreen_mesh.draw();
 
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
 				terrain_composite_shader.use();
 				glEnable(GL_BLEND);
-				glBindTextureUnit(0, terrain_color_textures[resolve_terrain_pass]);
+				glBindTextureUnit(0, terrain_resolved_color_texture);
 				glBindTextureUnit(1, terrain_depth_texture);
 				fullscreen_mesh.draw();
 				if(!blend_was_enabled)
@@ -235,12 +243,12 @@ namespace danikk_space_engine
 				glDepthFunc(GL_LESS);
 
 				glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, terrain_framebuffers[resolve_terrain_pass]);
+				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolved_terrain_framebuffer);
 				glBlitFramebuffer(viewport[0], viewport[1], viewport[0] + viewport_size.x, viewport[1] + viewport_size.y,
 					0, 0, terrain_framebuffer_size.x, terrain_framebuffer_size.y, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
-				terrain_raycast_shaders[water_terrain_pass].use();
+				water_terrain_shader.use();
 				camera.applyProjection();
 				glUniform3f(11, front.x, front.y, front.z);
 				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
@@ -254,7 +262,7 @@ namespace danikk_space_engine
 				glUniform1f(155, static_cast<float>(terrain_ray_distance));
 				glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
 				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
-				glBindTextureUnit(12, terrain_color_textures[local_terrain_pass]);
+				glBindTextureUnit(12, terrain_hit_color_texture);
 				glBindTextureUnit(14, terrain_depth_texture);
 				GLint blend_source_rgb = GL_ONE;
 				GLint blend_destination_rgb = GL_ZERO;

@@ -51,13 +51,12 @@ namespace danikk_space_engine
 			glTextureParameteri(texture, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 		}
 
-		void releaseTerrainTextures(glm::uvec2& textures)
+		void releaseTerrainTexture(uint32& texture)
 		{
-			if(textures.x != 0 || textures.y != 0)
+			if(texture != 0)
 			{
-				const uint32 handles[] = {textures.x, textures.y};
-				glDeleteTextures(2, handles);
-				textures = glm::uvec2(0);
+				glDeleteTextures(1, &texture);
+				texture = 0;
 			}
 		}
 	}
@@ -69,7 +68,7 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::init()
 	{
 		resetWindow();
-		if(local_terrain_textures.x != 0)
+		if(local_density_texture != 0)
 		{
 			return;
 		}
@@ -81,11 +80,11 @@ namespace danikk_space_engine
 			danikk_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
 		}
 
-		terrain_raycast_shaders[local_terrain_pass].load("scalar_field_planet_lod");
-		terrain_raycast_shaders[resolve_terrain_pass].load("scalar_field_planet");
-		terrain_raycast_shaders[water_terrain_pass].load("scalar_field_planet_water");
+		local_terrain_shader.load("scalar_field_planet_lod");
+		terrain_resolve_shader.load("scalar_field_planet");
+		water_terrain_shader.load("scalar_field_planet_water");
 		terrain_composite_shader.load("scalar_field_planet_composite");
-		terrain_raycast_shaders[local_terrain_pass].use();
+		local_terrain_shader.use();
 		for(unsigned id = 0; id < material_layer_count; ++id)
 		{
 			const glm::vec3 color = averageMaterialColor(getMaterial(id));
@@ -100,8 +99,8 @@ namespace danikk_space_engine
 		fullscreen_mesh.setData(reinterpret_cast<const float*>(vertices), 3 * sizeof(DefaultVertex) / sizeof(float), indices, 3);
 		DefaultVertex::setAttributes();
 		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
-		allocateVolume(local_terrain_textures.x, GL_R16F, GL_LINEAR, atlas_size);
-		allocateVolume(local_terrain_textures.y, GL_R8UI, GL_NEAREST, atlas_size);
+		allocateVolume(local_density_texture, GL_R16F, GL_LINEAR, atlas_size);
+		allocateVolume(local_material_texture, GL_R8UI, GL_NEAREST, atlas_size);
 		allocateVolume(local_gradient_texture, GL_RGB16F, GL_LINEAR, atlas_size);
 	}
 
@@ -139,7 +138,8 @@ namespace danikk_space_engine
 		}
 		resetWindow();
 		releaseTerrainFramebuffer();
-		releaseTerrainTextures(local_terrain_textures);
+		releaseTerrainTexture(local_density_texture);
+		releaseTerrainTexture(local_material_texture);
 		if(local_gradient_texture != 0)
 		{
 			glDeleteTextures(1, &local_gradient_texture);

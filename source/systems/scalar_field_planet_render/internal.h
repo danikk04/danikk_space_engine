@@ -16,9 +16,6 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	inline constexpr int transition_cells = 1;
 	inline constexpr size_t lod_sample_count = samples_per_lod * samples_per_lod * samples_per_lod;
 	inline constexpr unsigned material_layer_count = default_materials::dirt + 1;
-	inline constexpr int local_terrain_pass = 0;
-	inline constexpr int resolve_terrain_pass = 1;
-	inline constexpr int water_terrain_pass = 2;
 	inline constexpr int empty_density = 1;
 	inline constexpr int solid_density = 2;
 	inline constexpr int mixed_density = empty_density | solid_density;

@@ -102,7 +102,7 @@ namespace danikk_space_engine
 				lod.density_state = job.density_state;
 				const glm::ivec3 first(0);
 				const glm::ivec3 last(cells_per_lod);
-				uploadLodSamples(local_terrain_textures.x, local_terrain_textures.y, local_gradient_texture,
+				uploadLodSamples(local_density_texture, local_material_texture, local_gradient_texture,
 					job.lod_index, first, last, lod.density, lod.materials, job.gradient, first, last);
 			}
 			else

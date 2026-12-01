@@ -12,72 +12,135 @@ namespace danikk_space_engine
 	class PlanetSystem;
 	struct PlanetData;
 
-	/** @brief Raycasts local density windows stored in 3D texture atlases. */
+	/** @brief Streams local scalar-field windows and raycasts them into the terrain framebuffer. */
 	class ScalarFieldPlanetRenderSystem
 	{
 	public:
+		/** Keeps access to world state used to select a planet, sample terrain, and render it. */
 		explicit ScalarFieldPlanetRenderSystem(World& world);
+		/** Loads shaders and allocates the 3D atlases and fullscreen triangle. */
 		void init();
+		/** Selects the nearest planet and schedules or publishes local LOD sample jobs. */
 		void tick();
+		/** Raycasts the active LOD windows, resolves terrain depth, composites the result, and draws water. */
 		void render();
+		/** Waits for worker jobs and releases GPU and CPU resources owned by this system. */
 		void shutdown();
+		/** Queues an edit region so affected local samples can be refreshed. */
 		void markTerrainDirty(PlanetId planet_id, const PlanetTerrainDirtyRegion& region);
+		/** Invalidates this planet's resident windows and waits for jobs that reference it. */
 		void forgetPlanet(PlanetId planet_id);
+		/** Waits for active generation jobs that hold a pointer to this planet's data. */
 		void waitForPlanetGeneration(PlanetId planet_id);
 
 	private:
+		/** Maximum number of LOD windows addressable in each 3D atlas. */
 		static constexpr int maximum_lod_count = 16;
+		/** Number of adjacent LOD windows currently generated and raycast. */
 		static constexpr int active_lod_count = 8;
 
+		/** CPU-side samples and coverage state for one resident LOD window. */
 		struct LodWindow
 		{
+			/** Planet-local center of this window, in the current terrain basis. */
 			glm::dvec3 center = glm::dvec3(0.0);
+			/** Encoded density samples copied to the density atlas after generation. */
 			DynamicArray<uint16> density;
+			/** Material IDs corresponding to density samples, copied to the material atlas. */
 			DynamicArray<uint8> materials;
+			/** Bit mask indicating whether samples are empty, solid, or mixed. Zero means invalid. */
 			int density_state = 0;
 		};
 
+		/** Worker-owned output and input metadata for one asynchronous LOD generation job. */
 		struct LodGenerationJob
 		{
+			/** Handle used by tick() to detect completion and wait before reading the output. */
 			danikk_framework::Task task;
+			/** True while the worker may access the job's buffers and planet pointer. */
 			bool is_active = false;
+			/** Planet identity guards against publishing output for a planet that is no longer selected. */
 			PlanetId planet_id = 0;
+			/** Destination slot shared by the CPU window array and GPU texture atlases. */
 			int lod_index = -1;
+			/** Base level used to derive this job's sampling step. */
 			int base_lod_level = 0;
+			/** Planet-local center sampled by the job. */
 			glm::dvec3 center = glm::dvec3(0.0);
+			/** Orientation of the cubic sample window. */
 			glm::dmat3 terrain_basis = glm::dmat3(1.0);
+			/** Distance in meters between neighboring scalar-field samples. */
 			double step = 1.0;
+			/** Terrain revision captured when scheduled; used to detect stale job inputs. */
 			uint64 terrain_revision = 0;
+			/** Live planet data read by the worker; edits can race with generation (see warning in generation.cpp). */
 			const PlanetData* planet = nullptr;
+			/** Worker output: encoded scalar-field values. */
 			DynamicArray<uint16> density;
+			/** Worker output: material IDs for surface samples. */
 			DynamicArray<uint8> materials;
+			/** Worker output: packed density gradients used by the raycast shader for surface normals. */
 			DynamicArray<uint16> gradient;
+			/** Coverage classification for the generated density window. */
 			int density_state = 0;
 		};
 
+		/** World services from which camera, planet, and body state is read. */
 		World& world;
-		Shader terrain_raycast_shaders[3];
+		/** Raycasts the active local density/material/gradient atlases into hit color and ray distance. */
+		Shader local_terrain_shader;
+		/** Converts local hit color and ray distance into full-resolution scene color and depth. */
+		Shader terrain_resolve_shader;
+		/** Continues the ray through water and blends its color with the terrain hit. */
+		Shader water_terrain_shader;
+		/** Upscales and composites the half-resolution terrain color into the main framebuffer. */
 		Shader terrain_composite_shader;
+		/** Fullscreen triangle shared by the terrain, resolve, composite, and water passes. */
 		Mesh fullscreen_mesh;
-		glm::uvec2 local_terrain_textures = glm::uvec2(0);
+		/** 3D atlas containing normalized scalar-field density for each LOD slot. */
+		uint32 local_density_texture = 0;
+		/** 3D atlas containing material IDs associated with the local density samples. */
+		uint32 local_material_texture = 0;
+		/** 3D atlas containing precomputed density gradients used for lighting normals. */
 		uint32 local_gradient_texture = 0;
-		uint32 terrain_framebuffers[2] = {};
-		uint32 terrain_color_textures[2] = {};
+		/** Half-resolution raycast output: shaded color and linear hit distance in alpha. */
+		uint32 terrain_hit_color_texture = 0;
+		/** Resolved terrain color sampled by the composite pass. */
+		uint32 terrain_resolved_color_texture = 0;
+		/** Framebuffer receiving the local scalar-field raycast output. */
+		uint32 local_terrain_framebuffer = 0;
+		/** Framebuffer holding resolved color and terrain depth for composition and water occlusion. */
+		uint32 resolved_terrain_framebuffer = 0;
+		/** Resolved terrain depth, also sampled by the water pass to respect opaque terrain hits. */
 		uint32 terrain_depth_texture = 0;
+		/** Current dimensions of the half-resolution terrain framebuffers; zero means unallocated. */
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
+		/** Planet whose windows are currently resident in the local atlases; zero means none. */
 		PlanetId sampled_planet_id = 0;
+		/** Stable local grid orientation shared by all LOD windows and their sample coordinates. */
 		glm::dmat3 terrain_basis = glm::dmat3(1.0);
+		/** CPU-side resident window metadata, indexed identically to the 3D atlas slots. */
 		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
+		/** Bounded set of concurrent workers, with each slot generating the matching LOD window. */
 		Array<LodGenerationJob, active_lod_count> lod_generation_jobs{LodGenerationJob{}, active_lod_count};
+		/** Terrain revision represented by the last fully current set of resident windows. */
 		uint64 sampled_terrain_revision = 0;
+		/** Base LOD level currently used to position and scale the active windows. */
 		int sampled_lod_base_level = -1;
+		/** Terrain edit regions awaiting refresh of overlapping sample windows. */
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
 
+		/** Invalidates all resident window metadata and drops pending edit regions. */
 		void resetWindow();
+		/** Recreates half-resolution color/depth targets when the viewport size changes. */
 		void resizeTerrainFramebuffer(const glm::ivec2& size);
+		/** Deletes framebuffer attachments and resets their handles and dimensions. */
 		void releaseTerrainFramebuffer();
+		/** Publishes completed jobs for this planet and uploads their samples to the GPU atlases. */
 		void pollLodGenerationJobs(const PlanetData& planet);
+		/** Starts generation for one LOD slot unless its worker is already active. */
 		void scheduleLodGeneration(const PlanetData& planet, int lod, int base_lod_level, const glm::dvec3& center);
+		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);
 	};
 }
