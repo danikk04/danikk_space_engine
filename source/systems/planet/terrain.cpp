@@ -262,7 +262,12 @@ namespace danikk_space_engine
 	double PlanetSystem::getPlanetDensity(
 		PlanetId planet_id, const glm::dvec3& position, PlanetTerrainMode mode, double sample_step) const
 	{
-		const PlanetData& planet = getPlanet(planet_id);
+		return sampleDensity(getPlanet(planet_id), position, mode, sample_step);
+	}
+
+	double PlanetSystem::sampleDensity(const PlanetData& planet,
+		const glm::dvec3& position, PlanetTerrainMode mode, double sample_step)
+	{
 		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
 		return samplePlanetDensity(position, settings.radius, settings.noise_seed,
 			planet.terrain_edits, settings.core_radius, mode, sample_step);
@@ -289,6 +294,15 @@ namespace danikk_space_engine
 		std::span<uint8> materials, glm::ivec3& first_changed, glm::ivec3& last_changed,
 		std::span<const uint8> sample_mask, std::span<const uint8> exterior_mask) const
 	{
+		return sampleMaterialChunk(getPlanet(planet_id), first_position, sample_counts, step, mode,
+			materials, first_changed, last_changed, sample_mask, exterior_mask);
+	}
+
+	bool PlanetSystem::sampleMaterialChunk(const PlanetData& planet, const glm::dvec3& first_position,
+		const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode,
+		std::span<uint8> materials, glm::ivec3& first_changed, glm::ivec3& last_changed,
+		std::span<const uint8> sample_mask, std::span<const uint8> exterior_mask)
+	{
 		if(!std::isfinite(step) || step <= 0.0 || glm::any(glm::lessThanEqual(sample_counts, glm::ivec3(0))))
 		{
 			return false;
@@ -305,7 +319,6 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		const PlanetData& planet = getPlanet(planet_id);
 		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
 		DynamicArray<uint8> assigned(count, uint8(0));
 		if(includesEdits(mode))

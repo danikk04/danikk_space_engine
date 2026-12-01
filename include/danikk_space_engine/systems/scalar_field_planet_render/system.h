@@ -4,11 +4,13 @@
 #include <danikk_engine/shader.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/systems/planet/edit.h>
+#include <danikk_framework/thread.h>
 
 namespace danikk_space_engine
 {
 	class World;
 	class PlanetSystem;
+	struct PlanetData;
 
 	/** @brief Raycasts local density windows stored in 3D texture atlases. */
 	class ScalarFieldPlanetRenderSystem
@@ -21,6 +23,7 @@ namespace danikk_space_engine
 		void shutdown();
 		void markTerrainDirty(PlanetId planet_id, const PlanetTerrainDirtyRegion& region);
 		void forgetPlanet(PlanetId planet_id);
+		void waitForPlanetGeneration(PlanetId planet_id);
 
 	private:
 		static constexpr int maximum_lod_count = 16;
@@ -30,6 +33,23 @@ namespace danikk_space_engine
 			glm::dvec3 center = glm::dvec3(0.0);
 			DynamicArray<uint16> density;
 			DynamicArray<uint8> materials;
+			int density_state = 0;
+		};
+
+		struct LodGenerationJob
+		{
+			danikk_framework::Task task;
+			bool is_active = false;
+			PlanetId planet_id = 0;
+			int lod_index = -1;
+			int base_lod_level = 0;
+			glm::dvec3 center = glm::dvec3(0.0);
+			double step = 1.0;
+			uint64 terrain_revision = 0;
+			const PlanetData* planet = nullptr;
+			DynamicArray<uint16> density;
+			DynamicArray<uint8> materials;
+			DynamicArray<uint16> gradient;
 			int density_state = 0;
 		};
 
@@ -45,6 +65,7 @@ namespace danikk_space_engine
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		PlanetId sampled_planet_id = 0;
 		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
+		Array<LodGenerationJob, 3> lod_generation_jobs{LodGenerationJob{}, 3};
 		uint64 sampled_terrain_revision = 0;
 		int sampled_lod_base_level = -1;
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
@@ -52,6 +73,8 @@ namespace danikk_space_engine
 		void resetWindow();
 		void resizeTerrainFramebuffer(const glm::ivec2& size);
 		void releaseTerrainFramebuffer();
-		void refreshLod(const PlanetSystem& planets, PlanetId planet_id, int lod, int base_lod_level, const glm::dvec3& center, bool rebuild);
+		void pollLodGenerationJobs(const PlanetData& planet);
+		void scheduleLodGeneration(const PlanetData& planet, int lod, int base_lod_level, const glm::dvec3& center);
+		static void generateLod(void* argument);
 	};
 }

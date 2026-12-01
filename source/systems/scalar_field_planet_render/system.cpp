@@ -207,15 +207,15 @@ namespace danikk_space_engine
 			return changed;
 		}
 
-		DynamicArray<uint8> classifyExcavatedSamples(const PlanetSystem& planets, PlanetId planet_id, const glm::dvec3& minimum,
-			double step, const DynamicArray<uint16>& density)
+		DynamicArray<uint8> classifyExcavatedSamples(const PlanetData& planet,
+			const glm::dvec3& minimum, double step, const DynamicArray<uint16>& density)
 		{
 			DynamicArray<uint8> excavated(lod_sample_count, uint8(0));
-			const PlanetTerrainEdits& edits = planets.getPlanet(planet_id).terrain_edits;
-			const auto candidates = edits.collectIntersectingEdits(minimum, minimum + glm::dvec3(cells_per_lod * step));
-			for(const PlanetTerrainEditReference& reference : candidates)
+			const auto candidates = planet.terrain_edits.collectIntersectingEdits(minimum,
+				minimum + glm::dvec3(cells_per_lod * step));
+			for(const PlanetTerrainEditReference& candidate : candidates)
 			{
-				const PlanetTerrainEdit& edit = (*edits.pool)[reference.edit_id];
+				const PlanetTerrainEdit& edit = (*planet.terrain_edits.pool)[candidate.edit_id];
 				if(edit.getForce() > 0.0 && !edit.hasMaterialOverride())
 				{
 					markAffectedSamples({edit.getCenter(), edit.getRadius()}, minimum, step, excavated);
@@ -233,7 +233,7 @@ namespace danikk_space_engine
 							continue;
 						}
 						const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * step;
-						const double unedited = planets.getPlanetDensity(planet_id, position, PlanetTerrainMode::heightmap, step);
+						const double unedited = PlanetSystem::sampleDensity(planet, position, PlanetTerrainMode::heightmap, step);
 						excavated[sample] = densityState(encodeDensity(unedited, step)) != empty_density;
 					}
 				}
@@ -384,6 +384,24 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::shutdown()
 	{
+		for(LodGenerationJob& job : lod_generation_jobs)
+		{
+			if(job.is_active)
+			{
+				try
+				{
+					job.task.waitFor();
+				}
+				catch(...)
+				{
+				}
+				job.is_active = false;
+			}
+			job.task = danikk_framework::Task{};
+			job.planet_id = 0;
+			job.planet = nullptr;
+			job.lod_index = -1;
+		}
 		resetWindow();
 		releaseTerrainFramebuffer();
 		releaseTerrainTextures(local_terrain_textures);
@@ -458,39 +476,44 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::forgetPlanet(PlanetId planet_id)
 	{
+		waitForPlanetGeneration(planet_id);
 		if(planet_id == sampled_planet_id)
 		{
 			resetWindow();
 		}
 	}
 
-	void ScalarFieldPlanetRenderSystem::refreshLod(const PlanetSystem& planets, PlanetId planet_id, int index, int base_lod_level, const glm::dvec3& center, bool rebuild)
+	void ScalarFieldPlanetRenderSystem::waitForPlanetGeneration(PlanetId planet_id)
 	{
-		PROFILER_WATCH();
-		LodWindow& lod = lod_windows[index];
-		const double step = lodStep(base_lod_level + index);
-		const glm::dvec3 minimum = center - glm::dvec3(half_side * step);
-		DynamicArray<uint8> affected;
-		if(!rebuild)
+		for(LodGenerationJob& job : lod_generation_jobs)
 		{
-			affected.resize(lod_sample_count, uint8(0));
-			bool has_affected_samples = false;
-			for(const PlanetTerrainDirtyRegion& region : pending_dirty_regions)
+			if(!job.is_active || job.planet_id != planet_id)
 			{
-				has_affected_samples |= markAffectedSamples(region, minimum, step, affected);
+				continue;
 			}
-			if(!has_affected_samples)
+			try
 			{
-				return;
+				job.task.waitFor();
 			}
+			catch(...)
+			{
+			}
+			job.task = danikk_framework::Task{};
+			job.is_active = false;
+			job.planet_id = 0;
+			job.lod_index = -1;
+			job.planet = nullptr;
 		}
-		lod.density.resize(lod_sample_count);
-		lod.materials.resize(lod_sample_count);
-		glm::ivec3 first_changed = rebuild ? glm::ivec3(0) : glm::ivec3(samples_per_lod);
-		glm::ivec3 last_changed = rebuild ? glm::ivec3(cells_per_lod) : glm::ivec3(-1);
-		glm::ivec3 first_density_changed = first_changed;
-		glm::ivec3 last_density_changed = last_changed;
-		int state = 0;
+	}
+
+	//warning The worker reads live PlanetData; terrain edits during this task can race with the edit octree.
+	void ScalarFieldPlanetRenderSystem::generateLod(void* argument)
+	{
+		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
+		const glm::dvec3 minimum = job.center - glm::dvec3(half_side * job.step);
+		job.density.resize(lod_sample_count, uint16(0));
+		job.materials.resize(lod_sample_count, uint8(0));
+		job.density_state = 0;
 		for(int z = 0; z < samples_per_lod; ++z)
 		{
 			for(int y = 0; y < samples_per_lod; ++y)
@@ -498,88 +521,96 @@ namespace danikk_space_engine
 				for(int x = 0; x < samples_per_lod; ++x)
 				{
 					const size_t sample = sampleIndex(x, y, z);
-					if(rebuild || affected[sample] != 0)
-					{
-						const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * step;
-						const double value = planets.getPlanetDensity(planet_id, position, PlanetTerrainMode::cave_field_with_edits, step);
-						const uint16 encoded = encodeDensity(value, step);
-						if(lod.density[sample] != encoded)
-						{
-							lod.density[sample] = encoded;
-							const glm::ivec3 position(x, y, z);
-							first_changed = glm::min(first_changed, position);
-							last_changed = glm::max(last_changed, position);
-							first_density_changed = glm::min(first_density_changed, position);
-							last_density_changed = glm::max(last_density_changed, position);
-						}
-					}
-					state |= densityState(lod.density[sample]);
+					const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * job.step;
+					job.density[sample] = encodeDensity(PlanetSystem::sampleDensity(*job.planet, position,
+						PlanetTerrainMode::cave_field_with_edits, job.step), job.step);
+					job.density_state |= densityState(job.density[sample]);
 				}
 			}
 		}
-
-		DynamicArray<uint8> material_mask(lod_sample_count, uint8(0));
-		if(state == mixed_density)
+		if(job.density_state == mixed_density)
 		{
-			const DynamicArray<uint8> excavated = index > 0 ? classifyExcavatedSamples(planets, planet_id, minimum, step, lod.density)
-				: DynamicArray<uint8>();
+			const DynamicArray<uint8> empty_affected;
+			const DynamicArray<uint8> excavated = job.lod_index > 0
+				? classifyExcavatedSamples(*job.planet, minimum, job.step, job.density) : DynamicArray<uint8>();
+			DynamicArray<uint8> sample_mask(lod_sample_count, uint8(0));
 			DynamicArray<uint8> exterior_mask(lod_sample_count, uint8(0));
 			DynamicArray<uint8> dirty_materials(lod_sample_count, uint8(0));
-			markSurfaceSamples(lod.density, affected, excavated, material_mask, exterior_mask, dirty_materials);
-			DynamicArray<uint8> resample_mask(lod_sample_count, uint8(0));
-			for(size_t sample = 0; sample < lod_sample_count; ++sample)
-			{
-				if(material_mask[sample] != 0)
-				{
-					resample_mask[sample] = rebuild || dirty_materials[sample] != 0 || lod.materials[sample] == 0;
-					continue;
-				}
-				if(lod.materials[sample] != 0)
-				{
-					lod.materials[sample] = 0;
-					const int x = static_cast<int>(sample % samples_per_lod);
-					const int y = static_cast<int>((sample / samples_per_lod) % samples_per_lod);
-					const int z = static_cast<int>(sample / (samples_per_lod * samples_per_lod));
-					first_changed = glm::min(first_changed, glm::ivec3(x, y, z));
-					last_changed = glm::max(last_changed, glm::ivec3(x, y, z));
-				}
-			}
-			const std::span<const uint8> mask(resample_mask.data(), resample_mask.size());
+			markSurfaceSamples(job.density, empty_affected, excavated, sample_mask, exterior_mask, dirty_materials);
+			const std::span<uint8> materials(job.materials.data(), job.materials.size());
+			const std::span<const uint8> mask(sample_mask.data(), sample_mask.size());
 			const std::span<const uint8> exterior(exterior_mask.data(), exterior_mask.size());
-			const std::span<uint8> materials(lod.materials.data(), lod.materials.size());
-			planets.getPlanetMaterialChunk(planet_id, minimum, glm::ivec3(samples_per_lod), step,
-				PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior);
+			glm::ivec3 first_changed(samples_per_lod);
+			glm::ivec3 last_changed(-1);
+			PlanetSystem::sampleMaterialChunk(*job.planet, minimum, glm::ivec3(samples_per_lod),
+				job.step, PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior);
 		}
-		else
+		const glm::ivec3 density_first(0);
+		const glm::ivec3 density_last(cells_per_lod);
+		glm::ivec3 gradient_first(0);
+		glm::ivec3 gradient_last(cells_per_lod);
+		buildDensityGradient(job.density, density_first, density_last, job.gradient, gradient_first, gradient_last);
+	}
+
+	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,
+		int base_lod_level, const glm::dvec3& center)
+	{
+		LodGenerationJob& job = lod_generation_jobs[index];
+		if(job.is_active)
 		{
-			for(size_t sample = 0; sample < lod_sample_count; ++sample)
-			{
-				if(lod.materials[sample] != 0)
-				{
-					lod.materials[sample] = 0;
-					const int x = static_cast<int>(sample % samples_per_lod);
-					const int y = static_cast<int>((sample / samples_per_lod) % samples_per_lod);
-					const int z = static_cast<int>(sample / (samples_per_lod * samples_per_lod));
-					first_changed = glm::min(first_changed, glm::ivec3(x, y, z));
-					last_changed = glm::max(last_changed, glm::ivec3(x, y, z));
-				}
-			}
+			return;
 		}
-		if(glm::all(glm::lessThanEqual(first_changed, last_changed)))
+		job.planet_id = planet.id;
+		job.lod_index = index;
+		job.base_lod_level = base_lod_level;
+		job.center = center;
+		job.step = lodStep(base_lod_level + index);
+		job.terrain_revision = planet.terrain_revision;
+		job.planet = &planet;
+		job.task = danikk_framework::Task(&ScalarFieldPlanetRenderSystem::generateLod, &job);
+		job.is_active = true;
+		job.task.run();
+	}
+
+	void ScalarFieldPlanetRenderSystem::pollLodGenerationJobs(const PlanetData& planet)
+	{
+		for(LodGenerationJob& job : lod_generation_jobs)
 		{
-			DynamicArray<uint16> gradient;
-			glm::ivec3 gradient_first(samples_per_lod);
-			glm::ivec3 gradient_last(-1);
-			if(hasChangedSamples(first_density_changed, last_density_changed))
+			if(!job.is_active || !job.task.isEnd())
 			{
-				buildDensityGradient(lod.density, first_density_changed, last_density_changed,
-					gradient, gradient_first, gradient_last);
+				continue;
 			}
-			uploadLodSamples(local_terrain_textures.x, local_terrain_textures.y, local_gradient_texture,
-				index, first_changed, last_changed, lod.density, lod.materials, gradient, gradient_first, gradient_last);
+			bool completed = true;
+			try
+			{
+				job.task.waitFor();
+			}
+			catch(...)
+			{
+				completed = false;
+			}
+			// Publish completed work even if edits advanced the revision; tick() will queue a fresh pass.
+			if(completed && job.planet_id == planet.id && job.base_lod_level == sampled_lod_base_level)
+			{
+				LodWindow& lod = lod_windows[job.lod_index];
+				lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
+				lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
+				lod.center = job.center;
+				lod.density_state = job.density_state;
+				const glm::ivec3 first(0);
+				const glm::ivec3 last(cells_per_lod);
+				uploadLodSamples(local_terrain_textures.x, local_terrain_textures.y, local_gradient_texture,
+					job.lod_index, first, last, lod.density, lod.materials, job.gradient, first, last);
+			}
+			else
+			{
+				job.planet_id = 0;
+			}
+			job.is_active = false;
+			job.lod_index = -1;
+			job.task = danikk_framework::Task{};
+			job.planet = nullptr;
 		}
-		lod.center = center;
-		lod.density_state = state;
 	}
 
 	void ScalarFieldPlanetRenderSystem::tick()
@@ -620,8 +651,6 @@ namespace danikk_space_engine
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
 		}
-		const bool terrain_changed = selected_planet->terrain_revision != sampled_terrain_revision;
-		const bool full_invalidation = terrain_changed && pending_dirty_regions.empty();
 		const int base_lod_level = targetLodBaseLevel(selected_height);
 		constexpr int lod_count = 3;
 		const bool lod_base_changed = base_lod_level != sampled_lod_base_level;
@@ -633,26 +662,30 @@ namespace danikk_space_engine
 			}
 			sampled_lod_base_level = base_lod_level;
 		}
-		bool moved_window = false;
-		for(int index = lod_count - 1; index >= 0; --index)
+		pollLodGenerationJobs(*selected_planet);
+		bool all_lods_current = true;
+		for(int index = 0; index < lod_count; ++index)
 		{
 			const LodWindow& lod = lod_windows[index];
 			const double step = lodStep(base_lod_level + index);
 			const glm::dvec3 offset = glm::abs(window_center - lod.center);
 			const bool needs_center = lod.density_state == 0 || glm::any(glm::greaterThan(offset, glm::dvec3(movement_threshold * step)));
-			if(index < lod_count && needs_center && !moved_window)
+			const glm::dvec3 center = needs_center ? glm::round(window_center / step) * step : lod.center;
+			LodGenerationJob& job = lod_generation_jobs[index];
+			const bool has_current_data = !job.is_active && job.planet_id == selected_planet->id
+				&& job.terrain_revision == selected_planet->terrain_revision
+				&& job.base_lod_level == base_lod_level && glm::all(glm::equal(job.center, center));
+			if(!has_current_data)
 			{
-				const glm::dvec3 center = glm::round(window_center / step) * step;
-				refreshLod(planets, sampled_planet_id, index, base_lod_level, center, true);
-				moved_window = true;
-			}
-			else if(terrain_changed && lod.density_state != 0)
-			{
-				refreshLod(planets, sampled_planet_id, index, base_lod_level, lod.center, full_invalidation);
+				scheduleLodGeneration(*selected_planet, index, base_lod_level, center);
+				all_lods_current = false;
 			}
 		}
-		sampled_terrain_revision = selected_planet->terrain_revision;
-		pending_dirty_regions.clear();
+		if(all_lods_current)
+		{
+			sampled_terrain_revision = selected_planet->terrain_revision;
+			pending_dirty_regions.clear();
+		}
 	}
 
 	void ScalarFieldPlanetRenderSystem::render()

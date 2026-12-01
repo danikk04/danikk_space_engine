@@ -38,7 +38,8 @@ namespace danikk_space_engine
 	bool PlanetSystem::removePlanetTerrainEdit(PlanetId planet_id, PlanetTerrainEditId edit_id)
 	{
 		PlanetData* planet = findPlanet(planet_id);
-		if(planet == nullptr || !planet->terrain_edits.pool->isActive(edit_id)) return false;
+		if(planet == nullptr) return false;
+		if(!planet->terrain_edits.pool->isActive(edit_id)) return false;
 		const PlanetTerrainEdit& edit = (*planet->terrain_edits.pool)[edit_id];
 		const PlanetTerrainDirtyRegion dirty_region{edit.getCenter(), edit.getRadius()};
 		if(!planet->terrain_edits.remove(edit_id)) return false;
@@ -49,7 +50,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	const PlanetSettings& PlanetSystem::getPlanetSettings(PlanetSettingsId id) const
+	const PlanetSettings& PlanetSystem::getPlanetSettings(PlanetSettingsId id)
 	{
 		if(id >= planet_settings_ids::count)
 			danikk_engine::formatFatalError("Invalid planet settings ID %", id);

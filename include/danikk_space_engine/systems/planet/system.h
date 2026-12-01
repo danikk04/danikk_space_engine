@@ -94,7 +94,7 @@ namespace danikk_space_engine
 		/**
 		 * @brief Returns immutable settings from the planet settings catalog.
 		 */
-		const PlanetSettings& getPlanetSettings(PlanetSettingsId id) const;
+		static const PlanetSettings& getPlanetSettings(PlanetSettingsId id);
 
 		/**
 		 * @brief Samples signed terrain density. A positive sample step filters detail for rendering.
@@ -120,6 +120,15 @@ namespace danikk_space_engine
 			const glm::ivec3& sample_counts, double step, PlanetTerrainMode mode,
 			std::span<uint8> materials, glm::ivec3& first_changed, glm::ivec3& last_changed,
 			std::span<const uint8> sample_mask = {}, std::span<const uint8> exterior_mask = {}) const;
+		/** @brief Samples density directly from live planet data. Caller protects edits from concurrent mutation. */
+		static double sampleDensity(const PlanetData& planet,
+			const glm::dvec3& position, PlanetTerrainMode mode, double sample_step);
+		/** @brief Samples materials directly from live planet data. Caller protects edits from concurrent mutation. */
+		static bool sampleMaterialChunk(const PlanetData& planet,
+			const glm::dvec3& first_position, const glm::ivec3& sample_counts, double step,
+			PlanetTerrainMode mode, std::span<uint8> materials, glm::ivec3& first_changed,
+			glm::ivec3& last_changed, std::span<const uint8> sample_mask = {},
+			std::span<const uint8> exterior_mask = {});
 		/**
 		 * @brief Computes signed height relative to the edited planet surface.
 		 */
