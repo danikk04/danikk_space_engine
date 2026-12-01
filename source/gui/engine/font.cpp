@@ -2,6 +2,7 @@
 
 #include <danikk_engine/danikk_engine.h>
 #include <danikk_space_engine/gui/engine/font.h>
+#include <danikk_space_engine/assets/collection.h>
 #include <danikk_engine/color.h>
 #include <danikk_space_engine/gui/engine/style.h>
 #include <danikk_engine/internal/data_manager.h>
@@ -292,7 +293,7 @@ namespace danikk_space_engine
 				setUVMatrix(uv_matrix);
 				setDrawColor(style.color);
 				bindTexture(char_atlas.gl_handle, 0);
-				drawQuadMesh();
+				static_asset_collection.quad_mesh.draw();
 			}
 			line_char_counter++;
 		}

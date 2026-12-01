@@ -207,7 +207,7 @@ namespace danikk_space_engine
 				for(unsigned id = 0; id < material_layer_count; ++id)
 				{
 					MaterialDefinition& material = getMaterial(id);
-					Texture& texture = material.texture == nullptr ? white_texture : *material.texture;
+					Texture& texture = material.texture == nullptr ? static_asset_collection.white_texture : *material.texture;
 					glBindTextureUnit(2 + id, texture.handle());
 					glUniform3f(17 + id, material.color.r, material.color.g, material.color.b);
 				}

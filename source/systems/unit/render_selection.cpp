@@ -70,7 +70,7 @@ namespace danikk_space_engine
 		const CameraSystem& camera = world.getCameraSystem();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		white_texture.bind();
+		static_asset_collection.white_texture.bind();
 		setDrawColor(vec4(1.0f));
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 

@@ -81,7 +81,7 @@ namespace danikk_space_engine
 		static_asset_collection.bullet_tracer_shader.use();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		white_texture.bind();
+		static_asset_collection.white_texture.bind();
 		setDrawColor(vec4(1, 1, 0, 1));
 		setWorldMatrix(mat4(1.0f));
 		tracer_geometry.setDataToMesh(tracer_mesh);

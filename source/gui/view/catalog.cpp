@@ -74,7 +74,7 @@ namespace danikk_space_engine
 			* glm::rotate(mat4(1.0f), glm::radians(-32.0f), vec3(0.0f, 1.0f, 0.0f))
 			* glm::rotate(mat4(1.0f), glm::radians(28.0f), vec3(0.0f, 0.0f, 1.0f));
 		setWorldMatrix(cell_transform * glm::scale(mat4(1.0f), view_size) * rotation);
-		white_texture.bind();
+		static_asset_collection.white_texture.bind();
 		setDrawColor(vec4(0.78f, 0.82f, 0.86f, 1.0f));
 		build_part_preview_meshes[static_cast<size_t>(shape)].draw();
 	}

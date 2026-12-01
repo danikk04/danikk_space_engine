@@ -1,4 +1,5 @@
 #include <danikk_space_engine/gui/engine/style.h>
+#include <danikk_space_engine/assets/collection.h>
 #include <danikk_engine/texture_methods.h>
 #include <danikk_engine/matrix/pos.h>
 #include <danikk_engine/matrix/uv.h>
@@ -31,8 +32,8 @@ namespace danikk_space_engine
 			setWorldMatrix(pos);
 			setUVMatrix(fill_uv_matrix);
 			setDrawColor(color);
-			bindTexture(0, 0);
-			drawQuadMesh();
+			static_asset_collection.white_texture.bind();
+			static_asset_collection.quad_mesh.draw();
 		}
 	}
 

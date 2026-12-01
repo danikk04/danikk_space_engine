@@ -90,7 +90,7 @@ namespace danikk_space_engine
 			}
 		}
 		static Mesh preview_mesh;
-		white_texture.bind();
+		static_asset_collection.white_texture.bind();
 		setWorldMatrix(mat4(1.0f));
 		drawPreviewFaces(preview_mesh, vertices, indices, vec4(0.08f, 0.35f, 1.0f, 0.55f));
 		const vec4 axis_colors[] = {

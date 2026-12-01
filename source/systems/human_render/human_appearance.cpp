@@ -94,7 +94,7 @@ namespace danikk_space_engine
 		}
 		else
 		{
-			white_texture.bind();
+			static_asset_collection.white_texture.bind();
 		}
 		mat4 body[6];
 		mat4 overlay[6];

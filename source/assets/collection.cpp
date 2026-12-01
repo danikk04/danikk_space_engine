@@ -1,7 +1,11 @@
+#include <glad/glad.h>
+
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/item/definition.h>
 #include <danikk_framework/static_string.h>
 #include <danikk_engine/dynamic_mesh.h>
+#include <danikk_engine/internal/gl_object_manager.h>
+#include <danikk_engine/texture_methods.h>
 
 namespace danikk_space_engine
 {
@@ -14,6 +18,28 @@ namespace danikk_space_engine
 	 */
 	void StaticAssetCollection::load()
 	{
+		DynamicMesh<DefaultVertex> dynamic_quad_mesh = DynamicMesh<DefaultVertex>(
+			{
+				DefaultVertex(0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f),
+				DefaultVertex(0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f),
+				DefaultVertex(-0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f),
+				DefaultVertex(-0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f),
+			},
+			{
+				0, 3, 2,
+				2, 1, 0,
+			});
+		dynamic_quad_mesh.setDataToMesh(quad_mesh);
+		DefaultVertex::setAttributes();
+
+		static const uint8 white_pixel[] = {255, 255, 255, 255};
+		white_texture.free();
+		white_texture.handle() = danikk_engine::internal::glGenTexture();
+		glBindTexture(GL_TEXTURE_2D, white_texture.handle());
+		setupDefaultTextureParameters(danikk_engine::texture_filters::nearest);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white_pixel);
+		glBindTexture(GL_TEXTURE_2D, 0);
+
     	base2d_shader.load("base2d");
     	base3d_shader.load("base3d");
 		bullet_tracer_shader.load("bullet_tracer");

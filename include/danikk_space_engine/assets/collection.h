@@ -30,6 +30,10 @@ namespace danikk_space_engine
 		Shader bullet_tracer_shader;
 		/** @brief Shared bitmap font used by the default GUI style. */
 		Font base_font;
+		/** @brief Shared unit quad used by GUI elements and glyph rendering. */
+		Mesh quad_mesh;
+		/** @brief Shared white texture used as a fallback for untextured rendering. */
+		Texture white_texture;
 		/** @brief Cube mesh resource slot; placement previews use the shared world-cube helper. */
 		Mesh cube_mesh;
 		/** @brief Shared human part geometry; character instances store only pose and appearance IDs. */

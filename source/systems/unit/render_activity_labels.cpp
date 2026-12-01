@@ -157,7 +157,7 @@ namespace danikk_space_engine
 				panel_vertices.size() * sizeof(DefaultVertex) / sizeof(float),
 				panel_indices.data(), panel_indices.size());
 			DefaultVertex::setAttributes();
-			white_texture.bind();
+			static_asset_collection.white_texture.bind();
 			setDrawColor(vec4(0.055f, 0.065f, 0.075f, 1.0f));
 			panel_mesh.draw();
 		}

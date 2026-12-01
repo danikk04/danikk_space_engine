@@ -1,6 +1,7 @@
 #include <danikk_space_engine/item/category.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/item/item.h>
+#include <danikk_space_engine/assets/collection.h>
 
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/human/human.h>
@@ -70,7 +71,7 @@ namespace danikk_space_engine
 		void drawWeapon(ItemDefinition& definition, const mat4& world_matrix)
 		{
 			if(definition.mesh.isNull()) formatFatalError("Weapon item has no loaded mesh: %", definition.name);
-			if(definition.texture.isNull()) white_texture.bind();
+			if(definition.texture.isNull()) static_asset_collection.white_texture.bind();
 			else definition.texture.bind();
 			setDrawColor(definition.render_color);
 			setWorldMatrix(world_matrix);
