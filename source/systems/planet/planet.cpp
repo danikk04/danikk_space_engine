@@ -17,10 +17,50 @@ namespace danikk_space_engine
 	{
 		const PlanetSettings planet_settings[planet_settings_ids::count] =
 		{
-			{"Earth", default_planet_radius, default_planet_core_radius,
-				9.8, glm::vec3(0.2f, 0.4f, 0.8f), 100000.0, 0},
-			{"Test", 1000.0, 546.2,
-				9.8, glm::vec3(0.2f, 0.4f, 0.8f), 1000.0, 1}
+			{
+				.system_name = "earth",
+				.radius = 6371000.0,
+				.core_radius = 3480000.0,
+				.surface_gravity = 9.8,
+				.atmosphere_color = glm::vec3(0.2f, 0.4f, 0.8f),
+				.atmosphere_height = 100000.0,
+				.noise_seed = 0,
+				.terrain_noise_reference_radius = 6371000.0,
+				.maximum_terrain_relief = 24000.0,
+				.earth_noise_salts = {
+					.continents = 0x243F6A8885A308D3ull,
+					.continental_regions = 0x13198A2E03707344ull,
+					.coastline = 0x9E3779B97F4A7C15ull,
+					.mountain_mask = 0x94D049BB133111EBull,
+					.mountain_ridges = 0xA4093822299F31D0ull,
+					.mountain_foothills = 0x082EFA98EC4E6C89ull,
+					.surface_detail_coarse = 0x452821E638D01377ull,
+					.surface_detail_medium = 0xBE5466CF34E90C6Cull,
+					.surface_detail_fine = 0x3F84D5B5B5470917ull
+				}
+			},
+			{
+				.system_name = "test",
+				.radius = 1000.0,
+				.core_radius = 546.2,
+				.surface_gravity = 9.8,
+				.atmosphere_color = glm::vec3(0.2f, 0.4f, 0.8f),
+				.atmosphere_height = 1000.0,
+				.noise_seed = 1,
+				.terrain_noise_reference_radius = 6371000.0,
+				.maximum_terrain_relief = 24000.0,
+				.earth_noise_salts = {
+					.continents = 0x243F6A8885A308D3ull,
+					.continental_regions = 0x13198A2E03707344ull,
+					.coastline = 0x9E3779B97F4A7C15ull,
+					.mountain_mask = 0x94D049BB133111EBull,
+					.mountain_ridges = 0xA4093822299F31D0ull,
+					.mountain_foothills = 0x082EFA98EC4E6C89ull,
+					.surface_detail_coarse = 0x452821E638D01377ull,
+					.surface_detail_medium = 0xBE5466CF34E90C6Cull,
+					.surface_detail_fine = 0x3F84D5B5B5470917ull
+				}
+			}
 		};
 
 	}
@@ -64,11 +104,11 @@ namespace danikk_space_engine
 			danikk_engine::formatFatalError("Cannot attach a planet to inactive WorldBody %", world_body_id);
 		if(findPlanetByWorldBodyId(world_body_id) != nullptr)
 			danikk_engine::formatFatalError("WorldBody % already owns a planet", world_body_id);
+		getPlanetSettings(settings_id);
 		PlanetId planet_id = 1;
 		while(planet_id <= 64 && planets.get(planet_id) != nullptr) ++planet_id;
 		if(planet_id > 64) danikk_engine::formatFatalError("Cannot create planet: SparsePool64 is full");
-		const PlanetSettings& settings = getPlanetSettings(settings_id);
-		PlanetData* planet = planets.emplace(planet_id, settings_id, settings.noise_seed);
+		PlanetData* planet = planets.emplace(planet_id, settings_id);
 		if(planet == nullptr) danikk_engine::formatFatalError("Cannot allocate PlanetData for ID %", planet_id);
 		planet->id = planet_id;
 		planet->world_body_id = world_body_id;

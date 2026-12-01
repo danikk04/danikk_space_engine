@@ -3,7 +3,7 @@ Texture assets
 grass_32x32.png (grass_block_top.png), stone_32x32.png (stone.png),
 dirt_32x32.png (dirt.png), lava_32x32.png (first frame of lava_still.png),
 water_32x32.png (first frame of water_still.png),
-magma_32x32.png (first frame of magma.png)
+magma_32x32.png (first frame of magma.png), sand_32x32.png (sand.png)
 From Faithful 32x Java by the Faithful Resource Pack team.
 Source: https://github.com/Faithful-Resource-Pack/Faithful-32x-Java
 Project website: https://faithfulpack.net

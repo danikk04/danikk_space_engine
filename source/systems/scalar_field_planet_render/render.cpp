@@ -19,7 +19,7 @@ namespace danikk_space_engine
 	{
 		double terrainReliefBound(const PlanetSettings& settings)
 		{
-			return 24000.0 * settings.radius / default_planet_radius;
+			return settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
 		}
 
 		double terrainRayDistance(const PlanetData& planet, const PlanetSettings& settings, const glm::dvec3& camera_position)
@@ -186,7 +186,7 @@ namespace danikk_space_engine
 				const glm::vec3 sea_up(camera_radius > 0.0 ? camera_position / camera_radius : glm::dvec3(0.0, 0.0, 1.0));
 				glBindTextureUnit(0, local_density_texture);
 				glBindTextureUnit(1, local_material_texture);
-				glBindTextureUnit(10, local_gradient_texture);
+				glBindTextureUnit(11, local_gradient_texture);
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, local_terrain_framebuffer);
 				glClearBufferfv(GL_COLOR, 0, empty_color);
 				local_terrain_shader.use();
@@ -199,11 +199,11 @@ namespace danikk_space_engine
 				glUniform1i(90, lod_count);
 				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 				glUniform1f(15, camera.near_clip_distance);
-				glUniform4fv(25, lod_count, &windows[0].x);
+				glUniform4fv(26, lod_count, &windows[0].x);
 				glUniform3fv(91, lod_count, &window_minimums[0].x);
 				glUniform3fv(123, lod_count, &window_maximums[0].x);
 				glUniform1f(155, static_cast<float>(terrain_ray_distance));
-				glUniformMatrix3fv(170, 1, GL_FALSE, &shader_terrain_basis[0][0]);
+				glUniformMatrix3fv(171, 1, GL_FALSE, &shader_terrain_basis[0][0]);
 				for(unsigned id = 0; id < material_layer_count; ++id)
 				{
 					MaterialDefinition& material = getMaterial(id);

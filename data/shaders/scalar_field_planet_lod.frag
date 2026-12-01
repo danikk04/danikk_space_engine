@@ -1,11 +1,11 @@
 #include "terrain/common.glslh"
 
-layout(location = 17) uniform vec3 material_colors[8];
+layout(location = 17) uniform vec3 material_colors[9];
 layout(binding = 0) uniform sampler3D density_atlas;
 layout(binding = 1) uniform usampler3D material_atlas;
-layout(binding = 2) uniform sampler2D material_textures[8];
-layout(binding = 10) uniform sampler3D gradient_atlas;
-layout(location = 170) uniform mat3 terrain_basis;
+layout(binding = 2) uniform sampler2D material_textures[9];
+layout(binding = 11) uniform sampler3D gradient_atlas;
+layout(location = 171) uniform mat3 terrain_basis;
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;
@@ -86,6 +86,7 @@ vec3 sampleMaterialTexture(uint material, vec2 coordinates)
 		case 4u: return textureLod(material_textures[4], coordinates, 0.0).rgb;
 		case 5u: return textureLod(material_textures[5], coordinates, 0.0).rgb;
 		case 7u: return textureLod(material_textures[7], coordinates, 0.0).rgb;
+		case 8u: return textureLod(material_textures[8], coordinates, 0.0).rgb;
 		default: return vec3(1.0);
 	}
 }

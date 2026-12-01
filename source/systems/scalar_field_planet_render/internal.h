@@ -15,7 +15,7 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	inline constexpr int movement_threshold = cells_per_lod / 4;
 	inline constexpr int transition_cells = 1;
 	inline constexpr size_t lod_sample_count = samples_per_lod * samples_per_lod * samples_per_lod;
-	inline constexpr unsigned material_layer_count = default_materials::dirt + 1;
+	inline constexpr unsigned material_layer_count = default_materials::count;
 	inline constexpr int empty_density = 1;
 	inline constexpr int solid_density = 2;
 	inline constexpr int mixed_density = empty_density | solid_density;

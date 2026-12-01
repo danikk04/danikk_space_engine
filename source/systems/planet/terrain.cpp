@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		double samplePlanetSurfaceRadius(const glm::dvec3& direction, const EarthTerrainGenerator& generator,
 			double radius, const PlanetTerrainEdits& edits, double minimum_wavelength, PlanetTerrainMode mode)
 		{
-			double surface_radius = radius + generator.sampleSurfaceHeight(direction, radius, minimum_wavelength);
+			double surface_radius = radius + generator.sampleSurfaceHeight(direction, minimum_wavelength);
 			if(includesEdits(mode))
 			{
 				const double maximum_distance = edits.nodes.isOccupied(edits.root_index)
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 								const MaterialId material = edit.applyToMaterial(position, default_materials::void_material);
 								if(material != default_materials::void_material)
 								{
-									const uint8 packed_material = material <= default_materials::dirt
+								const uint8 packed_material = material < default_materials::count
 										? static_cast<uint8>(material) : static_cast<uint8>(default_materials::stone);
 									updateChangedBounds(index, glm::ivec3(x, y, z), packed_material,
 										materials, first_changed, last_changed);
@@ -115,8 +115,7 @@ namespace danikk_space_engine
 	double PlanetSystem::sampleDensity(const PlanetData& planet,
 		const glm::dvec3& position, PlanetTerrainMode mode, double sample_step)
 	{
-		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
-		double density = planet.terrain_generator.sampleDensity(position, settings.radius, settings.core_radius, sample_step);
+		double density = planet.terrain_generator.sampleDensity(position, sample_step);
 		if(includesEdits(mode))
 		{
 			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))
@@ -131,8 +130,7 @@ namespace danikk_space_engine
 		PlanetId planet_id, const glm::dvec3& position, PlanetTerrainMode mode) const
 	{
 		const PlanetData& planet = getPlanet(planet_id);
-		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
-		MaterialId material = planet.terrain_generator.sampleMaterial(position, settings.radius);
+		MaterialId material = planet.terrain_generator.sampleMaterial(position);
 		if(includesEdits(mode))
 		{
 			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))
@@ -174,7 +172,6 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		const PlanetSettings& settings = getPlanetSettings(planet.settings_id);
 		DynamicArray<uint8> assigned(count, uint8(0));
 		if(includesEdits(mode))
 		{
@@ -202,11 +199,11 @@ namespace danikk_space_engine
 						else
 						{
 							const glm::dvec3 position = first_position + basis * (glm::dvec3(x, y, z) * step);
-							material = planet.terrain_generator.sampleMaterial(position, settings.radius);
+							material = planet.terrain_generator.sampleMaterial(position);
 						}
 						if(material != default_materials::void_material)
 						{
-							const uint8 packed_material = material <= default_materials::dirt
+							const uint8 packed_material = material < default_materials::count
 								? static_cast<uint8>(material) : static_cast<uint8>(default_materials::stone);
 							const int x = static_cast<int>(index % row);
 							const int y = static_cast<int>((index / row) % sample_counts.y);

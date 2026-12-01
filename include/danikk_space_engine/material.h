@@ -17,6 +17,8 @@ namespace danikk_space_engine
 		constexpr inline MaterialId magma = 5;
 		constexpr inline MaterialId build_part = 6;
 		constexpr inline MaterialId dirt = 7;
+		constexpr inline MaterialId sand = 8;
+		constexpr inline MaterialId count = sand + 1;
 	}
 
 	/**

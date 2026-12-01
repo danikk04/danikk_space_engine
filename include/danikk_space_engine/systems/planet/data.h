@@ -23,22 +23,40 @@ namespace danikk_space_engine
 		inline constexpr PlanetSettingsId count = 2;
 	}
 
-	inline constexpr double default_planet_radius = earth_terrain_reference_radius;
-	inline constexpr double default_planet_core_radius = 3480000.0;
 	inline constexpr double planet_voxel_size = 2.0;
+
+	/** @brief Independent salts used to derive Earth terrain noise streams from a planet seed. */
+	struct EarthTerrainNoiseSalts
+	{
+		uint64 continents;
+		uint64 continental_regions;
+		uint64 coastline;
+		uint64 mountain_mask;
+		uint64 mountain_ridges;
+		uint64 mountain_foothills;
+		uint64 surface_detail_coarse;
+		uint64 surface_detail_medium;
+		uint64 surface_detail_fine;
+	};
 
 	/** @brief Immutable settings used when creating a PlanetData instance. */
 	struct PlanetSettings
 	{
-		const char* name = "Earth";
-		double radius = default_planet_radius;
-		double core_radius = default_planet_core_radius;
-		double surface_gravity = 9.8;
+		const char* system_name;
+		double radius;
+		double core_radius;
+		double surface_gravity;
 		/** @brief RGB color of the atmosphere near the planet surface. */
-		glm::vec3 atmosphere_color = glm::vec3(0.2f, 0.4f, 0.8f);
+		glm::vec3 atmosphere_color;
 		/** @brief Height above the surface where the atmosphere fades completely to space. */
-		double atmosphere_height = 100000.0;
-		uint64 noise_seed = 0;
+		double atmosphere_height;
+		uint64 noise_seed;
+		/** @brief Radius used to scale the generator's noise coordinates and feature amplitudes. */
+		double terrain_noise_reference_radius;
+		/** @brief Expected maximum relief at the reference radius, used to bound terrain raycasts. */
+		double maximum_terrain_relief;
+		/** @brief Per-layer salts for the Earth terrain generator. */
+		EarthTerrainNoiseSalts earth_noise_salts;
 	};
 
 	/** @brief Controls terrain edits; cave noise is temporarily disabled for all modes. */
@@ -92,8 +110,8 @@ namespace danikk_space_engine
 	struct PlanetData
 	{
 		/** @brief Constructs canonical planet data with a reference to immutable settings. */
-		explicit PlanetData(PlanetSettingsId settings_id, uint64 noise_seed)
-			: settings_id(settings_id), terrain_generator(noise_seed) {}
+		explicit PlanetData(PlanetSettingsId settings_id)
+			: settings_id(settings_id), terrain_generator(settings_id) {}
 
 		/** @brief Stable identifier assigned by PlanetSystem. */
 		PlanetId id = static_cast<PlanetId>(-1);
@@ -101,7 +119,7 @@ namespace danikk_space_engine
 		WorldBodyId world_body_id = static_cast<WorldBodyId>(-1);
 		/** @brief Index into PlanetSystem's immutable settings catalog. */
 		PlanetSettingsId settings_id = planet_settings_ids::earth;
-		/** @brief Procedural base-terrain generator owned by this planet; edits remain separate. */
+		/** @brief Procedural generator configured by this planet's settings index; edits remain separate. */
 		EarthTerrainGenerator terrain_generator;
 		/** @brief Current terrain-edit revision. Incremented whenever an edit changes. */
 		uint64 terrain_revision = 0;

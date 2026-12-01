@@ -7,7 +7,7 @@ layout(location = 12) uniform vec3 ray_right;
 layout(location = 13) uniform vec3 ray_up;
 layout(location = 15) uniform float near_clip;
 layout(location = 16) uniform float far_clip;
-layout(location = 25) uniform vec4 lod_windows[16];
+layout(location = 26) uniform vec4 lod_windows[16];
 layout(location = 57) uniform int lod_states[16];
 layout(location = 89) uniform int first_raycast_lod;
 layout(location = 90) uniform int lod_count;
@@ -15,7 +15,7 @@ layout(location = 91) uniform vec3 lod_minimums[16];
 layout(location = 123) uniform vec3 lod_maximums[16];
 layout(location = 155) uniform float terrain_ray_distance;
 layout(location = 157) uniform float camera_sea_altitude;
-layout(location = 162) uniform vec3 distant_material_colors[8];
+layout(location = 162) uniform vec3 distant_material_colors[9];
 
 // Layout shared with ScalarFieldPlanetRenderSystem. Origins are in local sample units.
 const int cells_per_lod = 32;
