@@ -11,6 +11,7 @@
 #include <danikk_engine/mesh.h>
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -73,7 +74,7 @@ namespace danikk_space_engine
 		camera.applyProjection();
 		static_asset_collection.white_texture.bind();
 		const vec4 draw_color(1.0f);
-		glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_color);
+		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
 
 		for(const SelectedUnitRef& reference : controller.selected_unit_refs)
@@ -124,7 +125,7 @@ namespace danikk_space_engine
 
 			const mat4 world_matrix = glm::translate(mat4(1.0f), vec3(ring_position - camera_position))
 				* orientation;
-			glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 			selection_ring_mesh.draw();
 		}
 		static_asset_collection.base3d_shader.use(true);

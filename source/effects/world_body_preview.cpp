@@ -7,6 +7,7 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/systems/camera/camera.h>
 
@@ -27,7 +28,7 @@ namespace danikk_space_engine
 				face_vertices.size() * sizeof(DefaultVertex) / sizeof(float),
 				face_indices.data(), face_indices.size());
 			DefaultVertex::setAttributes();
-			glUniform4fv(shader_layout_locations::color, 1, (float*)&color);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&color);
 			preview_mesh.draw();
 		}
 	}
@@ -93,7 +94,7 @@ namespace danikk_space_engine
 		static Mesh preview_mesh;
 		static_asset_collection.white_texture.bind();
 		const mat4 world_matrix(1.0f);
-		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		drawPreviewFaces(preview_mesh, vertices, indices, vec4(0.08f, 0.35f, 1.0f, 0.55f));
 		const vec4 axis_colors[] = {
 			vec4(1.0f, 0.15f, 0.15f, 0.8f), vec4(0.15f, 1.0f, 0.15f, 0.8f),

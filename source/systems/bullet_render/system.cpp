@@ -1,5 +1,6 @@
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/bullet_render/system.h>
@@ -84,9 +85,9 @@ namespace danikk_space_engine
 		camera.applyProjection();
 		static_asset_collection.white_texture.bind();
 		const vec4 draw_color(1, 1, 0, 1);
-		glUniform4fv(shader_layout_locations::color, 1, (float*)&draw_color);
+		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
 		const mat4 world_matrix(1.0f);
-		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		tracer_geometry.setDataToMesh(tracer_mesh);
 		DefaultVertex::setAttributes();
 		tracer_mesh.draw();

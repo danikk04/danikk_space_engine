@@ -1,5 +1,5 @@
-#include<uniforms.glslh>
-#include<frag.glslh>
+#include "uniforms/mesh.glslh"
+#include "io/mesh_fragment.glslh"
 
 #include "uniforms/base3d_fragment.glslh"
 

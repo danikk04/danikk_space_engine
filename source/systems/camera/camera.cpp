@@ -6,6 +6,7 @@
 #include <danikk_engine/danikk_engine.h>
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -150,7 +151,7 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		validateBinding();
 		const mat4 view_matrix = glm::lookAt(vec3(0.0f), getFront(), getUp());
-		glUniformMatrix4fv(shader_layout_locations::view, 1, GL_FALSE, (float*)&view_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::view, 1, GL_FALSE, (float*)&view_matrix);
 	}
 
 	/** @copydoc CameraSystem::applyProjection */
@@ -165,6 +166,6 @@ namespace danikk_space_engine
 				&& projection_mode != CameraProjectionMode::far_clip))
 			danikk_engine::formatFatalError("Camera has invalid projection parameters");
 		const mat4 projection_matrix = getProjectionMatrix();
-		glUniformMatrix4fv(shader_layout_locations::projection, 1, GL_FALSE, (float*)&projection_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::projection, 1, GL_FALSE, (float*)&projection_matrix);
 	}
 }

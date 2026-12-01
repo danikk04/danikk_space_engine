@@ -1,6 +1,6 @@
-#include<uniforms.glslh>
-#include<vert.glslh>
-#include<2d.glslh>
+#include "uniforms/mesh.glslh"
+#include "io/mesh_vertex.glslh"
+#include "includes/screen_space_transform.glslh"
 
 void main()
 {

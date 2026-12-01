@@ -11,6 +11,7 @@
 #include <danikk_space_engine/gui/engine/internal/font.h>
 #include <danikk_engine/internal/stb.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_engine/internal/gl_object_manager.h>
 #include <danikk_engine/internal/glexec.h>
 #include <danikk_engine/matrix/pos.h>
@@ -293,9 +294,9 @@ namespace danikk_space_engine
 					pos_matrix = create_pos_matrix(char_pos, char_size, 0);
 					uv_matrix = create_uv_matrix(char_atlas_pos.x, char_atlas_pos.y, FontData::char_uv_scale);
 				}
-				glUniformMatrix4fv(shader_layout_locations::world, 1, 0, (float*)&pos_matrix);
-				glUniformMatrix2fv(shader_layout_locations::uv, 1, 0, (float*)&uv_matrix);
-				glUniform4fv(shader_layout_locations::color, 1, (float*)&style.color);
+				glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&pos_matrix);
+				glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&uv_matrix);
+				glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&style.color);
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
 				static_asset_collection.quad_mesh.draw();

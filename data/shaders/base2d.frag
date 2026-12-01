@@ -1,6 +1,5 @@
-#include<uniforms.glslh>
-#include<frag.glslh>
-#include<2d.glslh>
+#include "uniforms/mesh.glslh"
+#include "io/mesh_fragment.glslh"
 
 void main()
 {

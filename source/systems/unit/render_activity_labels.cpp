@@ -10,6 +10,7 @@
 #include <danikk_engine/mesh.h>
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/gui/engine/font.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -150,7 +151,7 @@ namespace danikk_space_engine
 		camera.applyViewMatrix();
 		camera.applyProjection();
 		const mat4 world_matrix(1.0f);
-		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		glDepthMask(GL_FALSE);
 		if(panel_indices.size() > 0)
 		{
@@ -160,7 +161,7 @@ namespace danikk_space_engine
 			DefaultVertex::setAttributes();
 			static_asset_collection.white_texture.bind();
 			const vec4 panel_color(0.055f, 0.065f, 0.075f, 1.0f);
-			glUniform4fv(shader_layout_locations::color, 1, (float*)&panel_color);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&panel_color);
 			panel_mesh.draw();
 		}
 		for(FontMeshBatch& batch : text_mesh.getBatches())
@@ -171,7 +172,7 @@ namespace danikk_space_engine
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, batch.atlas_texture_handle);
 			const vec4 text_color(0.92f, 0.94f, 0.97f, 1.0f);
-			glUniform4fv(shader_layout_locations::color, 1, (float*)&text_color);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&text_color);
 			batch.mesh.draw();
 		}
 		glDepthMask(GL_TRUE);

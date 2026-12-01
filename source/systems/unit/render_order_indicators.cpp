@@ -10,6 +10,7 @@
 #include <danikk_engine/mesh.h>
 #include <glad/glad.h>
 #include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -119,7 +120,7 @@ namespace danikk_space_engine
 		camera.applyProjection();
 		static_asset_collection.white_texture.bind();
 		const mat4 world_matrix(1.0f);
-		glUniformMatrix4fv(shader_layout_locations::world, 1, GL_FALSE, (float*)&world_matrix);
+		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		if(arrow_indices.size() > 0)
 		{
 			indicator_mesh.setData(reinterpret_cast<const float*>(arrow_vertices.data()),
@@ -127,7 +128,7 @@ namespace danikk_space_engine
 				arrow_indices.data(), arrow_indices.size());
 			DefaultVertex::setAttributes();
 			const vec4 arrow_color(0.15f, 0.85f, 1.0f, 1.0f);
-			glUniform4fv(shader_layout_locations::color, 1, (float*)&arrow_color);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&arrow_color);
 			indicator_mesh.draw();
 		}
 		if(marker_indices.size() > 0)
@@ -137,7 +138,7 @@ namespace danikk_space_engine
 				marker_indices.data(), marker_indices.size());
 			DefaultVertex::setAttributes();
 			const vec4 marker_color(1.0f, 0.8f, 0.15f, 1.0f);
-			glUniform4fv(shader_layout_locations::color, 1, (float*)&marker_color);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&marker_color);
 			indicator_mesh.draw();
 		}
 		static_asset_collection.base3d_shader.use(true);

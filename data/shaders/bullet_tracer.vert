@@ -1,5 +1,5 @@
-#include<uniforms.glslh>
-#include<vert.glslh>
+#include "uniforms/mesh.glslh"
+#include "io/mesh_vertex.glslh"
 
 void main()
 {

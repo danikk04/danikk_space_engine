@@ -1,0 +1,13 @@
+vec2 apply_uv(mat2 uv_matrix, vec2 coordinates)
+{
+	return vec2(coordinates.x * uv_matrix[0].x + uv_matrix[1].x,
+		coordinates.y * uv_matrix[0].y + uv_matrix[1].y);
+}
+
+vec4 apply_pos(mat4 position_matrix, vec3 position)
+{
+	return vec4(
+		position.x * position_matrix[0].x - (1 - position_matrix[0].x) * 0.5 + position_matrix[1].x,
+		position.y * position_matrix[0].y - (1 - position_matrix[0].y) * 0.5 + position_matrix[1].y,
+		0, 0.5);
+}

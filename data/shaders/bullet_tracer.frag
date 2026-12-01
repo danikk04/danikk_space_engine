@@ -1,5 +1,5 @@
-#include<uniforms.glslh>
-#include<frag.glslh>
+#include "uniforms/mesh.glslh"
+#include "io/mesh_fragment.glslh"
 
 /** @brief Outputs the tracer tint without applying scene lighting. */
 void main()
