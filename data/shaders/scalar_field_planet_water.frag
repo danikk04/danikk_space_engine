@@ -1,23 +1,12 @@
 in vec2 ray_ndc;
 out vec4 out_color;
 
-layout(location = 5) uniform mat4 projection;
-layout(location = 11) uniform vec3 ray_forward;
-layout(location = 12) uniform vec3 ray_right;
-layout(location = 13) uniform vec3 ray_up;
-layout(location = 15) uniform float near_clip;
-layout(location = 16) uniform float far_clip;
-layout(location = 57) uniform int lod_states[16];
-layout(location = 89) uniform int first_raycast_lod;
-layout(location = 90) uniform int lod_count;
-layout(location = 154) uniform int camera_inside_terrain;
-layout(location = 155) uniform float terrain_ray_distance;
-layout(location = 156) uniform vec4 sea_sphere;
-layout(location = 157) uniform float camera_sea_altitude;
-layout(binding = 12) uniform sampler2D local_terrain_hit;
-layout(binding = 14) uniform sampler2D scene_depth_texture;
+#include "terrain/layout.glslh"
+#include "uniforms/terrain_camera.glslh"
+#include "uniforms/terrain_lod.glslh"
+#include "uniforms/terrain_hit.glslh"
+#include "uniforms/terrain_water.glslh"
 
-const int cells_per_lod = 32;
 const int empty_density = 1;
 const float water_trace_distance = 5.0;
 

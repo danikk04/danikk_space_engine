@@ -1,7 +1,7 @@
 #include<uniforms.glslh>
 #include<frag.glslh>
 
-layout(location = 9) uniform bool alpha_discard_enabled;
+#include "uniforms/base3d_fragment.glslh"
 
 /**
  * @brief Applies a solid-style directional diffuse shade to the sampled material color.

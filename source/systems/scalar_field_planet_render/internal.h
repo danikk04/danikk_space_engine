@@ -9,9 +9,10 @@
 
 namespace danikk_space_engine::scalar_field_planet_render_internal
 {
-	inline constexpr int cells_per_lod = 32;
-	inline constexpr int samples_per_lod = cells_per_lod + 1;
-	inline constexpr int half_side = cells_per_lod / 2;
+	inline constexpr int texture_size_per_lod = 32;
+	inline constexpr int samples_per_lod = texture_size_per_lod;
+	inline constexpr int cells_per_lod = samples_per_lod - 1;
+	inline constexpr double half_side = cells_per_lod * 0.5;
 	inline constexpr int movement_threshold = cells_per_lod / 4;
 	inline constexpr int transition_cells = 1;
 	inline constexpr size_t lod_sample_count = samples_per_lod * samples_per_lod * samples_per_lod;

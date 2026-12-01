@@ -1,11 +1,6 @@
 #include "terrain/common.glslh"
 
-layout(location = 17) uniform vec3 material_colors[9];
-layout(binding = 0) uniform sampler3D density_atlas;
-layout(binding = 1) uniform usampler3D material_atlas;
-layout(binding = 2) uniform sampler2D material_textures[9];
-layout(binding = 11) uniform sampler3D gradient_atlas;
-layout(location = 171) uniform mat3 terrain_basis;
+#include "uniforms/terrain_lod_material.glslh"
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;

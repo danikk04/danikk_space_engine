@@ -1,29 +1,15 @@
 in vec2 ray_ndc;
 out vec4 out_color;
 
-layout(location = 5) uniform mat4 projection;
-layout(location = 11) uniform vec3 ray_forward;
-layout(location = 12) uniform vec3 ray_right;
-layout(location = 13) uniform vec3 ray_up;
-layout(location = 15) uniform float near_clip;
-layout(location = 16) uniform float far_clip;
-layout(location = 26) uniform vec4 lod_windows[16];
-layout(location = 57) uniform int lod_states[16];
-layout(location = 89) uniform int first_raycast_lod;
-layout(location = 90) uniform int lod_count;
-layout(location = 91) uniform vec3 lod_minimums[16];
-layout(location = 123) uniform vec3 lod_maximums[16];
-layout(location = 155) uniform float terrain_ray_distance;
-layout(location = 157) uniform float camera_sea_altitude;
-layout(location = 162) uniform vec3 distant_material_colors[9];
+#include "layout.glslh"
+#include "../uniforms/terrain_camera.glslh"
+#include "../uniforms/terrain_lod.glslh"
 
 // Layout shared with ScalarFieldPlanetRenderSystem. Origins are in local sample units.
-const int cells_per_lod = 32;
-const int samples_per_lod = cells_per_lod + 1;
 const float transition_cells = 1.0;
 const int empty_density = 1;
 const int mixed_density = 3;
-// The longest chord is the diagonal of 32 cells, sampled every half cell.
+// The longest chord is the diagonal of 31 cells, sampled every half cell.
 const int maximum_steps = 112;
 int nextReadyLod(int lod)
 {

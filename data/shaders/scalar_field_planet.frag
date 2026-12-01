@@ -1,6 +1,6 @@
 #include "terrain/common.glslh"
 
-layout(binding = 12) uniform sampler2D local_terrain_hit;
+#include "uniforms/terrain_hit.glslh"
 
 void main()
 {

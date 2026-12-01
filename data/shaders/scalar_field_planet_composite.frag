@@ -1,8 +1,7 @@
 in vec2 terrain_uv;
 out vec4 out_color;
 
-layout(binding = 0) uniform sampler2D terrain_color;
-layout(binding = 1) uniform sampler2D terrain_depth;
+#include "uniforms/terrain_composite.glslh"
 
 void main()
 {
