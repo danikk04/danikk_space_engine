@@ -122,31 +122,31 @@ namespace danikk_space_engine
 	/** @brief Refreshes visible world actions and category highlighting. */
 	void GUI::refreshWorldActionCatalog()
 	{
-		for(uint32 index = 0; index < world_action_catalog.category_buttons.size(); ++index)
+		for(uint32 index = 0; index < data->world_action_catalog.category_buttons.size(); ++index)
 		{
-			world_action_catalog.category_buttons[index].draw_style =
-				index == world_action_catalog.selected_category
-					? &shared_styles.selected_button_fill : &shared_styles.button_fill;
+			data->world_action_catalog.category_buttons[index].draw_style =
+				index == data->world_action_catalog.selected_category
+					? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
 		}
-		const uint32 item_count = WorldActionSystem::getActionCount(world_action_catalog.selected_category);
-		const uint32 selected_slot = hotbar.selected_slot_source == nullptr
-			? 0 : *hotbar.selected_slot_source;
-		const WorldActionId selected_entry_id = hotbar.entry_ids_source == nullptr
+		const uint32 item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
+		const uint32 selected_slot = data->hotbar.selected_slot_source == nullptr
+			? 0 : *data->hotbar.selected_slot_source;
+		const WorldActionId selected_entry_id = data->hotbar.entry_ids_source == nullptr
 			|| selected_slot >= gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count
-			? no_world_action : hotbar.entry_ids_source[selected_slot];
-		for(uint32 index = 0; index < world_action_catalog.item_buttons.size(); ++index)
+			? no_world_action : data->hotbar.entry_ids_source[selected_slot];
+		for(uint32 index = 0; index < data->world_action_catalog.item_buttons.size(); ++index)
 		{
 			const bool has_item = index < item_count;
-			world_action_catalog.item_buttons[index].flags.set(GUIElementFlags::visible, has_item);
+			data->world_action_catalog.item_buttons[index].flags.set(GUIElementFlags::visible, has_item);
 			if(!has_item)
 			{
 				continue;
 			}
-			const WorldActionId entry_id = WorldActionSystem::getActionId(world_action_catalog.selected_category, index);
-			world_action_catalog.item_labels[index].text = getLocalizationSystem().getText(
+			const WorldActionId entry_id = WorldActionSystem::getActionId(data->world_action_catalog.selected_category, index);
+			data->world_action_catalog.item_labels[index].text = getLocalizationSystem().getText(
 				WorldActionSystem::getAction(entry_id).text_id);
-			world_action_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
-				? &shared_styles.selected_button_fill : &shared_styles.button_fill;
+			data->world_action_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
+				? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
 		}
 	}
 }

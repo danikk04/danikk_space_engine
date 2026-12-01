@@ -68,7 +68,7 @@ namespace danikk_space_engine::gui_detail
 		/** @brief Controller-owned active slot. */
 		const uint32* selected_slot_source = nullptr;
 		/** @brief Controller-owned catalog visibility state. */
-		const bool* catalog_open_source = nullptr;
+		bool* catalog_open_source = nullptr;
 	};
 
 	/** @brief Selected-unit summary panel and its visibility binding. */
@@ -126,25 +126,5 @@ namespace danikk_space_engine::gui_detail
 		DrawStyle button_fill;
 		DrawStyle selected_button_fill;
 		BorderDrawStyle border;
-	};
-}
-
-namespace danikk_space_engine
-{
-	/** @brief An input requested by the GUI for the application/controller to apply. */
-	enum class GUIActionType : uint8
-	{
-		toggle_world_action_catalog,
-		close_world_action_catalog,
-		select_world_action,
-		select_hotbar_slot
-	};
-
-	/** @brief A GUI action and its optional catalog-entry or hotbar-slot value. */
-	struct GUIAction
-	{
-		GUIActionType type = GUIActionType::toggle_world_action_catalog;
-		WorldActionId world_action_id = no_world_action;
-		uint32 hotbar_slot = 0;
 	};
 }

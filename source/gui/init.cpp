@@ -1,0 +1,14 @@
+#include <danikk_space_engine/gui/gui.h>
+#include <danikk_space_engine/gui/gui_internal.h>
+#include <danikk_space_engine/systems/controller/controller.h>
+#include <danikk_space_engine/world.h>
+
+namespace danikk_space_engine
+{
+	void GUI::init(World& world)
+	{
+		define(world.getControllerSystem());
+		compose();
+		bind(world);
+	}
+}

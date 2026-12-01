@@ -6,6 +6,7 @@
 
 #include <danikk_engine/profiler.h>
 #include <danikk_space_engine/gui/gui.h>
+#include <danikk_space_engine/gui/world_info.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/default.h>
@@ -36,262 +37,6 @@ namespace danikk_engine_game
 	{
 		World world;
 
-		/** @brief Appends a fixed two-decimal value using a dot regardless of the active locale. */
-		void appendGuiNumber(String& text, double value)
-		{
-			char buffer[64];
-			const int length = std::snprintf(buffer, sizeof(buffer), "%.2f", value);
-			if(length <= 0) return;
-			for(int index = 0; index < length; ++index)
-				if(buffer[index] == ',') buffer[index] = '.';
-			text.append(buffer, static_cast<size_t>(length));
-		}
-
-		/** @brief Appends three coordinates with slash separators and fixed dot-decimal formatting. */
-		void appendGuiPosition(String& text, const glm::dvec3& position)
-		{
-			appendGuiNumber(text, position.x);
-			text << '/';
-			appendGuiNumber(text, position.y);
-			text << '/';
-			appendGuiNumber(text, position.z);
-		}
-
-		/** @brief Appends a localized label when its catalog entry is available. */
-		void appendLocalizedText(String& text, LocalizationTextId text_id)
-		{
-			const char* value = getLocalizationSystem().getText(text_id);
-			if(value != nullptr)
-			{
-				text.append(value);
-			}
-		}
-
-		struct SelectedUnitsSummary
-		{
-			uint32 count = 0;
-			double total_health_percent = 0.0;
-			uint32 health_samples = 0;
-		};
-
-		/** @brief Samples the selected living allied units for the summary panel. */
-		SelectedUnitsSummary getSelectedUnitsSummary(const World& world)
-		{
-			SelectedUnitsSummary summary;
-			for(const SelectedUnitRef& reference : world.getControllerSystem().selected_unit_refs)
-			{
-				const HumanData* human_data = world.getHumanSystem().findHuman(reference.human_id);
-				if(human_data == nullptr || human_data->generation_id != reference.generation_id
-					|| !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id)) continue;
-				const HumanState& human = *human_data;
-				if(human.faction_id != base_faction_ids::player || human.hasDeathTimestamp()) continue;
-				++summary.count;
-				const DamageableComponent& damageable = human_data->damageable;
-				const float maximum_health = getDamageableDefinition(damageable.definition_id).max_health;
-				if(maximum_health <= 0.0f) continue;
-				summary.total_health_percent += glm::clamp(
-					damageable.getHealth() / maximum_health, 0.0f, 1.0f) * 100.0;
-				++summary.health_samples;
-			}
-			return summary;
-		}
-
-		/** @brief Resolves the selected spawn skin to its localized display name. */
-		LocalizationTextId getHumanSkinTextId(HumanSkinId skin_id)
-		{
-			switch(skin_id)
-			{
-				case human_skin_ids::usmc_marpat_woodland:
-					return LocalizationTextId::human_skin_usmc_marpat_woodland;
-				case human_skin_ids::reimu_hakurei:
-					return LocalizationTextId::human_skin_reimu_hakurei;
-				case human_skin_ids::marisa_kirisame:
-					return LocalizationTextId::human_skin_marisa_kirisame;
-				case human_skin_ids::tsumi_bukuro:
-					return LocalizationTextId::human_skin_tsumi_bukuro;
-			}
-			return LocalizationTextId::human_skin_usmc_marpat_woodland;
-		}
-
-		/** @brief Formats the selected action and its current placement parameters. */
-		String getWorldActionInfo(const ControllerSystem& controller)
-		{
-			String text;
-			if(controller.active_action_id == no_world_action)
-			{
-				return text;
-			}
-
-			const LocalizationTextId action_name = controller.getActiveAction().text_id;
-			appendLocalizedText(text, action_name);
-			if(action_name == LocalizationTextId::action_cube || action_name == LocalizationTextId::action_slope)
-			{
-				const char* size_axis = controller.build_part_size_axis == 0 ? "X" : controller.build_part_size_axis == 1 ? "Y" : "Z";
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::build_size_label);
-				text << ' ';
-				appendGuiNumber(text, controller.build_part_size.x);
-				text << " x ";
-				appendGuiNumber(text, controller.build_part_size.y);
-				text << " x ";
-				appendGuiNumber(text, controller.build_part_size.z);
-				text << ' ';
-				appendLocalizedText(text, LocalizationTextId::unit_meters);
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::build_rotation_label);
-				text << ' ';
-				formatAppend(text, "% ", static_cast<uint32>(controller.build_part_rotation_step) * 90);
-				appendLocalizedText(text, LocalizationTextId::unit_degrees);
-				text << ' ';
-				appendLocalizedText(text, LocalizationTextId::build_rotation_hint);
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::build_size_axis_label);
-				text << ' ' << size_axis << ' ';
-				appendLocalizedText(text, LocalizationTextId::build_size_axis_hint);
-			}
-			else if(action_name == LocalizationTextId::action_create_human)
-			{
-				text << '\n';
-				appendLocalizedText(text, LocalizationTextId::human_group_label);
-				text << ' ';
-				formatAppend(text, "% x %\n", static_cast<uint32>(controller.human_spawn_columns), static_cast<uint32>(controller.human_spawn_rows));
-				appendLocalizedText(text, LocalizationTextId::human_type_label);
-				text << ' ';
-				appendLocalizedText(text, getHumanSkinTextId(controller.selected_human_skin_id));
-			}
-			return text;
-		}
-
-		/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
-		void writeWorldDebugInfo(const void* source, String& text)
-		{
-			appendLocalizedText(text, LocalizationTextId::debug_mesh_count_label);
-			text << ' ';
-			formatAppend(text, "%\n", danikk_engine::getActiveMeshCount());
-			appendLocalizedText(text, LocalizationTextId::debug_draw_calls_label);
-			text << ' ';
-			formatAppend(text, "%\n", danikk_engine::getLastFrameDrawCallCount());
-			if(source == nullptr)
-			{
-				appendLocalizedText(text, LocalizationTextId::debug_world_unavailable);
-				text << '\n';
-				return;
-			}
-			const World& world = *static_cast<const World*>(source);
-			const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-			const ControllerSystem& controller = world.getControllerSystem();
-			appendLocalizedText(text, LocalizationTextId::debug_mode_label);
-			text << ' ';
-			appendLocalizedText(text, controller.mode == PlayerMode::commander
-				? LocalizationTextId::mode_commander : LocalizationTextId::mode_god);
-			text << '\n';
-			appendLocalizedText(text, LocalizationTextId::debug_camera_speed_label);
-			text << ' ';
-			appendGuiNumber(text, controller.camera_movement_speed);
-			text << ' ';
-			appendLocalizedText(text, LocalizationTextId::unit_meters_per_second);
-			text << '\n';
-			double nearest_surface_distance = std::numeric_limits<double>::max();
-			double nearest_planet_height = 0.0;
-			const PlanetData* nearest_planet = nullptr;
-			for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
-			{
-				const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
-				const glm::dvec3 planet_local_camera_position = glm::conjugate(body.rotation)
-					* (camera_position - body.position);
-				const double height = world.getPlanetSystem().getPlanetHeightAboveSurface(
-					planet.id, planet_local_camera_position);
-				const double distance = std::abs(height);
-				if(distance >= nearest_surface_distance)
-				{
-					continue;
-				}
-				nearest_surface_distance = distance;
-				nearest_planet_height = height;
-				nearest_planet = &planet;
-			}
-			appendLocalizedText(text, LocalizationTextId::debug_planet_height_label);
-			text << ' ';
-			if(nearest_planet != nullptr)
-			{
-				appendGuiNumber(text, nearest_planet_height);
-			}
-			else
-			{
-				appendLocalizedText(text, LocalizationTextId::debug_unavailable);
-			}
-			text << ' ';
-			appendLocalizedText(text, LocalizationTextId::unit_meters);
-			text << '\n';
-			const glm::dvec3 truncated_camera_position = glm::trunc(camera_position * 100.0) / 100.0;
-			appendLocalizedText(text, LocalizationTextId::debug_camera_position_label);
-			text << ' ';
-			appendGuiPosition(text, truncated_camera_position);
-		}
-
-		/** @brief Formats the selected allied-unit count and average health. */
-		void writeSelectedUnits(const void* source, String& text)
-		{
-			if(source == nullptr) return;
-			const SelectedUnitsSummary summary = getSelectedUnitsSummary(
-				*static_cast<const World*>(source));
-			if(summary.count == 0) return;
-			appendLocalizedText(text, LocalizationTextId::selected_units_label);
-			text << ' ';
-			formatAppend(text, "%\n", summary.count);
-			appendLocalizedText(text, LocalizationTextId::selected_average_health_label);
-			text << ' ';
-			if(summary.health_samples == 0)
-			{
-				appendLocalizedText(text, LocalizationTextId::selected_health_unavailable);
-				return;
-			}
-			formatAppend(text, "%", static_cast<uint64>(
-				summary.total_health_percent / summary.health_samples + 0.5));
-			text << '%';
-		}
-
-		/** @brief Reports whether any selected living allied unit should show the panel. */
-		bool hasSelectedUnits(const void* source)
-		{
-			return source != nullptr
-				&& getSelectedUnitsSummary(*static_cast<const World*>(source)).count > 0;
-		}
-
-		/** @brief Reads camera orientation and projection settings for catalog previews. */
-		void readPreviewCamera(const void* source, vec3& front, vec3& up, float& vertical_fov_degrees)
-		{
-			if(source == nullptr) return;
-			const CameraSystem& camera = *static_cast<const CameraSystem*>(source);
-			front = camera.getFront();
-			up = camera.getUp();
-			vertical_fov_degrees = camera.vertical_fov_degrees;
-		}
-	}
-
-	/** @brief Applies actions emitted by GUI widgets to the owning World's controller. */
-	void applyGUIActions(World& world, GUI& gui)
-	{
-		for(const GUIAction& action : gui.getPendingActions())
-		{
-			switch(action.type)
-			{
-				case GUIActionType::toggle_world_action_catalog:
-					world.getControllerSystem().world_action_catalog_open = !world.getControllerSystem().world_action_catalog_open;
-					break;
-				case GUIActionType::close_world_action_catalog:
-					world.getControllerSystem().world_action_catalog_open = false;
-					break;
-				case GUIActionType::select_world_action:
-					world.getControllerSystem().selectWorldAction(action.world_action_id);
-					world.getControllerSystem().world_action_catalog_open = false;
-					break;
-				case GUIActionType::select_hotbar_slot:
-					world.getControllerSystem().selectHotbarSlot(action.hotbar_slot);
-					break;
-			}
-		}
-		gui.clearPendingActions();
 	}
 
     /** @brief Keeps the engine lifecycle callback after removing the optional NPC diagnostics scenario. */
@@ -330,17 +75,11 @@ namespace danikk_engine_game
 		config.load();
 		danikk_engine::profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 		launchCheckRSSDiff(static_asset_collection.load());
-		loadHumanSkins();
-		loadMaterials();
-		gui.define();
-		gui.compose();
-		gui.addMessage(getLocalizationSystem().getText(LocalizationTextId::notice_hello_world));
+		launchCheckRSSDiff(loadHumanSkins());
+		launchCheckRSSDiff(loadMaterials());
 		world.init();
-		gui.bindDebugInfo(&world, writeWorldDebugInfo);
-		gui.bindSelectedUnits(&world, writeSelectedUnits, &world, hasSelectedUnits);
-		gui.bindHotbar(world.getControllerSystem().hotbar_action_ids,
-			&world.getControllerSystem().selected_hotbar_slot, &world.getControllerSystem().world_action_catalog_open);
-		gui.bindPreviewCamera(&world.getCameraSystem(), readPreviewCamera);
+		gui.init(world);
+		gui.addMessage(getLocalizationSystem().getText(LocalizationTextId::notice_hello_world));
     	static_asset_collection.base2d_shader.use();
     }
 
@@ -351,7 +90,6 @@ namespace danikk_engine_game
     {
 		PROFILER_WATCH();
 		gui.tick();
-		applyGUIActions(world, gui);
 		if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
 		{
 			exit();
