@@ -1,8 +1,8 @@
 #include <danikk_engine/profiler.h>
 #include <danikk_engine/fps.h>
 #include <danikk_space_engine/systems/localization/system.h>
-#include <danikk_space_engine/gui/gui.h>
-#include <danikk_space_engine/gui/gui_internal.h>
+#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/view/gui_internal.h>
 
 #include <danikk_framework/format.h>
 #include <danikk_framework/memory.h>

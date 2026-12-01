@@ -5,8 +5,8 @@
 #include <limits>
 
 #include <danikk_engine/profiler.h>
-#include <danikk_space_engine/gui/gui.h>
-#include <danikk_space_engine/gui/world_info.h>
+#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/view/world_info.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/default.h>

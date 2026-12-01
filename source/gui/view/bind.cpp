@@ -1,6 +1,6 @@
-#include <danikk_space_engine/gui/gui.h>
-#include <danikk_space_engine/gui/gui_internal.h>
-#include <danikk_space_engine/gui/world_info.h>
+#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/view/world_info.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/localization/system.h>

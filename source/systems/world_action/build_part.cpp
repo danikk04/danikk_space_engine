@@ -6,7 +6,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
-#include <danikk_space_engine/gui/gui.h>
+#include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/geometry/cube.h>
 #include <danikk_space_engine/systems/human/damageable.h>
