@@ -67,5 +67,5 @@ vec3 surfaceNormal(int lod, int parent, vec3 ray_offset, vec3 direction)
 	}
 	// Density is positive on the solid side, so the outward normal opposes the gradient.
 	vec3 outward = -gradient;
-	return dot(outward, outward) > 1e-10 ? normalize(outward) : -direction;
+	return dot(outward, outward) > 1e-10 ? normalize(terrain_basis * outward) : -terrain_basis * direction;
 }

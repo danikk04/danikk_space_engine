@@ -27,6 +27,7 @@ namespace danikk_space_engine
 
 	private:
 		static constexpr int maximum_lod_count = 16;
+		static constexpr int active_lod_count = 8;
 
 		struct LodWindow
 		{
@@ -44,6 +45,7 @@ namespace danikk_space_engine
 			int lod_index = -1;
 			int base_lod_level = 0;
 			glm::dvec3 center = glm::dvec3(0.0);
+			glm::dmat3 terrain_basis = glm::dmat3(1.0);
 			double step = 1.0;
 			uint64 terrain_revision = 0;
 			const PlanetData* planet = nullptr;
@@ -64,8 +66,9 @@ namespace danikk_space_engine
 		uint32 terrain_depth_texture = 0;
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		PlanetId sampled_planet_id = 0;
+		glm::dmat3 terrain_basis = glm::dmat3(1.0);
 		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
-		Array<LodGenerationJob, 3> lod_generation_jobs{LodGenerationJob{}, 3};
+		Array<LodGenerationJob, active_lod_count> lod_generation_jobs{LodGenerationJob{}, active_lod_count};
 		uint64 sampled_terrain_revision = 0;
 		int sampled_lod_base_level = -1;
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;

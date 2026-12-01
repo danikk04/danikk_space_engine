@@ -5,6 +5,7 @@ layout(binding = 0) uniform sampler3D density_atlas;
 layout(binding = 1) uniform usampler3D material_atlas;
 layout(binding = 2) uniform sampler2D material_textures[8];
 layout(binding = 10) uniform sampler3D gradient_atlas;
+layout(location = 170) uniform mat3 terrain_basis;
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;
@@ -140,12 +141,13 @@ bool findLocalTerrain(vec3 direction, float start, float maximum_distance, out f
 vec3 localTerrainColor(int hit_lod, int hit_parent, vec3 position, vec3 normal)
 {
 	float distance = length(position);
-	vec3 local_position = lodPosition(hit_lod, position);
+	vec3 grid_ray_offset = transpose(terrain_basis) * position;
+	vec3 local_position = lodPosition(hit_lod, grid_ray_offset);
 	uint material = surfaceMaterial(hit_lod, local_position);
 	float transition = transitionWeight(hit_lod, local_position);
 	if(hit_parent < lod_count && (material == 0u || transition > 0.5))
 	{
-		uint coarse_material = surfaceMaterial(hit_parent, lodPosition(hit_parent, position));
+		uint coarse_material = surfaceMaterial(hit_parent, lodPosition(hit_parent, grid_ray_offset));
 		material = coarse_material != 0u ? coarse_material : material;
 	}
 	material = material != 0u ? material : 2u;
@@ -153,7 +155,8 @@ vec3 localTerrainColor(int hit_lod, int hit_parent, vec3 position, vec3 normal)
 	float detail_weight = 1.0 - smoothstep(detail_fade_start, detail_fade_end, distance);
 	if(detail_weight > 0.0)
 	{
-		vec2 uv = textureCoordinates(local_position * lod_windows[hit_lod].w, normal);
+		vec3 grid_normal = transpose(terrain_basis) * normal;
+		vec2 uv = textureCoordinates(local_position * lod_windows[hit_lod].w, grid_normal);
 		vec3 detailed_color = sampleMaterialTexture(material, uv) * material_colors[material];
 		surface_color = mix(surface_color, detailed_color, detail_weight);
 	}
@@ -170,14 +173,15 @@ void main()
 	}
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
+	vec3 grid_direction = transpose(terrain_basis) * direction;
 	float distance;
 	int lod;
 	int parent;
-	if(!findLocalTerrain(direction, start, maximum_distance, distance, lod, parent))
+	if(!findLocalTerrain(grid_direction, start, maximum_distance, distance, lod, parent))
 	{
 		discard;
 	}
 	vec3 position = direction * distance;
-	vec3 normal = surfaceNormal(lod, parent, position, direction);
+	vec3 normal = surfaceNormal(lod, parent, grid_direction * distance, grid_direction);
 	out_color = vec4(localTerrainColor(lod, parent, position, normal) * terrainBrightness(normal), distance);
 }

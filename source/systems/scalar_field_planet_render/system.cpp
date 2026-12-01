@@ -39,6 +39,37 @@ namespace danikk_space_engine
 			return std::ldexp(1.0, lod_level);
 		}
 
+		glm::dmat3 makeTerrainBasis(const glm::dvec3& up_direction, const glm::dmat3& previous_basis)
+		{
+			const double up_length = glm::length(up_direction);
+			const glm::dvec3 up = up_length > 1e-12 ? up_direction / up_length : glm::dvec3(0.0, 1.0, 0.0);
+			glm::dvec3 right = previous_basis[0] - up * glm::dot(previous_basis[0], up);
+			if(glm::length(right) < 1e-8)
+			{
+				const glm::dvec3 reference = std::abs(up.y) < 0.9 ? glm::dvec3(0.0, 1.0, 0.0) : glm::dvec3(1.0, 0.0, 0.0);
+				right = reference - up * glm::dot(reference, up);
+			}
+			right = glm::normalize(right);
+			const glm::dvec3 forward = glm::normalize(glm::cross(right, up));
+			right = glm::normalize(glm::cross(up, forward));
+			return glm::dmat3(right, up, forward);
+		}
+
+		bool sameTerrainBasis(const glm::dmat3& left, const glm::dmat3& right)
+		{
+			for(int column = 0; column < 3; ++column)
+			{
+				for(int row = 0; row < 3; ++row)
+				{
+					if(std::abs(left[column][row] - right[column][row]) > 1e-10)
+					{
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+
 		double terrainReliefBound(const PlanetSettings& settings)
 		{
 			return 24000.0 * settings.radius / default_planet_radius;
@@ -176,12 +207,13 @@ namespace danikk_space_engine
 			}
 		}
 
-		bool markAffectedSamples(const PlanetTerrainDirtyRegion& region, const glm::dvec3& minimum, double step, DynamicArray<uint8>& affected)
+		bool markAffectedSamples(const PlanetTerrainDirtyRegion& region, const glm::dvec3& center,
+			const glm::dmat3& basis, double step, DynamicArray<uint8>& affected)
 		{
-			const glm::dvec3 center = (region.center - minimum) / step;
+			const glm::dvec3 center_in_grid = glm::transpose(basis) * (region.center - center) / step + glm::dvec3(half_side);
 			const double radius = region.radius / step;
-			const glm::dvec3 lower = glm::max(glm::floor(center - radius), glm::dvec3(0.0));
-			const glm::dvec3 upper = glm::min(glm::ceil(center + radius), glm::dvec3(cells_per_lod));
+			const glm::dvec3 lower = glm::max(glm::floor(center_in_grid - radius), glm::dvec3(0.0));
+			const glm::dvec3 upper = glm::min(glm::ceil(center_in_grid + radius), glm::dvec3(cells_per_lod));
 			if(glm::any(glm::greaterThan(lower, upper)))
 			{
 				return false;
@@ -195,7 +227,7 @@ namespace danikk_space_engine
 				{
 					for(int x = first.x; x <= last.x; ++x)
 					{
-						const glm::dvec3 delta = minimum + glm::dvec3(x, y, z) * step - region.center;
+						const glm::dvec3 delta = center + basis * (glm::dvec3(x - half_side, y - half_side, z - half_side) * step) - region.center;
 						if(glm::dot(delta, delta) <= region.radius * region.radius)
 						{
 							affected[sampleIndex(x, y, z)] = 1;
@@ -207,18 +239,18 @@ namespace danikk_space_engine
 			return changed;
 		}
 
-		DynamicArray<uint8> classifyExcavatedSamples(const PlanetData& planet,
-			const glm::dvec3& minimum, double step, const DynamicArray<uint16>& density)
+		DynamicArray<uint8> classifyExcavatedSamples(const PlanetData& planet, const glm::dvec3& center,
+			const glm::dmat3& basis, double step, const DynamicArray<uint16>& density)
 		{
 			DynamicArray<uint8> excavated(lod_sample_count, uint8(0));
-			const auto candidates = planet.terrain_edits.collectIntersectingEdits(minimum,
-				minimum + glm::dvec3(cells_per_lod * step));
+			const glm::dvec3 half_extent = (glm::abs(basis[0]) + glm::abs(basis[1]) + glm::abs(basis[2])) * (half_side * step);
+			const auto candidates = planet.terrain_edits.collectIntersectingEdits(center - half_extent, center + half_extent);
 			for(const PlanetTerrainEditReference& candidate : candidates)
 			{
 				const PlanetTerrainEdit& edit = (*planet.terrain_edits.pool)[candidate.edit_id];
 				if(edit.getForce() > 0.0 && !edit.hasMaterialOverride())
 				{
-					markAffectedSamples({edit.getCenter(), edit.getRadius()}, minimum, step, excavated);
+					markAffectedSamples({edit.getCenter(), edit.getRadius()}, center, basis, step, excavated);
 				}
 			}
 			for(int z = 0; z < samples_per_lod; ++z)
@@ -232,7 +264,7 @@ namespace danikk_space_engine
 						{
 							continue;
 						}
-						const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * step;
+						const glm::dvec3 position = center + basis * (glm::dvec3(x - half_side, y - half_side, z - half_side) * step);
 						const double unedited = PlanetSystem::sampleDensity(planet, position, PlanetTerrainMode::heightmap, step);
 						excavated[sample] = densityState(encodeDensity(unedited, step)) != empty_density;
 					}
@@ -510,7 +542,7 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::generateLod(void* argument)
 	{
 		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
-		const glm::dvec3 minimum = job.center - glm::dvec3(half_side * job.step);
+		const glm::dvec3 first_position = job.center - job.terrain_basis * glm::dvec3(half_side * job.step);
 		job.density.resize(lod_sample_count, uint16(0));
 		job.materials.resize(lod_sample_count, uint8(0));
 		job.density_state = 0;
@@ -521,7 +553,7 @@ namespace danikk_space_engine
 				for(int x = 0; x < samples_per_lod; ++x)
 				{
 					const size_t sample = sampleIndex(x, y, z);
-					const glm::dvec3 position = minimum + glm::dvec3(x, y, z) * job.step;
+					const glm::dvec3 position = first_position + job.terrain_basis * (glm::dvec3(x, y, z) * job.step);
 					job.density[sample] = encodeDensity(PlanetSystem::sampleDensity(*job.planet, position,
 						PlanetTerrainMode::cave_field_with_edits, job.step), job.step);
 					job.density_state |= densityState(job.density[sample]);
@@ -532,7 +564,7 @@ namespace danikk_space_engine
 		{
 			const DynamicArray<uint8> empty_affected;
 			const DynamicArray<uint8> excavated = job.lod_index > 0
-				? classifyExcavatedSamples(*job.planet, minimum, job.step, job.density) : DynamicArray<uint8>();
+				? classifyExcavatedSamples(*job.planet, job.center, job.terrain_basis, job.step, job.density) : DynamicArray<uint8>();
 			DynamicArray<uint8> sample_mask(lod_sample_count, uint8(0));
 			DynamicArray<uint8> exterior_mask(lod_sample_count, uint8(0));
 			DynamicArray<uint8> dirty_materials(lod_sample_count, uint8(0));
@@ -542,8 +574,8 @@ namespace danikk_space_engine
 			const std::span<const uint8> exterior(exterior_mask.data(), exterior_mask.size());
 			glm::ivec3 first_changed(samples_per_lod);
 			glm::ivec3 last_changed(-1);
-			PlanetSystem::sampleMaterialChunk(*job.planet, minimum, glm::ivec3(samples_per_lod),
-				job.step, PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior);
+			PlanetSystem::sampleMaterialChunk(*job.planet, first_position, glm::ivec3(samples_per_lod),
+				job.step, PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior, job.terrain_basis);
 		}
 		const glm::ivec3 density_first(0);
 		const glm::ivec3 density_last(cells_per_lod);
@@ -564,6 +596,7 @@ namespace danikk_space_engine
 		job.lod_index = index;
 		job.base_lod_level = base_lod_level;
 		job.center = center;
+		job.terrain_basis = terrain_basis;
 		job.step = lodStep(base_lod_level + index);
 		job.terrain_revision = planet.terrain_revision;
 		job.planet = &planet;
@@ -590,7 +623,8 @@ namespace danikk_space_engine
 				completed = false;
 			}
 			// Publish completed work even if edits advanced the revision; tick() will queue a fresh pass.
-			if(completed && job.planet_id == planet.id && job.base_lod_level == sampled_lod_base_level)
+			if(completed && job.planet_id == planet.id && job.base_lod_level == sampled_lod_base_level
+				&& sameTerrainBasis(job.terrain_basis, terrain_basis))
 			{
 				LodWindow& lod = lod_windows[job.lod_index];
 				lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
@@ -646,13 +680,28 @@ namespace danikk_space_engine
 			}
 			return;
 		}
-		if(sampled_planet_id != selected_planet->id)
+		const bool changed_planet = sampled_planet_id != selected_planet->id;
+		if(changed_planet)
 		{
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
+			terrain_basis = makeTerrainBasis(window_center, glm::dmat3(1.0));
+		}
+		else
+		{
+			const double camera_radius = glm::length(window_center);
+			const glm::dvec3 radial_up = camera_radius > 1e-12 ? window_center / camera_radius : terrain_basis[1];
+			if(glm::dot(radial_up, terrain_basis[1]) < std::cos(glm::radians(3.0)))
+			{
+				terrain_basis = makeTerrainBasis(radial_up, terrain_basis);
+				for(int index = 0; index < active_lod_count; ++index)
+				{
+					lod_windows[index].density_state = 0;
+				}
+			}
 		}
 		const int base_lod_level = targetLodBaseLevel(selected_height);
-		constexpr int lod_count = 3;
+		constexpr int lod_count = active_lod_count;
 		const bool lod_base_changed = base_lod_level != sampled_lod_base_level;
 		if(lod_base_changed)
 		{
@@ -668,13 +717,15 @@ namespace danikk_space_engine
 		{
 			const LodWindow& lod = lod_windows[index];
 			const double step = lodStep(base_lod_level + index);
-			const glm::dvec3 offset = glm::abs(window_center - lod.center);
+			const glm::dvec3 offset = glm::abs(glm::transpose(terrain_basis) * (window_center - lod.center));
 			const bool needs_center = lod.density_state == 0 || glm::any(glm::greaterThan(offset, glm::dvec3(movement_threshold * step)));
-			const glm::dvec3 center = needs_center ? glm::round(window_center / step) * step : lod.center;
+			const glm::dvec3 center = needs_center
+				? terrain_basis * (glm::round(glm::transpose(terrain_basis) * window_center / step) * step) : lod.center;
 			LodGenerationJob& job = lod_generation_jobs[index];
 			const bool has_current_data = !job.is_active && job.planet_id == selected_planet->id
 				&& job.terrain_revision == selected_planet->terrain_revision
-				&& job.base_lod_level == base_lod_level && glm::all(glm::equal(job.center, center));
+				&& job.base_lod_level == base_lod_level && sameTerrainBasis(job.terrain_basis, terrain_basis)
+				&& glm::all(glm::equal(job.center, center));
 			if(!has_current_data)
 			{
 				scheduleLodGeneration(*selected_planet, index, base_lod_level, center);
@@ -706,6 +757,7 @@ namespace danikk_space_engine
 			const glm::vec3 front(inverse_rotation * glm::dvec3(camera.getFront()));
 			const glm::vec3 up(inverse_rotation * glm::dvec3(camera.getUp()));
 			const glm::vec3 right = glm::normalize(glm::cross(front, up));
+			const glm::mat3 shader_terrain_basis(terrain_basis);
 			const float vertical_scale = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
@@ -715,7 +767,7 @@ namespace danikk_space_engine
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
 			const double height_above_surface = world.getPlanetSystem().getPlanetHeightAboveSurface(planet->id, camera_position);
 		const int base_lod_level = targetLodBaseLevel(height_above_surface);
-		constexpr int lod_count = 3;
+		constexpr int lod_count = active_lod_count;
 			glm::vec4 windows[maximum_lod_count] = {};
 			glm::vec3 window_minimums[maximum_lod_count] = {};
 			glm::vec3 window_maximums[maximum_lod_count] = {};
@@ -728,7 +780,7 @@ namespace danikk_space_engine
 			{
 				const LodWindow& lod = lod_windows[index];
 				const double step = lodStep(base_lod_level + index);
-				const glm::dvec3 offset = camera_position - lod.center;
+				const glm::dvec3 offset = glm::transpose(terrain_basis) * (camera_position - lod.center);
 				if(lod.density_state == 0 || glm::any(glm::greaterThanEqual(glm::abs(offset), glm::dvec3(half_side * step))))
 				{
 					continue;
@@ -795,6 +847,7 @@ namespace danikk_space_engine
 						glUniform3fv(91, lod_count, &window_minimums[0].x);
 						glUniform3fv(123, lod_count, &window_maximums[0].x);
 						glUniform1f(155, static_cast<float>(terrain_ray_distance));
+						glUniformMatrix3fv(170, 1, GL_FALSE, &shader_terrain_basis[0][0]);
 						for(unsigned id = 0; id < material_layer_count; ++id)
 						{
 							MaterialDefinition& material = getMaterial(id);

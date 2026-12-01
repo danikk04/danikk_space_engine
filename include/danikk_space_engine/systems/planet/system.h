@@ -128,7 +128,7 @@ namespace danikk_space_engine
 			const glm::dvec3& first_position, const glm::ivec3& sample_counts, double step,
 			PlanetTerrainMode mode, std::span<uint8> materials, glm::ivec3& first_changed,
 			glm::ivec3& last_changed, std::span<const uint8> sample_mask = {},
-			std::span<const uint8> exterior_mask = {});
+			std::span<const uint8> exterior_mask = {}, const glm::dmat3& basis = glm::dmat3(1.0));
 		/**
 		 * @brief Computes signed height relative to the edited planet surface.
 		 */
