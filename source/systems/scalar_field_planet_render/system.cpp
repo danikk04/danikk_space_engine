@@ -96,7 +96,11 @@ namespace danikk_space_engine
 
 		int targetLodBaseLevel(double height_above_surface)
 		{
-			const double lod_window_distance = glm::max(std::abs(height_above_surface), double(cells_per_lod)) / cells_per_lod;
+			if(height_above_surface < 0.0)
+			{
+				return 0;
+			}
+			const double lod_window_distance = glm::max(height_above_surface, double(cells_per_lod)) / cells_per_lod;
 			return glm::clamp(static_cast<int>(std::floor(std::log2(lod_window_distance))), 0, 52);
 		}
 
