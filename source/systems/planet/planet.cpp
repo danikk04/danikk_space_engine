@@ -67,7 +67,8 @@ namespace danikk_space_engine
 		PlanetId planet_id = 1;
 		while(planet_id <= 64 && planets.get(planet_id) != nullptr) ++planet_id;
 		if(planet_id > 64) danikk_engine::formatFatalError("Cannot create planet: SparsePool64 is full");
-		PlanetData* planet = planets.emplace(planet_id, settings_id);
+		const PlanetSettings& settings = getPlanetSettings(settings_id);
+		PlanetData* planet = planets.emplace(planet_id, settings_id, settings.noise_seed);
 		if(planet == nullptr) danikk_engine::formatFatalError("Cannot allocate PlanetData for ID %", planet_id);
 		planet->id = planet_id;
 		planet->world_body_id = world_body_id;

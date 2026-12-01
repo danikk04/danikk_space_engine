@@ -10,6 +10,7 @@
 #include <danikk_space_engine/octree.h>
 #include <danikk_space_engine/fwd.h>
 #include <danikk_space_engine/id.h>
+#include <danikk_space_engine/generation/earth.h>
 #include <danikk_space_engine/systems/planet/edit.h>
 #include <danikk_space_engine/systems/planet/iterator.h>
 
@@ -22,7 +23,7 @@ namespace danikk_space_engine
 		inline constexpr PlanetSettingsId count = 2;
 	}
 
-	inline constexpr double default_planet_radius = 6371000.0;
+	inline constexpr double default_planet_radius = earth_terrain_reference_radius;
 	inline constexpr double default_planet_core_radius = 3480000.0;
 	inline constexpr double planet_voxel_size = 2.0;
 
@@ -91,7 +92,8 @@ namespace danikk_space_engine
 	struct PlanetData
 	{
 		/** @brief Constructs canonical planet data with a reference to immutable settings. */
-		explicit PlanetData(PlanetSettingsId settings_id) : settings_id(settings_id) {}
+		explicit PlanetData(PlanetSettingsId settings_id, uint64 noise_seed)
+			: settings_id(settings_id), terrain_generator(noise_seed) {}
 
 		/** @brief Stable identifier assigned by PlanetSystem. */
 		PlanetId id = static_cast<PlanetId>(-1);
@@ -99,6 +101,8 @@ namespace danikk_space_engine
 		WorldBodyId world_body_id = static_cast<WorldBodyId>(-1);
 		/** @brief Index into PlanetSystem's immutable settings catalog. */
 		PlanetSettingsId settings_id = planet_settings_ids::earth;
+		/** @brief Procedural base-terrain generator owned by this planet; edits remain separate. */
+		EarthTerrainGenerator terrain_generator;
 		/** @brief Current terrain-edit revision. Incremented whenever an edit changes. */
 		uint64 terrain_revision = 0;
 		/** @brief Owned terrain edits and their spatial index. */

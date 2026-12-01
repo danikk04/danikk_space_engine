@@ -1,0 +1,153 @@
+#include <algorithm>
+#include <cmath>
+
+#include <danikk_space_engine/generation/earth.h>
+#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/math/noise.h>
+
+namespace danikk_space_engine
+{
+	namespace
+	{
+		glm::dvec3 planetNoiseSeedOffset(uint64 seed)
+		{
+			const uint32 first = static_cast<uint32>(seed) * 0x9E3779B9u;
+			const uint32 second = static_cast<uint32>(seed >> 32) * 0x85EBCA6Bu;
+			const uint32 third = (first ^ second) * 0xC2B2AE35u;
+			return glm::dvec3(first % 10000u, second % 10000u, third % 10000u) * 0.01;
+		}
+
+		struct PlanetTerrainNoiseLayer
+		{
+			double frequency;
+			double amplitude;
+			uint64 seed_offset;
+		};
+
+		constexpr PlanetTerrainNoiseLayer planet_terrain_noise_layers[] = {
+			{1.0 / 1250.0, 60.0, 0x452821E638D01377ull},
+			{1.0 / 125.0, 5.0, 0xBE5466CF34E90C6Cull},
+			{1.0 / 30.0, 1.5, 0x3F84D5B5B5470917ull}};
+
+		double sampleTerrainNoise(const glm::dvec3& normalized_position, uint64 seed, double wavelength)
+		{
+			return math::simplexNoise3D(normalized_position / wavelength + planetNoiseSeedOffset(seed));
+		}
+
+		double terrainLayerWeight(double wavelength, double minimum_wavelength, double sample_step)
+		{
+			if(wavelength < minimum_wavelength)
+			{
+				return 0.0;
+			}
+			return sample_step > 0.0 ? glm::smoothstep(2.0 * sample_step, 8.0 * sample_step, wavelength) : 1.0;
+		}
+
+		double sampleTerrainRidge(const glm::dvec3& position, uint64 seed, double wavelength, double weight)
+		{
+			if(weight == 0.0)
+			{
+				return 0.0;
+			}
+			const double ridge = 1.0 - glm::clamp(std::abs(sampleTerrainNoise(position, seed, wavelength)), 0.0, 1.0);
+			return ridge * ridge * weight;
+		}
+
+		double coastalRamp(double continentality)
+		{
+			const double t = glm::clamp(continentality / 0.005, 0.0, 1.0);
+			return t * (1.0 + t * (1.0 - t));
+		}
+	}
+
+	double EarthTerrainGenerator::sampleContinentality(const glm::dvec3& direction) const
+	{
+		constexpr double sea_threshold = 0.2166;
+		const glm::dvec3 position = direction * earth_terrain_reference_radius;
+		const double continents = sampleTerrainNoise(position, noise_seed ^ 0x243F6A8885A308D3ull, 6000000.0);
+		const double regions = sampleTerrainNoise(position, noise_seed ^ 0x13198A2E03707344ull, 2000000.0);
+		const double coastline = sampleTerrainNoise(position, noise_seed ^ 0x9E3779B97F4A7C15ull, 600000.0);
+		return continents + regions * 0.35 + coastline * 0.125 - sea_threshold;
+	}
+
+	double EarthTerrainGenerator::sampleSurfaceHeight(const glm::dvec3& direction, double planet_radius,
+		double minimum_wavelength, double sample_step) const
+	{
+		const glm::dvec3 position = direction * earth_terrain_reference_radius;
+		const double scale = planet_radius / earth_terrain_reference_radius;
+		const double continentality = sampleContinentality(direction);
+		if(continentality <= 0.0)
+		{
+			const double shelf = glm::smoothstep(-0.36, -0.045, continentality);
+			const double seabed = glm::mix(-4700.0, -180.0, shelf);
+			return seabed * coastalRamp(-continentality) * scale;
+		}
+
+		const double inland = glm::smoothstep(0.0, 0.10, continentality);
+		double height = 180.0 * coastalRamp(continentality) + 1000.0 * glm::smoothstep(0.0, 0.8, continentality);
+		const double mountain_mask = glm::smoothstep(0.02, 0.14, continentality)
+			* glm::smoothstep(0.02, 0.6, sampleTerrainNoise(position, noise_seed ^ 0x94D049BB133111EBull, 1200000.0));
+		if(mountain_mask > 0.0)
+		{
+			const double ridge_weight = terrainLayerWeight(125000.0 * scale, minimum_wavelength, sample_step);
+			const double detail_weight = terrainLayerWeight(12500.0 * scale, minimum_wavelength, sample_step);
+			const double ridges = sampleTerrainRidge(position, noise_seed ^ 0xA4093822299F31D0ull, 125000.0, ridge_weight);
+			const double foothills = sampleTerrainRidge(position, noise_seed ^ 0x082EFA98EC4E6C89ull, 12500.0, detail_weight);
+			height += mountain_mask * (4800.0 * ridges + 1000.0 * foothills);
+		}
+		for(const PlanetTerrainNoiseLayer& layer : planet_terrain_noise_layers)
+		{
+			const double wavelength = 1.0 / layer.frequency;
+			const double weight = terrainLayerWeight(wavelength * scale, minimum_wavelength, sample_step);
+			if(weight > 0.0)
+			{
+				const double roughness = glm::mix(0.55, 1.0, mountain_mask);
+				height += sampleTerrainNoise(position, noise_seed ^ layer.seed_offset, wavelength)
+					* layer.amplitude * weight * inland * roughness;
+			}
+		}
+		return glm::max(0.0, height) * scale;
+	}
+
+	double EarthTerrainGenerator::sampleDensity(const glm::dvec3& position, double radius,
+		double core_radius, double sample_step) const
+	{
+		const double distance_from_center = glm::length(position);
+		const glm::dvec3 direction = distance_from_center > 0.0
+			? position / distance_from_center : glm::dvec3(0.0, 0.0, 1.0);
+		const double density = radius + sampleSurfaceHeight(direction, radius, 0.0, sample_step) - distance_from_center;
+		const double core_surface_roughness = 0.75 * radius / earth_terrain_reference_radius;
+		const double maximum_core_density = core_radius + 3.0 * std::abs(core_surface_roughness) - distance_from_center;
+		if(density >= maximum_core_density)
+		{
+			return density;
+		}
+		const double surface_noise = math::fractalNoise3D(
+			position * 0.25 + planetNoiseSeedOffset(noise_seed ^ 0x6C8E9CF570932BD5ull), 3, 0.5);
+		const double core_density = core_radius + core_surface_roughness * (surface_noise + 1.0) - distance_from_center;
+		return std::max(density, core_density);
+	}
+
+	MaterialId EarthTerrainGenerator::sampleMaterial(const glm::dvec3& position, double radius) const
+	{
+		constexpr double grass_layer_depth = 1.0;
+		constexpr double dirt_layer_depth = 5.0;
+		const double distance_from_center = glm::length(position);
+		MaterialId material_id = default_materials::stone;
+		if(distance_from_center >= 0.000001)
+		{
+			const glm::dvec3 direction = position / distance_from_center;
+			const double surface_height = sampleSurfaceHeight(direction, radius);
+			const double surface_depth = radius + surface_height - distance_from_center;
+			if(surface_depth <= grass_layer_depth && surface_height >= 0.0)
+			{
+				material_id = default_materials::grass;
+			}
+			else if(surface_depth <= dirt_layer_depth)
+			{
+				material_id = default_materials::dirt;
+			}
+		}
+		return material_id;
+	}
+}
