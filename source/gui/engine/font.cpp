@@ -82,6 +82,13 @@ namespace danikk_space_engine
 		page.atlas = FixedRefMatrix<uint8>();
 	}
 
+	/** @brief Returns the rasterized glyph dimensions inside one source cell. */
+	static uvec2 getCharacterPixelSize(const FontData::rasterized_page& page)
+	{
+		assert(page.margin.x * 2 < page.char_size.x && page.margin.y * 2 < page.char_size.y);
+		return page.char_size - page.margin * 2u;
+	}
+
 	/** @brief Builds and returns the cached GPU atlas containing a block of character codes. */
 	static FontData::CharAtlas& getCharacterAtlas(FontData& data, uint32 atlas_index)
 	{
@@ -99,8 +106,6 @@ namespace danikk_space_engine
 		const uint32 character_end = first_character + FontData::char_atlas_count;
 		FixedRefMatrix<font_color> atlas_bitmap(
 			reinterpret_cast<font_color*>(atlas_buffer), FontData::atlas_axis_size, FontData::atlas_axis_size);
-		SubMatrix<font_color> atlas_char_subbitmap(
-			atlas_bitmap, 0, 0, FontData::char_axis_size, FontData::char_axis_size);
 		for(uint32 current_character = first_character; current_character < character_end; ++current_character)
 		{
 			FontData::rasterized_page* page = nullptr;
@@ -119,13 +124,17 @@ namespace danikk_space_engine
 			source_position *= page->char_offset;
 			source_position += page->start_offset;
 			const ivec2 atlas_position = FontData::charToAtlasPos(current_character);
-			atlas_char_subbitmap.move(atlas_position.x, atlas_position.y);
-			SubMatrix<uint8> page_subbitmap(page->atlas,
-				source_position.x + page->margin.x,
-				source_position.y + page->margin.y,
-				page->char_size.x - page->margin.x * 2,
-				page->char_size.y - page->margin.y * 2);
-			matrix_functions::scaleCopy(page_subbitmap, atlas_char_subbitmap);
+			const uvec2 character_pixel_size = getCharacterPixelSize(*page);
+			assert(character_pixel_size.x <= FontData::char_axis_size && character_pixel_size.y <= FontData::char_axis_size);
+			SubMatrix<uint8> page_subbitmap(page->atlas, source_position.x + page->margin.x,
+				source_position.y + page->margin.y, character_pixel_size.x, character_pixel_size.y);
+			for(uint32 y = 0; y < character_pixel_size.y; ++y)
+			{
+				for(uint32 x = 0; x < character_pixel_size.x; ++x)
+				{
+					atlas_bitmap.at(atlas_position.x + x, atlas_position.y + y) = page_subbitmap[uvec2(x, y)];
+				}
+			}
 		}
 
 		char_atlas.gl_handle = danikk_engine::internal::glGenTexture();
@@ -149,7 +158,22 @@ namespace danikk_space_engine
 		const uint32 atlas_character_index = character % FontData::char_atlas_count;
 		return vec2(static_cast<float>(atlas_character_index % FontData::char_axis_count),
 			static_cast<float>(atlas_character_index / FontData::char_axis_count))
-			/ static_cast<float>(FontData::char_axis_count);
+			* (static_cast<float>(FontData::char_axis_size) / static_cast<float>(FontData::atlas_axis_size))
+			+ vec2(0.5f / static_cast<float>(FontData::atlas_axis_size));
+	}
+
+	/** @brief Returns one glyph's unscaled pixel dimensions as atlas UV scale. */
+	static vec2 getCharacterAtlasUVScale(const FontData& data, uint32 character)
+	{
+		for(const FontData::rasterized_page& page : data.rasterized_pages)
+		{
+			if(inRange(page.char_code_range, character))
+			{
+				const uvec2 pixel_size = getCharacterPixelSize(page);
+				return vec2(pixel_size - uvec2(1)) / static_cast<float>(FontData::atlas_axis_size);
+			}
+		}
+		return vec2(FontData::char_axis_size / static_cast<float>(FontData::atlas_axis_size));
 	}
 
 	void Font::load(const char* name)
@@ -292,7 +316,8 @@ namespace danikk_space_engine
 				else
 				{
 					pos_matrix = create_pos_matrix(char_pos, char_size, 0);
-					uv_matrix = create_uv_matrix(char_atlas_pos.x, char_atlas_pos.y, FontData::char_uv_scale);
+					const vec2 uv_scale = getCharacterAtlasUVScale(data, character);
+					uv_matrix = create_uv_matrix(char_atlas_pos.x, char_atlas_pos.y, uv_scale.x, uv_scale.y);
 				}
 				glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&pos_matrix);
 				glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&uv_matrix);
@@ -351,7 +376,7 @@ namespace danikk_space_engine
 				}
 
 				const vec2 atlas_uv = getCharacterAtlasUV(character);
-				const vec2 atlas_uv_end = atlas_uv + vec2(FontData::char_uv_scale);
+				const vec2 atlas_uv_end = atlas_uv + getCharacterAtlasUVScale(data, character);
 				const vec3 bottom_left = line_start + right * (character_index * advance);
 				const vec3 bottom_right = bottom_left + right * glyph_size.x;
 				const vec3 top_left = bottom_left + up * glyph_size.y;

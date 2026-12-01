@@ -15,12 +15,9 @@ namespace danikk_space_engine
 			static constexpr size_t atlas_size = atlas_axis_size * atlas_axis_size;
 
 			static constexpr size_t char_axis_size = 128;
-			static constexpr size_t char_size = char_axis_size * char_axis_size;
 
 			static constexpr size_t char_axis_count = atlas_axis_size / char_axis_size;
 			static constexpr size_t char_atlas_count = char_axis_count * char_axis_count;//Количество символов, которое поместится на 1 атласе.
-
-			static constexpr float char_uv_scale = (float)char_axis_size / (float)atlas_axis_size;
 
 			struct CharAtlas
 			{
