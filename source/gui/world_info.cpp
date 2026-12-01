@@ -197,29 +197,45 @@ namespace danikk_space_engine
 		appendLocalizedText(text, LocalizationTextId::unit_meters_per_second);
 		text << '\n';
 		double nearest_surface_distance = std::numeric_limits<double>::max();
-		double nearest_planet_height = 0.0;
+		double nearest_sea_level_height = 0.0;
+		double nearest_terrain_height = 0.0;
 		const PlanetData* nearest_planet = nullptr;
 		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
 		{
 			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dvec3 planet_local_camera_position = glm::conjugate(body.rotation)
 				* (camera_position - body.position);
-			const double height = world.getPlanetSystem().getPlanetHeightAboveSurface(
+			const double terrain_height = world.getPlanetSystem().getPlanetHeightAboveSurface(
 				planet.id, planet_local_camera_position);
-			const double distance = std::abs(height);
+			const double distance = std::abs(terrain_height);
 			if(distance >= nearest_surface_distance)
 			{
 				continue;
 			}
 			nearest_surface_distance = distance;
-			nearest_planet_height = height;
+			nearest_terrain_height = terrain_height;
+			nearest_sea_level_height = glm::length(planet_local_camera_position)
+				- PlanetSystem::getPlanetSettings(planet.settings_id).radius;
 			nearest_planet = &planet;
 		}
-		appendLocalizedText(text, LocalizationTextId::debug_planet_height_label);
+		appendLocalizedText(text, LocalizationTextId::debug_height_above_sea_level_label);
 		text << ' ';
 		if(nearest_planet != nullptr)
 		{
-			appendGuiNumber(text, nearest_planet_height);
+			appendGuiNumber(text, nearest_sea_level_height);
+		}
+		else
+		{
+			appendLocalizedText(text, LocalizationTextId::debug_unavailable);
+		}
+		text << ' ';
+		appendLocalizedText(text, LocalizationTextId::unit_meters);
+		text << '\n';
+		appendLocalizedText(text, LocalizationTextId::debug_height_above_terrain_label);
+		text << ' ';
+		if(nearest_planet != nullptr)
+		{
+			appendGuiNumber(text, nearest_terrain_height);
 		}
 		else
 		{

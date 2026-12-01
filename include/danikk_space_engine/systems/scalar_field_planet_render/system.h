@@ -37,7 +37,7 @@ namespace danikk_space_engine
 		/** Maximum number of LOD windows addressable in each 3D atlas. */
 		static constexpr int maximum_lod_count = 16;
 		/** Number of adjacent LOD windows currently generated and raycast. */
-		static constexpr int active_lod_count = 8;
+		static constexpr int active_lod_count = 12;
 
 		/** CPU-side samples and coverage state for one resident LOD window. */
 		struct LodWindow

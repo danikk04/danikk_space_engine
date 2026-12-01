@@ -104,7 +104,8 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::human_group_label, "Human group");
 		setText(LocalizationTextId::human_type_label, "Human type");
 		setText(LocalizationTextId::debug_camera_speed_label, "Camera speed");
-		setText(LocalizationTextId::debug_planet_height_label, "Planet height");
+		setText(LocalizationTextId::debug_height_above_sea_level_label, "Height above sea level");
+		setText(LocalizationTextId::debug_height_above_terrain_label, "Height above terrain");
 		setText(LocalizationTextId::debug_unavailable, "Unavailable");
 		setText(LocalizationTextId::debug_camera_position_label, "Camera position");
 		setText(LocalizationTextId::selected_units_label, "Units");
@@ -187,7 +188,8 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::human_group_label, "Группа людей");
 		setText(LocalizationTextId::human_type_label, "Тип человека");
 		setText(LocalizationTextId::debug_camera_speed_label, "Скорость камеры");
-		setText(LocalizationTextId::debug_planet_height_label, "Высота над планетой");
+		setText(LocalizationTextId::debug_height_above_sea_level_label, "Высота над уровнем моря");
+		setText(LocalizationTextId::debug_height_above_terrain_label, "Высота над ландшафтом");
 		setText(LocalizationTextId::debug_unavailable, "Недоступно");
 		setText(LocalizationTextId::debug_camera_position_label, "Позиция камеры");
 		setText(LocalizationTextId::selected_units_label, "Юниты");

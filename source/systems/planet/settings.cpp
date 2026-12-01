@@ -26,7 +26,8 @@ namespace danikk_space_engine
 					.mountain_foothills = 0x082EFA98EC4E6C89ull,
 					.surface_detail_coarse = 0x452821E638D01377ull,
 					.surface_detail_medium = 0xBE5466CF34E90C6Cull,
-					.surface_detail_fine = 0x3F84D5B5B5470917ull
+					.surface_detail_fine = 0x3F84D5B5B5470917ull,
+					.high_altitude_rock = 0x9216D5D98979FB1Bull
 				}
 			},
 			{
@@ -48,7 +49,8 @@ namespace danikk_space_engine
 					.mountain_foothills = 0x082EFA98EC4E6C89ull,
 					.surface_detail_coarse = 0x452821E638D01377ull,
 					.surface_detail_medium = 0xBE5466CF34E90C6Cull,
-					.surface_detail_fine = 0x3F84D5B5B5470917ull
+					.surface_detail_fine = 0x3F84D5B5B5470917ull,
+					.high_altitude_rock = 0x9216D5D98979FB1Bull
 				}
 			}
 		};

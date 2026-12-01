@@ -145,14 +145,18 @@ namespace danikk_space_engine
 				{
 					if(assigned[index] == 0 && (sample_mask.empty() || sample_mask[index] != 0))
 					{
-						MaterialId material = default_materials::void_material;
+						MaterialId material = default_materials::stone;
 						if(!exterior_mask.empty() && exterior_mask[index] != 0)
 						{
 							const glm::dvec3 position = first_position + basis * (glm::dvec3(x, y, z) * step);
 							const double radius = glm::length(position);
 							const glm::dvec3 direction = radius > 0.0 ? position / radius : glm::dvec3(0.0, 0.0, 1.0);
-							const double continentality = planet.terrain_generator.sampleContinentality(direction);
-							material = continentality < 0.0 ? default_materials::dirt : default_materials::grass;
+							const double surface_height = planet.terrain_generator.sampleSurfaceHeight(direction);
+							if(!planet.terrain_generator.isHighAltitudeRock(direction, surface_height))
+							{
+								const double continentality = planet.terrain_generator.sampleContinentality(direction);
+								material = continentality < 0.0 ? default_materials::dirt : default_materials::grass;
+							}
 						}
 						else
 						{

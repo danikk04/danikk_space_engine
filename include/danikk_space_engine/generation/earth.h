@@ -23,6 +23,8 @@ namespace danikk_space_engine
 			double minimum_wavelength = 0.0, double sample_step = 0.0) const;
 		/** @brief Samples the dominant unedited surface material at a point. */
 		MaterialId sampleMaterial(const glm::dvec3& position) const;
+		/** @brief Reports whether this surface location should omit grass and soil. */
+		bool isHighAltitudeRock(const glm::dvec3& direction, double surface_height) const;
 		/** @brief Samples large-scale continentality along a normalized radial direction. */
 		double sampleContinentality(const glm::dvec3& direction) const;
 	};

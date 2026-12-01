@@ -37,6 +37,8 @@ namespace danikk_space_engine
 		uint64 surface_detail_coarse;
 		uint64 surface_detail_medium;
 		uint64 surface_detail_fine;
+		/** @brief Noise salt that varies the elevation threshold for exposed alpine rock. */
+		uint64 high_altitude_rock;
 	};
 
 	/** @brief Immutable settings used when creating a PlanetData instance. */

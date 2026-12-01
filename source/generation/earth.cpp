@@ -134,15 +134,32 @@ namespace danikk_space_engine
 			const glm::dvec3 direction = position / distance_from_center;
 			const double surface_height = sampleSurfaceHeight(direction);
 			const double surface_depth = settings.radius + surface_height - distance_from_center;
-			if(surface_depth <= grass_layer_depth && surface_height >= 0.0)
+			if(!isHighAltitudeRock(direction, surface_height))
 			{
-				material_id = default_materials::grass;
-			}
-			else if(surface_depth <= dirt_layer_depth)
-			{
-				material_id = default_materials::dirt;
+				if(surface_depth <= grass_layer_depth && surface_height >= 0.0)
+				{
+					material_id = default_materials::grass;
+				}
+				else if(surface_depth <= dirt_layer_depth)
+				{
+					material_id = default_materials::dirt;
+				}
 			}
 		}
 		return material_id;
+	}
+
+	bool EarthTerrainGenerator::isHighAltitudeRock(const glm::dvec3& direction, double surface_height) const
+	{
+		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(settings_id);
+		constexpr double high_altitude_rock_reference_height = 2500.0;
+		constexpr double high_altitude_rock_threshold_amplitude = 200.0;
+		constexpr double high_altitude_rock_noise_wavelength = 50000.0;
+		const glm::dvec3 noise_position = direction * settings.terrain_noise_reference_radius;
+		const double rock_threshold = high_altitude_rock_reference_height
+			+ high_altitude_rock_threshold_amplitude * sampleTerrainNoise(noise_position,
+				settings.noise_seed ^ settings.earth_noise_salts.high_altitude_rock,
+				high_altitude_rock_noise_wavelength);
+		return surface_height >= rock_threshold;
 	}
 }
