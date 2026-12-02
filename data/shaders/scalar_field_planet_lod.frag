@@ -48,30 +48,57 @@ float traceDensity(int lod, int parent, vec3 ray_offset)
 
 #include "terrain/traverse.glslh"
 
-uint surfaceMaterial(int lod, vec3 position)
+struct SurfaceMaterialBlend
+{
+	uint first;
+	uint second;
+	float second_weight;
+};
+
+SurfaceMaterialBlend surfaceMaterials(int lod, vec3 position)
 {
 	position = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	ivec3 cell = min(ivec3(position), ivec3(cells_per_lod - 1));
 	ivec3 first_texel = cell + ivec3(0, 0, lod * samples_per_lod);
-	uint nearest_material = 0u;
-	float nearest_distance = 4.0;
+	vec3 fraction = position - vec3(cell);
+	float material_weights[9];
+	for(int material = 0; material < 9; ++material)
+	{
+		material_weights[material] = 0.0;
+	}
 	for(int corner = 0; corner < 8; ++corner)
 	{
 		ivec3 offset = ivec3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
 		uint id = texelFetch(material_atlas, first_texel + offset, 0).r;
-		if(id == 4u)
+		if(id == 0u || id == 4u || id >= 9u)
 		{
 			continue;
 		}
-		vec3 delta = position - vec3(cell + offset);
-		float distance = dot(delta, delta);
-		if(id != 0u && distance < nearest_distance)
+		vec3 axis_weight = mix(vec3(1.0) - fraction, fraction, vec3(offset));
+		material_weights[id] += axis_weight.x * axis_weight.y * axis_weight.z;
+	}
+	uint first = 0u;
+	uint second = 0u;
+	float first_weight = 0.0;
+	float second_weight = 0.0;
+	for(uint material = 1u; material < 9u; ++material)
+	{
+		float weight = material_weights[material];
+		if(weight > first_weight)
 		{
-			nearest_material = id;
-			nearest_distance = distance;
+			second = first;
+			second_weight = first_weight;
+			first = material;
+			first_weight = weight;
+		}
+		else if(weight > second_weight)
+		{
+			second = material;
+			second_weight = weight;
 		}
 	}
-	return nearest_material;
+	float blend = first_weight + second_weight > 0.0 ? second_weight / (first_weight + second_weight) : 0.0;
+	return SurfaceMaterialBlend(first, second, blend);
 }
 
 vec3 sampleMaterialTexture(uint material, vec2 coordinates)
@@ -122,27 +149,48 @@ bool findLocalTerrain(vec3 direction, float start, float maximum_distance, out f
 	return false;
 }
 
+vec3 materialColor(SurfaceMaterialBlend materials, vec2 uv, bool detailed)
+{
+	if(materials.first == 0u)
+	{
+		return distant_material_colors[2];
+	}
+	vec3 first_color = detailed
+		? sampleMaterialTexture(materials.first, uv) * material_colors[materials.first]
+		: distant_material_colors[materials.first];
+	if(materials.second == 0u)
+	{
+		return first_color;
+	}
+	vec3 second_color = detailed
+		? sampleMaterialTexture(materials.second, uv) * material_colors[materials.second]
+		: distant_material_colors[materials.second];
+	return mix(first_color, second_color, materials.second_weight);
+}
+
 vec3 localTerrainColor(int hit_lod, int hit_parent, vec3 position, vec3 normal)
 {
 	float distance = length(position);
 	vec3 grid_ray_offset = transpose(terrain_basis) * position;
 	vec3 local_position = lodPosition(hit_lod, grid_ray_offset);
-	uint material = surfaceMaterial(hit_lod, local_position);
+	SurfaceMaterialBlend materials = surfaceMaterials(hit_lod, local_position);
 	float transition = transitionWeight(hit_lod, local_position);
-	if(hit_parent < lod_count && (material == 0u || transition > 0.5))
-	{
-		uint coarse_material = surfaceMaterial(hit_parent, lodPosition(hit_parent, grid_ray_offset));
-		material = coarse_material != 0u ? coarse_material : material;
-	}
-	material = material != 0u ? material : 2u;
-	vec3 surface_color = distant_material_colors[material];
+	vec3 grid_normal = transpose(terrain_basis) * normal;
+	vec2 uv = textureCoordinates(local_position * lod_windows[hit_lod].w, grid_normal);
 	float detail_weight = 1.0 - smoothstep(detail_fade_start, detail_fade_end, distance);
+	vec3 surface_color = materialColor(materials, uv, detail_weight > 0.0);
+	if(hit_parent < lod_count && transition > 0.0)
+	{
+		vec3 parent_position = lodPosition(hit_parent, grid_ray_offset);
+		SurfaceMaterialBlend parent_materials = surfaceMaterials(hit_parent, parent_position);
+		vec2 parent_uv = textureCoordinates(parent_position * lod_windows[hit_parent].w, grid_normal);
+		vec3 parent_color = materialColor(parent_materials, parent_uv, detail_weight > 0.0);
+		surface_color = mix(surface_color, parent_color, transition);
+	}
 	if(detail_weight > 0.0)
 	{
-		vec3 grid_normal = transpose(terrain_basis) * normal;
-		vec2 uv = textureCoordinates(local_position * lod_windows[hit_lod].w, grid_normal);
-		vec3 detailed_color = sampleMaterialTexture(material, uv) * material_colors[material];
-		surface_color = mix(surface_color, detailed_color, detail_weight);
+		vec3 distant_color = materialColor(materials, uv, false);
+		surface_color = mix(distant_color, surface_color, detail_weight);
 	}
 	return surface_color;
 }

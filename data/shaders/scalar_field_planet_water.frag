@@ -5,6 +5,7 @@ out vec4 out_color;
 #include "uniforms/terrain_camera.glslh"
 #include "uniforms/terrain_hit.glslh"
 #include "uniforms/terrain_water.glslh"
+#include "terrain/depth.glslh"
 
 const float water_trace_distance = 5.0;
 
@@ -18,8 +19,11 @@ bool intersectSeaSphere(vec3 direction, out vec2 interval)
 	{
 		return false;
 	}
+	// Compute the smaller root without subtracting nearly equal distances.
 	float root = sqrt(discriminant);
-	interval = vec2(-half_b - root, -half_b + root);
+	float large_root = half_b <= 0.0 ? -half_b + root : -half_b - root;
+	float small_root = c / large_root;
+	interval = vec2(min(large_root, small_root), max(large_root, small_root));
 	return true;
 }
 
@@ -41,9 +45,7 @@ void main()
 	ivec2 hit_texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(hit_size)), ivec2(0), hit_size - 1);
 	vec2 terrain_ray_ndc = ((vec2(hit_texel) + 0.5) / vec2(hit_size)) * 2.0 - 1.0;
 	vec3 direction = normalize(ray_forward + terrain_ray_ndc.x * ray_right + terrain_ray_ndc.y * ray_up);
-	vec3 pixel_direction = normalize(ray_forward + ray_ndc.x * ray_right + ray_ndc.y * ray_up);
 	float ray_forward_fraction = dot(direction, ray_forward);
-	float pixel_forward_fraction = dot(pixel_direction, ray_forward);
 	float start = near_clip / ray_forward_fraction;
 	float maximum_distance = max(far_clip / ray_forward_fraction, terrain_ray_distance);
 	vec2 sea_interval;
@@ -53,30 +55,24 @@ void main()
 	}
 	float water_entry = max(sea_interval.x, start);
 	vec4 ground_hit = texelFetch(local_terrain_hit, hit_texel, 0);
-	ivec2 depth_size = textureSize(scene_depth_texture, 0);
-	ivec2 depth_texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(depth_size)), ivec2(0), depth_size - 1);
-	float scene_depth = texelFetch(scene_depth_texture, depth_texel, 0).r;
-	float scene_distance = maximum_distance;
-	float scene_view_depth = far_clip;
-	bool has_scene_hit = scene_depth < 1.0;
-	if(has_scene_hit)
-	{
-		scene_view_depth = near_clip * far_clip / (far_clip - scene_depth * (far_clip - near_clip));
-		scene_distance = scene_view_depth / pixel_forward_fraction;
-	}
-	float water_view_depth = water_entry * pixel_forward_fraction;
-	if(has_scene_hit && water_view_depth > scene_view_depth)
+	bool has_ground_hit = ground_hit.a > 0.0;
+	if(has_ground_hit && ground_hit.a <= water_entry)
 	{
 		discard;
 	}
-	float water_end = min(sea_interval.y, min(water_entry + water_trace_distance, scene_distance));
-	if(ground_hit.a > 0.0)
+	float water_end = min(sea_interval.y, water_entry + water_trace_distance);
+	if(has_ground_hit)
 	{
-		if(water_entry > ground_hit.a)
-		{
-			discard;
-		}
 		water_end = min(water_end, ground_hit.a);
+	}
+	float scene_depth = texelFetch(scene_depth_texture, hit_texel, 0).r;
+	float ground_depth = has_ground_hit ? terrainFragmentDepth(ground_hit.a * ray_forward_fraction) : 1.0;
+	// Use the depth buffer for objects in front of the terrain. The terrain hit already has a linear distance.
+	const float depth_tolerance = 2.0 / 16777215.0;
+	if(scene_depth < ground_depth - depth_tolerance)
+	{
+		float scene_view_depth = near_clip * far_clip / (near_clip + (1.0 - scene_depth) * (far_clip - near_clip));
+		water_end = min(water_end, scene_view_depth / ray_forward_fraction);
 	}
 	float path_length = max(0.0, water_end - water_entry);
 	bool underwater = sea_interval.x <= start;
@@ -84,13 +80,5 @@ void main()
 	float water_transparency = 1.0 - smoothstep(100.0, 200.0, camera_sea_altitude);
 	float opacity = 1.0 - 0.5 * clamp(1.0 - path_length / water_trace_distance, 0.0, 1.0) * water_transparency;
 	out_color = vec4(water_color, opacity);
-	float hit_distance = underwater ? near_clip / pixel_forward_fraction : water_entry;
-	float view_depth = hit_distance * pixel_forward_fraction;
-	if(view_depth >= far_clip)
-	{
-		gl_FragDepth = 1.0;
-		return;
-	}
-	vec4 clip = projection * vec4(0.0, 0.0, -view_depth, 1.0);
-	gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+	gl_FragDepth = underwater ? 0.0 : terrainFragmentDepth(water_entry * ray_forward_fraction);
 }

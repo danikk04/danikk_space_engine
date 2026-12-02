@@ -1,0 +1,9 @@
+float terrainFragmentDepth(float view_depth)
+{
+	if(view_depth >= far_clip)
+	{
+		return 1.0;
+	}
+	vec4 clip = projection * vec4(0.0, 0.0, -view_depth, 1.0);
+	return clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+}

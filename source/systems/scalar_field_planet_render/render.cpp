@@ -262,8 +262,8 @@ namespace danikk_space_engine
 			glGetBooleanv(GL_DEPTH_WRITEMASK, &depth_write_enabled);
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-			// The water ray is evaluated at the half-resolution terrain texel center.
-			// Allow equal depth here; shoreline visibility is clipped against scene depth in the shader.
+			// The shader orders water and terrain by linear hit distance.
+			// Allow equal depth for distant hits that round to the same depth value.
 			glDepthFunc(GL_LEQUAL);
 			glDepthMask(GL_FALSE);
 			fullscreen_mesh.draw();

@@ -1,6 +1,7 @@
 #include "terrain/common.glslh"
 
 #include "uniforms/terrain_hit.glslh"
+#include "terrain/depth.glslh"
 
 void main()
 {
@@ -18,12 +19,5 @@ void main()
 		discard;
 	}
 	out_color = vec4(local_hit.rgb, 1.0);
-	float view_depth = local_hit.a * forward_fraction;
-	if(view_depth >= far_clip)
-	{
-		gl_FragDepth = 1.0;
-		return;
-	}
-	vec4 clip = projection * vec4(0.0, 0.0, -view_depth, 1.0);
-	gl_FragDepth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+	gl_FragDepth = terrainFragmentDepth(local_hit.a * forward_fraction);
 }
