@@ -91,10 +91,12 @@ namespace danikk_space_engine
 
 		/** World services from which camera, planet, and body state is read. */
 		World& world;
-		/** Raycasts the active local terrain/fluid/material/gradient atlases into hit color and ray distance. */
+		/** Raycasts the active local terrain/material/gradient atlases into hit color and ray distance. */
 		Shader local_terrain_shader;
 		/** Converts local hit color and ray distance into full-resolution scene color and depth. */
 		Shader terrain_resolve_shader;
+		/** Composites the fluid volume over the scene without writing depth. */
+		Shader water_terrain_shader;
 		/** Upscales and composites the half-resolution terrain color into the main framebuffer. */
 		Shader terrain_composite_shader;
 		/** Fullscreen triangle shared by the terrain, resolve, and composite passes. */
@@ -115,7 +117,7 @@ namespace danikk_space_engine
 		uint32 local_terrain_framebuffer = 0;
 		/** Framebuffer holding resolved color and terrain depth for composition and water occlusion. */
 		uint32 resolved_terrain_framebuffer = 0;
-		/** Resolved terrain and fluid depth, sampled by the composition pass. */
+		/** Resolved scene depth, sampled to stop the water ray at the nearest opaque object. */
 		uint32 terrain_depth_texture = 0;
 		/** Current dimensions of the half-resolution terrain framebuffers; zero means unallocated. */
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);

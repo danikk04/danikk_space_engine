@@ -32,7 +32,7 @@ namespace danikk_space_engine
 					job.density[sample] = encodeDensity(terrain_density, job.step);
 					job.fluid_density[sample] = encodeDensity(fluid_density, job.step);
 					terrain_density_state |= densityState(job.density[sample]);
-					if(fluid_density > terrain_density && fluid_density > 0.0)
+					if(fluid_density > 0.0 && terrain_density < 0.0)
 					{
 						job.materials[sample] = static_cast<uint8>(default_materials::water);
 					}
@@ -48,13 +48,6 @@ namespace danikk_space_engine
 			DynamicArray<uint8> exterior_mask(lod_sample_count, uint8(0));
 			DynamicArray<uint8> dirty_materials(lod_sample_count, uint8(0));
 			markSurfaceSamples(job.density, empty_affected, excavated, sample_mask, exterior_mask, dirty_materials);
-			for(size_t sample = 0; sample < lod_sample_count; ++sample)
-			{
-				if(glm::unpackHalf1x16(job.fluid_density[sample]) > glm::unpackHalf1x16(job.density[sample]))
-				{
-					sample_mask[sample] = 0;
-				}
-			}
 			const std::span<uint8> materials(job.materials.data(), job.materials.size());
 			const std::span<const uint8> mask(sample_mask.data(), sample_mask.size());
 			const std::span<const uint8> exterior(exterior_mask.data(), exterior_mask.size());
@@ -75,7 +68,7 @@ namespace danikk_space_engine
 		const glm::ivec3 density_last(cells_per_lod);
 		glm::ivec3 gradient_first(0);
 		glm::ivec3 gradient_last(cells_per_lod);
-		buildDensityGradient(combined_density, density_first, density_last, job.gradient, gradient_first, gradient_last);
+		buildDensityGradient(job.density, density_first, density_last, job.gradient, gradient_first, gradient_last);
 	}
 
 	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,

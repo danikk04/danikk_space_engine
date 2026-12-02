@@ -17,18 +17,6 @@ float rawTerrainDensity(int lod, vec3 position)
 	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * lod_windows[lod].w;
 }
 
-float rawFluidDensity(int lod, vec3 position)
-{
-	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
-	texel.z += float(lod * samples_per_lod);
-	return textureLod(fluid_density_atlas, (texel + 0.5) / vec3(textureSize(fluid_density_atlas, 0)), 0.0).r * lod_windows[lod].w;
-}
-
-float rawDensity(int lod, vec3 position)
-{
-	return max(rawTerrainDensity(lod, position), rawFluidDensity(lod, position));
-}
-
 vec3 rawGradient(int lod, vec3 position)
 {
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
@@ -46,13 +34,13 @@ float transitionWeight(int lod, vec3 position)
 float traceDensity(int lod, int parent, vec3 ray_offset)
 {
 	vec3 position = lodPosition(lod, ray_offset);
-	float density = rawDensity(lod, position);
+	float density = rawTerrainDensity(lod, position);
 	float weight = transitionWeight(lod, position);
 	if(weight > 0.0)
 	{
 		if(parent < lod_count)
 		{
-			density = mix(density, rawDensity(parent, lodPosition(parent, ray_offset)), weight);
+			density = mix(density, rawTerrainDensity(parent, lodPosition(parent, ray_offset)), weight);
 		}
 	}
 	return density;
@@ -71,6 +59,10 @@ uint surfaceMaterial(int lod, vec3 position)
 	{
 		ivec3 offset = ivec3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
 		uint id = texelFetch(material_atlas, first_texel + offset, 0).r;
+		if(id == 4u)
+		{
+			continue;
+		}
 		vec3 delta = position - vec3(cell + offset);
 		float distance = dot(delta, delta);
 		if(id != 0u && distance < nearest_distance)
@@ -118,23 +110,7 @@ bool findLocalTerrain(vec3 direction, float start, float maximum_distance, out f
 	{
 		int parent = nextReadyLod(lod);
 		float end = min(exitDistance(lod, direction, 0.0), maximum_distance);
-		float trace_start = start;
-		if(lod_states[lod] != mixed_density)
-		{
-			if(parent < lod_count && lod_states[lod] == lod_states[parent])
-			{
-				start = max(start, end);
-				lod = parent;
-				continue;
-			}
-			vec3 origin = lod_windows[lod].xyz;
-			if(all(greaterThanEqual(origin, lod_minimums[lod] + transition_cells))
-				&& all(lessThanEqual(origin, lod_maximums[lod] - transition_cells)))
-			{
-				trace_start = max(trace_start, exitDistance(lod, direction, transition_cells));
-			}
-		}
-		if(trace_start < end && findSurface(lod, parent, direction, trace_start, end, lod_windows[lod].w * 0.5, maximum_steps, hit_distance))
+		if(start < end && findSurface(lod, parent, direction, start, end, lod_windows[lod].w * 0.5, maximum_steps, hit_distance))
 		{
 			hit_lod = lod;
 			hit_parent = parent;
