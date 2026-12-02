@@ -16,6 +16,12 @@ namespace danikk_space_engine
 		job.fluid_density.resize(lod_sample_count, uint16(0));
 		job.materials.resize(lod_sample_count, uint8(0));
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(job.planet->settings_id);
+		const bool remove_radial_density = job.step >= radial_density_step;
+		DynamicArray<uint16> density_residual;
+		if(remove_radial_density)
+		{
+			density_residual.resize(lod_sample_count, uint16(0));
+		}
 		int terrain_density_state = 0;
 		job.density_state = 0;
 		for(int z = 0; z < samples_per_lod; ++z)
@@ -31,6 +37,10 @@ namespace danikk_space_engine
 					const double fluid_density = settings.radius - glm::length(position);
 					job.density[sample] = encodeDensity(terrain_density, job.step);
 					job.fluid_density[sample] = encodeDensity(fluid_density, job.step);
+					if(remove_radial_density)
+					{
+						density_residual[sample] = encodeDensity(terrain_density - fluid_density, job.step);
+					}
 					terrain_density_state |= densityState(job.density[sample]);
 					if(fluid_density > 0.0 && terrain_density < 0.0)
 					{
@@ -69,6 +79,11 @@ namespace danikk_space_engine
 		glm::ivec3 gradient_first(0);
 		glm::ivec3 gradient_last(cells_per_lod);
 		buildDensityGradient(job.density, density_first, density_last, job.gradient, gradient_first, gradient_last);
+		// Classification and gradients use the full field. The distant atlas stores its residual.
+		if(remove_radial_density)
+		{
+			job.density = static_cast<DynamicArray<uint16>&&>(density_residual);
+		}
 	}
 
 	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,

@@ -10,11 +10,21 @@ vec3 lodPosition(int lod, vec3 ray_offset)
 	return lod_windows[lod].xyz + ray_offset / lod_windows[lod].w;
 }
 
-float rawTerrainDensity(int lod, vec3 position)
+float rawTerrainDensity(int lod, vec3 position, vec3 ray_offset)
 {
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	texel.z += float(lod * samples_per_lod);
-	return textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * lod_windows[lod].w;
+	float step = lod_windows[lod].w;
+	float density = textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * step;
+	if(step >= radial_density_step)
+	{
+		// Reconstruct the curvature analytically so it matches the sea sphere between samples.
+		vec3 camera_radius = radial_density_origin.xyz * radial_density_origin.w;
+		float radius_sum = length(camera_radius + ray_offset) + radial_density_origin.w;
+		float radius_delta = dot(ray_offset, 2.0 * camera_radius + ray_offset) / max(radius_sum, 1e-6);
+		density -= camera_sea_altitude + radius_delta;
+	}
+	return density;
 }
 
 vec3 rawGradient(int lod, vec3 position)
@@ -34,13 +44,13 @@ float transitionWeight(int lod, vec3 position)
 float traceDensity(int lod, int parent, vec3 ray_offset)
 {
 	vec3 position = lodPosition(lod, ray_offset);
-	float density = rawTerrainDensity(lod, position);
+	float density = rawTerrainDensity(lod, position, ray_offset);
 	float weight = transitionWeight(lod, position);
 	if(weight > 0.0)
 	{
 		if(parent < lod_count)
 		{
-			density = mix(density, rawTerrainDensity(parent, lodPosition(parent, ray_offset)), weight);
+			density = mix(density, rawTerrainDensity(parent, lodPosition(parent, ray_offset), ray_offset), weight);
 		}
 	}
 	return density;

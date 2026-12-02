@@ -192,6 +192,9 @@ namespace danikk_space_engine
 				glUniform1i(89, first_raycast_lod);
 				glUniform1i(90, lod_count);
 				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
+				const glm::vec3 grid_sea_up = glm::transpose(shader_terrain_basis) * sea_up;
+				glUniform4f(156, grid_sea_up.x, grid_sea_up.y, grid_sea_up.z, static_cast<float>(camera_radius));
+				glUniform1f(174, static_cast<float>(radial_density_step));
 				glUniform1f(15, camera.near_clip_distance);
 				glUniform4fv(26, lod_count, &windows[0].x);
 				glUniform3fv(91, lod_count, &window_minimums[0].x);

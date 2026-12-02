@@ -49,8 +49,8 @@ vec3 surfaceNormal(int lod, int parent, vec3 ray_offset, vec3 direction)
 	if(parent < lod_count && weight > 0.0)
 	{
 		vec3 parent_position = lodPosition(parent, ray_offset);
-		float local_density = rawTerrainDensity(lod, position);
-		float parent_density = rawTerrainDensity(parent, parent_position);
+		float local_density = rawTerrainDensity(lod, position, ray_offset);
+		float parent_density = rawTerrainDensity(parent, parent_position, ray_offset);
 		gradient = mix(gradient, rawGradient(parent, parent_position), weight);
 
 		vec3 distance_to_minimum = position - lod_minimums[lod];
