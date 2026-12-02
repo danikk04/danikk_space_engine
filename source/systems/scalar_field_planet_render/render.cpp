@@ -17,11 +17,6 @@ namespace danikk_space_engine
 
 	namespace
 	{
-		double terrainReliefBound(const PlanetSettings& settings)
-		{
-			return settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
-		}
-
 		double terrainRayDistance(const PlanetData& planet, const PlanetSettings& settings, const glm::dvec3& camera_position)
 		{
 			// Allow for the procedural height range on both sides of the nominal sphere.
@@ -135,7 +130,18 @@ namespace danikk_space_engine
 			int parent = lod_count;
 			glm::dvec3 parent_inner_minimum(0.0);
 			glm::dvec3 parent_inner_maximum(0.0);
-			for(int index = lod_count - 1; index >= 0; --index)
+			const int planet_lod_level = planetLodLevel(planet_settings);
+			if(lod_windows[planet_lod_slot].density_state != 0)
+			{
+				const double step = lodStep(planet_lod_level);
+				windows[planet_lod_slot] = glm::vec4(glm::vec3(camera_position / step + glm::dvec3(half_side)), static_cast<float>(step));
+				window_maximums[planet_lod_slot] = glm::vec3(cells_per_lod);
+				states[planet_lod_slot] = lod_windows[planet_lod_slot].density_state;
+				first_raycast_lod = planet_lod_slot;
+			}
+			const int local_lod_count = sampled_lod_base_level < 0
+				? 0 : glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
+			for(int index = local_lod_count - 1; index >= 0; --index)
 			{
 				const LodWindow& lod = lod_windows[index];
 				const double step = lodStep(base_lod_level + index);
@@ -192,8 +198,7 @@ namespace danikk_space_engine
 				glUniform1i(89, first_raycast_lod);
 				glUniform1i(90, lod_count);
 				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
-				const glm::vec3 grid_sea_up = glm::transpose(shader_terrain_basis) * sea_up;
-				glUniform4f(156, grid_sea_up.x, grid_sea_up.y, grid_sea_up.z, static_cast<float>(camera_radius));
+				glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(camera_radius));
 				glUniform1f(174, static_cast<float>(radial_density_step));
 				glUniform1f(15, camera.near_clip_distance);
 				glUniform4fv(26, lod_count, &windows[0].x);
@@ -218,10 +223,6 @@ namespace danikk_space_engine
 				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
 				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
 				glUniform1f(16, camera.far_clip_distance);
-				glUniform1iv(57, lod_count, states);
-				glUniform1i(89, first_raycast_lod);
-				glUniform1i(90, lod_count);
-				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 				camera.applyProjection();
 				glBindTextureUnit(12, terrain_hit_color_texture);
 				fullscreen_mesh.draw();

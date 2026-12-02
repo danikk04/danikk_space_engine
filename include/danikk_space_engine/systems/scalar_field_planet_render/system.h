@@ -36,8 +36,10 @@ namespace danikk_space_engine
 	private:
 		/** Maximum number of LOD windows addressable in each 3D atlas. */
 		static constexpr int maximum_lod_count = 16;
-		/** Number of adjacent LOD windows currently generated and raycast. */
+		/** Total LOD slots, including the fixed planet grid. */
 		static constexpr int active_lod_count = 12;
+		/** Atlas slot for the grid centered on the planet. Local slots are ordered before it. */
+		static constexpr int planet_lod_slot = active_lod_count - 1;
 
 		/** CPU-side samples and coverage state for one resident LOD window. */
 		struct LodWindow
@@ -65,8 +67,8 @@ namespace danikk_space_engine
 			PlanetId planet_id = 0;
 			/** Destination slot shared by the CPU window array and GPU texture atlases. */
 			int lod_index = -1;
-			/** Base level used to derive this job's sampling step. */
-			int base_lod_level = 0;
+			/** Absolute LOD level used to derive the sampling step. */
+			int lod_level = 0;
 			/** Planet-local center sampled by the job. */
 			glm::dvec3 center = glm::dvec3(0.0);
 			/** Orientation of the cubic sample window. */
@@ -123,7 +125,7 @@ namespace danikk_space_engine
 		glm::ivec2 terrain_framebuffer_size = glm::ivec2(0);
 		/** Planet whose windows are currently resident in the local atlases; zero means none. */
 		PlanetId sampled_planet_id = 0;
-		/** Stable local grid orientation shared by all LOD windows and their sample coordinates. */
+		/** Stable orientation shared by the grids that follow the camera. */
 		glm::dmat3 terrain_basis = glm::dmat3(1.0);
 		/** CPU-side resident window metadata, indexed identically to the 3D atlas slots. */
 		Array<LodWindow, maximum_lod_count> lod_windows{LodWindow{}, maximum_lod_count};
@@ -143,9 +145,11 @@ namespace danikk_space_engine
 		/** Deletes framebuffer attachments and resets their handles and dimensions. */
 		void releaseTerrainFramebuffer();
 		/** Collects completed samples for the pending set without replacing the visible LOD set. */
-		void pollLodGenerationJobs(const PlanetData& planet, int base_lod_level, const glm::dmat3& basis);
+		void pollLodGenerationJobs(const PlanetData& planet);
+		/** Uploads a completed job and replaces the resident metadata in its atlas slot. */
+		void publishLodSamples(int index);
 		/** Starts generation for one LOD slot unless its worker is already active. */
-		void scheduleLodGeneration(const PlanetData& planet, int lod, int base_lod_level,
+		void scheduleLodGeneration(const PlanetData& planet, int lod, int lod_level,
 			const glm::dvec3& center, const glm::dmat3& basis);
 		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);

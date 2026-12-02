@@ -5,6 +5,7 @@
 #include <glm/gtc/packing.hpp>
 
 #include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 
 namespace danikk_space_engine::scalar_field_planet_render_internal
@@ -25,6 +26,17 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	inline double lodStep(int lod_level)
 	{
 		return std::ldexp(1.0, lod_level);
+	}
+
+	inline double terrainReliefBound(const PlanetSettings& settings)
+	{
+		return settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
+	}
+
+	inline int planetLodLevel(const PlanetSettings& settings)
+	{
+		const double outer_radius = glm::max(settings.radius, settings.core_radius) + terrainReliefBound(settings);
+		return static_cast<int>(std::ceil(std::log2(glm::max(1.0, outer_radius / half_side))));
 	}
 
 	inline glm::dmat3 makeTerrainBasis(const glm::dvec3& up_direction, const glm::dmat3& previous_basis)

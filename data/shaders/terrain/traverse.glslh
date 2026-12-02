@@ -44,14 +44,15 @@ bool findSurface(int lod, int parent, vec3 direction, float start, float end, fl
 vec3 surfaceNormal(int lod, int parent, vec3 ray_offset, vec3 direction)
 {
 	vec3 position = lodPosition(lod, ray_offset);
-	vec3 gradient = rawGradient(lod, position);
-	float weight = transitionWeight(lod, position);
+	mat3 basis = lodBasis(lod);
+	vec3 gradient = basis * rawGradient(lod, position);
+	float weight = transitionWeight(lod, parent, position, ray_offset);
 	if(parent < lod_count && weight > 0.0)
 	{
 		vec3 parent_position = lodPosition(parent, ray_offset);
 		float local_density = rawTerrainDensity(lod, position, ray_offset);
 		float parent_density = rawTerrainDensity(parent, parent_position, ray_offset);
-		gradient = mix(gradient, rawGradient(parent, parent_position), weight);
+		gradient = mix(gradient, lodBasis(parent) * rawGradient(parent, parent_position), weight);
 
 		vec3 distance_to_minimum = position - lod_minimums[lod];
 		vec3 distance_to_maximum = lod_maximums[lod] - position;
@@ -63,9 +64,9 @@ vec3 surfaceNormal(int lod, int parent, vec3 ray_offset, vec3 direction)
 		vec3 transition_gradient = vec3(0.0);
 		transition_gradient[axis] = -6.0 * transition_position * (1.0 - transition_position)
 			* axis_direction / (transition_cells * lod_windows[lod].w);
-		gradient += (parent_density - local_density) * transition_gradient;
+		gradient += (parent_density - local_density) * (basis * transition_gradient);
 	}
 	// Density is positive on the solid side, so the outward normal opposes the gradient.
 	vec3 outward = -gradient;
-	return dot(outward, outward) > 1e-10 ? normalize(terrain_basis * outward) : -terrain_basis * direction;
+	return dot(outward, outward) > 1e-10 ? normalize(outward) : -direction;
 }

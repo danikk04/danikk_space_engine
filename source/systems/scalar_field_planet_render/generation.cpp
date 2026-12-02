@@ -87,7 +87,7 @@ namespace danikk_space_engine
 	}
 
 	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,
-		int base_lod_level, const glm::dvec3& center, const glm::dmat3& basis)
+		int lod_level, const glm::dvec3& center, const glm::dmat3& basis)
 	{
 		LodGenerationJob& job = lod_generation_jobs[index];
 		if(job.is_active)
@@ -96,10 +96,10 @@ namespace danikk_space_engine
 		}
 		job.planet_id = planet.id;
 		job.lod_index = index;
-		job.base_lod_level = base_lod_level;
+		job.lod_level = lod_level;
 		job.center = center;
 		job.terrain_basis = basis;
-		job.step = lodStep(base_lod_level + index);
+		job.step = lodStep(lod_level);
 		job.terrain_revision = planet.terrain_revision;
 		job.planet = &planet;
 		job.task = danikk_framework::Task(&ScalarFieldPlanetRenderSystem::generateLod, &job);
@@ -107,8 +107,7 @@ namespace danikk_space_engine
 		job.task.run();
 	}
 
-	void ScalarFieldPlanetRenderSystem::pollLodGenerationJobs(const PlanetData& planet,
-		int base_lod_level, const glm::dmat3& basis)
+	void ScalarFieldPlanetRenderSystem::pollLodGenerationJobs(const PlanetData& planet)
 	{
 		for(LodGenerationJob& job : lod_generation_jobs)
 		{
@@ -126,8 +125,7 @@ namespace danikk_space_engine
 				completed = false;
 			}
 			const bool matches_pending_set = completed && job.planet_id == planet.id
-				&& job.terrain_revision == planet.terrain_revision
-				&& job.base_lod_level == base_lod_level && sameTerrainBasis(job.terrain_basis, basis);
+				&& job.terrain_revision == planet.terrain_revision;
 			if(!matches_pending_set)
 			{
 				job.planet_id = 0;

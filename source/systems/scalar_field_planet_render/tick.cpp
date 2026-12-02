@@ -65,15 +65,33 @@ namespace danikk_space_engine
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
 		}
-		const int base_lod_level = targetLodBaseLevel(selected_height);
-		constexpr int lod_count = active_lod_count;
-		pollLodGenerationJobs(*selected_planet, base_lod_level, target_basis);
+		const int planet_lod_level = planetLodLevel(planets.getPlanetSettings(selected_planet->settings_id));
+		const int base_lod_level = glm::min(targetLodBaseLevel(selected_height), planet_lod_level);
+		const int local_lod_count = glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
+		pollLodGenerationJobs(*selected_planet);
+
+		LodGenerationJob& planet_job = lod_generation_jobs[planet_lod_slot];
+		if(!planet_job.is_active)
+		{
+			const bool matches = planet_job.planet_id == selected_planet->id
+				&& planet_job.terrain_revision == selected_planet->terrain_revision
+				&& planet_job.lod_level == planet_lod_level;
+			if(matches && planet_job.density.size() == lod_sample_count)
+			{
+				publishLodSamples(planet_lod_slot);
+			}
+			else if(!matches || lod_windows[planet_lod_slot].density_state == 0)
+			{
+				scheduleLodGeneration(*selected_planet, planet_lod_slot, planet_lod_level, glm::dvec3(0.0), glm::dmat3(1.0));
+			}
+		}
+
 		const bool active_set_matches = sampled_lod_base_level == base_lod_level
 			&& sampled_terrain_revision == selected_planet->terrain_revision
 			&& sameTerrainBasis(terrain_basis, target_basis);
 		bool all_lods_ready = true;
 		bool lod_has_staged_samples[active_lod_count] = {};
-		for(int index = 0; index < lod_count; ++index)
+		for(int index = 0; index < local_lod_count; ++index)
 		{
 			const LodWindow& lod = lod_windows[index];
 			const double step = lodStep(base_lod_level + index);
@@ -86,7 +104,7 @@ namespace danikk_space_engine
 			LodGenerationJob& job = lod_generation_jobs[index];
 			const bool job_matches_target = job.planet_id == selected_planet->id
 				&& job.terrain_revision == selected_planet->terrain_revision
-				&& job.base_lod_level == base_lod_level && sameTerrainBasis(job.terrain_basis, target_basis)
+				&& job.lod_level == base_lod_level + index && sameTerrainBasis(job.terrain_basis, target_basis)
 				&& glm::all(glm::equal(job.center, center));
 			const bool staged_samples_ready = !job.is_active && job_matches_target
 				&& job.density.size() == lod_sample_count && job.fluid_density.size() == lod_sample_count
@@ -118,34 +136,39 @@ namespace danikk_space_engine
 			job.fluid_density.clear();
 			job.materials.clear();
 			job.gradient.clear();
-			scheduleLodGeneration(*selected_planet, index, base_lod_level, center, target_basis);
+			scheduleLodGeneration(*selected_planet, index, base_lod_level + index, center, target_basis);
 		}
 		if(all_lods_ready)
 		{
-			for(int index = 0; index < lod_count; ++index)
+			for(int index = 0; index < local_lod_count; ++index)
 			{
 				if(!lod_has_staged_samples[index])
 				{
 					continue;
 				}
-				LodGenerationJob& job = lod_generation_jobs[index];
-				LodWindow& lod = lod_windows[index];
-				const glm::ivec3 first(0);
-				const glm::ivec3 last(cells_per_lod);
-				uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
-					local_gradient_texture, index, first, last, job.density, job.fluid_density, job.materials,
-					job.gradient, first, last);
-				lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
-				lod.fluid_density = static_cast<DynamicArray<uint16>&&>(job.fluid_density);
-				lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
-				lod.center = job.center;
-				lod.density_state = job.density_state;
-				job.gradient.clear();
+				publishLodSamples(index);
 			}
 			terrain_basis = target_basis;
 			sampled_lod_base_level = base_lod_level;
 			sampled_terrain_revision = selected_planet->terrain_revision;
 			pending_dirty_regions.clear();
 		}
+	}
+
+	void ScalarFieldPlanetRenderSystem::publishLodSamples(int index)
+	{
+		LodGenerationJob& job = lod_generation_jobs[index];
+		LodWindow& lod = lod_windows[index];
+		const glm::ivec3 first(0);
+		const glm::ivec3 last(cells_per_lod);
+		uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
+			local_gradient_texture, index, first, last, job.density, job.fluid_density, job.materials,
+			job.gradient, first, last);
+		lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
+		lod.fluid_density = static_cast<DynamicArray<uint16>&&>(job.fluid_density);
+		lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
+		lod.center = job.center;
+		lod.density_state = job.density_state;
+		job.gradient.clear();
 	}
 }
