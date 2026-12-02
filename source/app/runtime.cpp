@@ -21,7 +21,6 @@
 
 #include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
-#include <danikk_space_engine/app/fps.h>
 #include "input_internal.h"
 #include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_space_engine/diagnostics/error.h>
@@ -47,7 +46,7 @@ namespace danikk_space_engine
 	float target_fps = 60.0f;
 	float target_fd = 1.0f / target_fps;
 
-    TimeCounter fps_counter;
+    static uint32 measured_fps = 0;
     static float game_time = 0;
     static double ms_timestamp_seconds = 0.0;
     static uint32 ms_timestamp = 1;
@@ -192,6 +191,11 @@ namespace danikk_space_engine
     	return glm::cos(game_time * 2.0f * pi);
     }
 
+    uint32 getFPS()
+    {
+        return measured_fps;
+    }
+
     float getTargetFPS()
     {
     	return target_fps;
@@ -248,6 +252,9 @@ namespace danikk_space_engine
 
 	static void mainLoop()
 	{
+		using Clock = std::chrono::steady_clock;
+		auto sample_start = Clock::now();
+		uint32 completed_frames = 0;
 		while(!glfwWindowShouldClose(window))
 		{
 			profiler::beginFrame();
@@ -259,7 +266,16 @@ namespace danikk_space_engine
 			endInputFrame();
 
 			profileFramePhase("glfwSwapBuffers", presentFrame);
-			fps_counter.check();
+			++completed_frames;
+			const auto now = Clock::now();
+			const auto elapsed = now - sample_start;
+			if(elapsed >= std::chrono::seconds(1))
+			{
+				const double seconds = std::chrono::duration<double>(elapsed).count();
+				measured_fps = static_cast<uint32>(completed_frames / seconds + 0.5);
+				completed_frames = 0;
+				sample_start = now;
+			}
 			serviceGraphicsWork();
 			game_time += target_fd;
 			ms_timestamp_seconds += static_cast<double>(getTargetFrameDelay());

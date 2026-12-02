@@ -1,6 +1,5 @@
 #include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
-#include <danikk_space_engine/app/fps.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/view/gui_internal.h>
@@ -87,7 +86,7 @@ namespace danikk_space_engine
 		String text;
 		text.append(getLocalizationSystem().getText(LocalizationTextId::debug_fps_label));
 		text << ' ';
-		formatAppend(text, "%\n", fps_counter.getValue());
+		formatAppend(text, "%\n", getFPS());
 		String world_text;
 		if(data->debug_overlay.source.writer != nullptr)
 			data->debug_overlay.source.writer(data->debug_overlay.source.source, world_text);

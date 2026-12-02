@@ -22,6 +22,9 @@ namespace danikk_space_engine
 
     float getTimeFactor();
 
+    /** @brief Returns the last measured frame rate, or zero before the first measurement. */
+    uint32 getFPS();
+
     float getTargetFPS();
 
     float getTargetFrameDelay();
