@@ -1,7 +1,6 @@
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/render/mesh.h>
 #include <danikk_space_engine/assets/internal/data_manager.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
 #include <danikk_space_engine/render/internal/render_statistics.h>
 

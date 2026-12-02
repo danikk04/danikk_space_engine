@@ -1,7 +1,6 @@
 sources += files(
 	'gl_object_manager.cpp',
 	'glad.cpp',
-	'glexec.cpp',
 	'mesh.cpp',
 	'dynamic_mesh.cpp',
 	'texture.cpp',

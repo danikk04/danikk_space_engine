@@ -1,6 +1,5 @@
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/assets/internal/data_manager.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_framework/array.h>
 #include <filesystem>
 #include <danikk_framework/format.h>
@@ -30,7 +29,7 @@ namespace danikk_space_engine
 				last_shader = 0;
 			}
 			const uint32 released_program = program_handle;
-			glexec(glDeleteProgram(released_program);)
+			glDeleteProgram(released_program);
 			program_handle = 0;
 		}
     }
@@ -203,20 +202,14 @@ namespace danikk_space_engine
         char infoLog[GL_LOG_SIZE];
         const char* code = shader_process_buffer.c_string();
 
-        glexec
-		(
-			shader = glCreateShader(type);
-            glShaderSource(shader, 1, (const GLchar* const*)&code, NULL);
-            glCompileShader(shader);
-            glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-		)
+		shader = glCreateShader(type);
+		glShaderSource(shader, 1, (const GLchar* const*)&code, NULL);
+		glCompileShader(shader);
+		glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
         if (!success)
         {
-        	glexec
-        	(
-                glGetShaderInfoLog(shader, GL_LOG_SIZE, NULL, infoLog);
-            )
+			glGetShaderInfoLog(shader, GL_LOG_SIZE, NULL, infoLog);
 
 			for(size_t index = 0; index < source_paths.size(); ++index)
 			{
@@ -239,7 +232,7 @@ namespace danikk_space_engine
 				last_shader = 0;
 			}
 			const uint32 released_program = program_handle;
-			glexec(glDeleteProgram(released_program);)
+			glDeleteProgram(released_program);
 			program_handle = 0;
 		}
 		formatLogInfo("Loading shader: %", name);
@@ -252,7 +245,7 @@ namespace danikk_space_engine
 
 		if(!loadDataToBuffer("shaders", name, "frag", true))
 		{
-			glexec(glDeleteShader(vertex_shader);)
+			glDeleteShader(vertex_shader);
 			formatFatalError("Cant load shader file  %.%\n", name, "frag");
 		}
 		const uint32 fragment_shader = compileShader(name, GL_FRAGMENT_SHADER);
@@ -260,26 +253,20 @@ namespace danikk_space_engine
 		uint32 program = 0;
 		int success = 0;
 		char info_log[GL_LOG_SIZE];
-		glexec
-		(
-			program = glCreateProgram();
-			glAttachShader(program, vertex_shader);
-			glAttachShader(program, fragment_shader);
-			glLinkProgram(program);
-			glGetProgramiv(program, GL_LINK_STATUS, &success);
-			glDetachShader(program, vertex_shader);
-			glDetachShader(program, fragment_shader);
-			glDeleteShader(vertex_shader);
-			glDeleteShader(fragment_shader);
-		)
+		program = glCreateProgram();
+		glAttachShader(program, vertex_shader);
+		glAttachShader(program, fragment_shader);
+		glLinkProgram(program);
+		glGetProgramiv(program, GL_LINK_STATUS, &success);
+		glDetachShader(program, vertex_shader);
+		glDetachShader(program, fragment_shader);
+		glDeleteShader(vertex_shader);
+		glDeleteShader(fragment_shader);
 
 		if(!success)
 		{
-			glexec
-			(
-				glGetProgramInfoLog(program, GL_LOG_SIZE, NULL, info_log);
-				glDeleteProgram(program);
-			)
+			glGetProgramInfoLog(program, GL_LOG_SIZE, NULL, info_log);
+			glDeleteProgram(program);
 			formatLogFatal("log:%", info_log);
 			formatFatalError("Cant link shader  %\n", name);
 		}

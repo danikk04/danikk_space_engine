@@ -6,7 +6,6 @@
 #include <danikk_framework/memory.h>
 
 #include <danikk_space_engine/diagnostics/profiler.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_space_engine/app/input.h>
 #include <danikk_space_engine/world.h>
 #include "internal.h"
@@ -56,7 +55,6 @@ namespace danikk_space_engine
 				sample_start = now;
 			}
 
-			internal::serviceGraphicsWork();
 			internal::advanceRuntimeFrame();
 			profiler::endFrame();
 		}

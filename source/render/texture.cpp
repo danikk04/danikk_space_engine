@@ -5,7 +5,6 @@
 #include <danikk_space_engine/assets/internal/stb.h>
 #include <danikk_space_engine/assets/internal/data_manager.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 
 namespace danikk_space_engine
 {
@@ -26,7 +25,7 @@ namespace danikk_space_engine
 		if(texture_handle != 0)
 		{
 			const uint released_handle = texture_handle;
-			glexec(glDeletetexture(released_handle);)
+			glDeletetexture(released_handle);
 			texture_handle = 0;
 		}
 	}
@@ -61,17 +60,14 @@ namespace danikk_space_engine
 				{
 					format = GL_RGBA;
 				}
-				glexec
-				(
-					texture_handle = glGenTexture();
-					glBindTexture(GL_TEXTURE_2D, texture_handle);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-					glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-					glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-					glBindTexture(GL_TEXTURE_2D, 0);
-				)
+				texture_handle = glGenTexture();
+				glBindTexture(GL_TEXTURE_2D, texture_handle);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+				glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 			else
 			{

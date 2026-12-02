@@ -12,7 +12,6 @@
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_space_engine/render/matrix/pos.h>
 #include <danikk_space_engine/render/matrix/uv.h>
 #include <danikk_framework/matrix.h>
@@ -33,7 +32,7 @@ namespace danikk_space_engine
 
 	static void releaseAtlasTexture(uint32 texture_handle)
 	{
-		glexec(danikk_space_engine::internal::glDeletetexture(texture_handle);)
+		danikk_space_engine::internal::glDeletetexture(texture_handle);
 	}
 
 	void Font::releaseResources()

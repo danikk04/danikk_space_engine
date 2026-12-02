@@ -9,7 +9,6 @@
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/render/internal/glexec.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/world.h>
@@ -24,7 +23,6 @@ DECLARE_MAIN
 	initDataManager();
 	launchCheckRSSDiff(initGLFW());
 	launchCheckRSSDiff(initGLAD());
-	initGraphicsWork();
 	danikk_framework::initializeTaskPool(8);
 	getLocalizationSystem().init();
 	setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -40,7 +38,6 @@ DECLARE_MAIN
 	mainLoop(world);
 	makeGraphicsContextCurrent();
 	shutdownApplication(world);
-	shutdownGraphicsWork();
 	destroyGraphicsWindow();
 	return 0;
 }
