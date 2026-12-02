@@ -12,9 +12,8 @@ namespace danikk_space_engine
 	void initGLFW();
 	void initGLAD();
 	void frame(World& world);
-	void mainLoop(World& world);
-	void startTickWorker(World& world);
-	void stopTickWorker();
+	void frameMainLoop(World& world);
+	void tickMainLoop(World& world);
 	void shutdownApplication(World& world);
 	void makeGraphicsContextCurrent();
 	void releaseGraphicsContext();
@@ -26,6 +25,7 @@ namespace danikk_space_engine
 		void setMeasuredFPS(uint32 fps);
 		void advanceRuntimeFrame();
 		void advanceRuntimeTick();
-		void runTickOnWorker(World& world);
+		void requestTick();
+		void stopTickMainLoop();
 	}
 }

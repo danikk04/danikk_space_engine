@@ -1,6 +1,5 @@
 sources = files(
 	'config.cpp',
-	'main.cpp',
 	'material.cpp',
 	'mesh_render_data.cpp',
 	'resource_pool.cpp',

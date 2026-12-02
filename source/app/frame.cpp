@@ -30,7 +30,7 @@ namespace danikk_space_engine
 		glfwSwapBuffers(internal::getGraphicsWindow());
 	}
 
-	void mainLoop(World& world)
+	void frameMainLoop(World& world)
 	{
 		using Clock = std::chrono::steady_clock;
 		auto sample_start = Clock::now();
@@ -45,7 +45,7 @@ namespace danikk_space_engine
 			{
 				exit();
 			}
-			internal::runTickOnWorker(world);
+			internal::requestTick();
 			profileFramePhase("glClear", clearFrameBuffers);
 			frame(world);
 			internal::endInputFrame();

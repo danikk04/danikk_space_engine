@@ -1,6 +1,8 @@
 #include <danikk_framework/misc/main.h>
 #include <danikk_framework/memory.h>
 #include <danikk_framework/thread.h>
+#include <functional>
+#include <thread>
 
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
@@ -12,7 +14,7 @@
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/world.h>
-#include "app/internal.h"
+#include "internal.h"
 
 using namespace danikk_space_engine;
 
@@ -35,18 +37,20 @@ DECLARE_MAIN
 	world.init();
 	gui.init(world);
 	static_asset_collection.base2d_shader.use();
-	startTickWorker(world);
+	std::thread tick_thread(tickMainLoop, std::ref(world));
 	try
 	{
-		mainLoop(world);
+		frameMainLoop(world);
 	}
 	catch(...)
 	{
-		stopTickWorker();
+		danikk_space_engine::internal::stopTickMainLoop();
+		tick_thread.join();
 		makeGraphicsContextCurrent();
 		throw;
 	}
-	stopTickWorker();
+	danikk_space_engine::internal::stopTickMainLoop();
+	tick_thread.join();
 	makeGraphicsContextCurrent();
 	shutdownApplication(world);
 	destroyGraphicsWindow();
