@@ -8,12 +8,8 @@ namespace danikk_space_engine
 	extern float screen_ratio_gz;
 	extern float screen_ratio_lz;
 
-	static constexpr size_t gl_version_major = 4;
-	static constexpr size_t gl_version_minor = 3;
-
-    void exit();
-
-    void setWindowTitle(const String& title);
+    static constexpr size_t gl_version_major = 4;
+    static constexpr size_t gl_version_minor = 3;
 
     float gameTime();
 
@@ -33,7 +29,5 @@ namespace danikk_space_engine
     float getTargetFrameDelay();
 
     uint64 frameCount();
-
-    vec2 getPixelSize();
 
 }

@@ -3,6 +3,7 @@
 #include <mutex>
 
 #include <danikk_space_engine/world.h>
+#include <danikk_space_engine/core/window.h>
 #include "internal.h"
 
 namespace danikk_space_engine
@@ -35,7 +36,7 @@ namespace danikk_space_engine
 
 			const uint64 current_tick = requested_tick;
 			lock.unlock();
-			makeGraphicsContextCurrent();
+			Window::getWindow().makeContextCurrent();
 			std::exception_ptr failure;
 			try
 			{
@@ -46,7 +47,7 @@ namespace danikk_space_engine
 			{
 				failure = std::current_exception();
 			}
-			releaseGraphicsContext();
+			Window::getWindow().releaseContext();
 			lock.lock();
 			tick_exception = failure;
 			completed_tick = current_tick;
@@ -62,7 +63,7 @@ namespace danikk_space_engine
 	{
 		void requestTick()
 		{
-			releaseGraphicsContext();
+			Window::getWindow().releaseContext();
 			std::unique_lock lock(tick_worker_mutex);
 			const uint64 current_tick = ++requested_tick;
 			tick_requested.notify_one();
@@ -73,7 +74,7 @@ namespace danikk_space_engine
 			std::exception_ptr failure = tick_exception;
 			tick_exception = nullptr;
 			lock.unlock();
-			makeGraphicsContextCurrent();
+			Window::getWindow().makeContextCurrent();
 			if(failure != nullptr)
 			{
 				std::rethrow_exception(failure);

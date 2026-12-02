@@ -1,4 +1,5 @@
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include <utility>
 
 #include <danikk_space_engine/gui/view/gui.h>
@@ -6,7 +7,7 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/gui/view/gui_internal.h>
 
 namespace danikk_space_engine
@@ -53,10 +54,10 @@ namespace danikk_space_engine
 		data->hotbar.slot_fill_style.color = vec4(0.20f, 0.21f, 0.22f, 1.0f);
 		data->hotbar.slot_border_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.slot_border_style.color = vec4(0.48f, 0.49f, 0.50f, 1.0f);
-		data->hotbar.slot_border_style.width = getPixelSize() * 2.0f;
+		data->hotbar.slot_border_style.width = Window::getWindow().getPixelSize() * 2.0f;
 		data->hotbar.selected_slot_border_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.selected_slot_border_style.color = vec4(0.78f, 0.79f, 0.80f, 1.0f);
-		data->hotbar.selected_slot_border_style.width = getPixelSize() * 3.0f;
+		data->hotbar.selected_slot_border_style.width = Window::getWindow().getPixelSize() * 3.0f;
 		data->hotbar.slot_text_style.shader = &static_asset_collection.base2d_shader;
 		data->hotbar.slot_text_style.font = &static_asset_collection.base_font;
 		data->hotbar.slot_text_style.anchor = TextAnchor::multiline;
@@ -84,7 +85,7 @@ namespace danikk_space_engine
 		data->shared_styles.selected_button_fill.color = vec4(0.32f, 0.34f, 0.36f, 1.0f);
 		data->shared_styles.border.shader = &static_asset_collection.base2d_shader;
 		data->shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
-		data->shared_styles.border.width = getPixelSize() * 2.0f;
+		data->shared_styles.border.width = Window::getWindow().getPixelSize() * 2.0f;
 		data->world_action_info_panel.anchor = GUIAnchor::center;
 		data->world_action_info_panel.pos = vec2(0.0f, 0.09f);
 		data->world_action_info_panel.relative_size = vec2(0.36f, 0.0f);
@@ -131,7 +132,8 @@ namespace danikk_space_engine
 		data->world_action_catalog.category_labels.resize(WorldActionSystem::getCategoryCount());
 		data->world_action_catalog.item_buttons.resize(WorldActionSystem::getActionCount());
 		data->world_action_catalog.item_labels.resize(WorldActionSystem::getActionCount());
-		const float hotbar_slot_width = hotbar_slot_height * getPixelSize().x / getPixelSize().y;
+		const vec2 pixel_size = Window::getWindow().getPixelSize();
+		const float hotbar_slot_width = hotbar_slot_height * pixel_size.x / pixel_size.y;
 		const float horizontal_step = hotbar_slot_width + hotbar_slot_gap;
 		constexpr float vertical_step = hotbar_slot_height + hotbar_slot_gap;
 		const float leftmost_hotbar_cell_left = 0.5f

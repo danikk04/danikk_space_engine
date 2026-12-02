@@ -9,7 +9,7 @@
 #include <danikk_framework/format.h>
 
 #include <danikk_space_engine/assets/internal/data_manager.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 
 namespace danikk_space_engine
 {

@@ -9,7 +9,7 @@
 #include <danikk_space_engine/systems/unit/internal/state.h>
 #include <danikk_space_engine/systems/unit/internal/work.h>
 #include <danikk_space_engine/world.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_framework/log.h>

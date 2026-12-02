@@ -1,6 +1,6 @@
 #include <danikk_framework/memory.h>
-#include <danikk_space_engine/app/input.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/input.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/assets/internal/data_manager.h>

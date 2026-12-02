@@ -1,12 +1,12 @@
 #include <chrono>
 
 #include <glad/glad.h>
-#include <GLFW/glfw3.h>
 
 #include <danikk_framework/memory.h>
 
 #include <danikk_space_engine/diagnostics/profiler.h>
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
+#include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/world.h>
 #include "internal.h"
@@ -25,31 +25,37 @@ namespace danikk_space_engine
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
 
-	static void presentFrame()
+	static void pollWindowEvents()
 	{
-		glfwSwapBuffers(internal::getGraphicsWindow());
+		Window::getWindow().pollEvents();
+	}
+
+	static void swapWindowBuffers()
+	{
+		Window::getWindow().swapBuffers();
 	}
 
 	void frameMainLoop(World& world)
 	{
 		using Clock = std::chrono::steady_clock;
+		Window& window = Window::getWindow();
 		auto sample_start = Clock::now();
 		uint32 completed_frames = 0;
-		while(!glfwWindowShouldClose(internal::getGraphicsWindow()))
+		while(!window.shouldClose())
 		{
 			profiler::beginFrame();
 			internal::beginInputFrame();
-			profileFramePhase("glfwPollEvents", glfwPollEvents);
+			profileFramePhase("glfwPollEvents", pollWindowEvents);
 			gui.tick();
 			if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
 			{
-				exit();
+				window.requestClose();
 			}
 			internal::requestTick();
 			profileFramePhase("glClear", clearFrameBuffers);
 			frame(world);
 			internal::endInputFrame();
-			profileFramePhase("glfwSwapBuffers", presentFrame);
+			profileFramePhase("glfwSwapBuffers", swapWindowBuffers);
 
 			++completed_frames;
 			const auto now = Clock::now();

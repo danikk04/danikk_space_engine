@@ -6,7 +6,7 @@ sources = files(
 	'world.cpp',
 )
 
-subdir('app')
+subdir('core')
 subdir('diagnostics')
 subdir('render')
 subdir('effects')

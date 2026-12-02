@@ -1,7 +1,7 @@
 #include <danikk_space_engine/systems/build_object/system.h>
 
 #include <danikk_framework/log.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/camera/camera.h>

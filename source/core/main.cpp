@@ -9,6 +9,7 @@
 #include <danikk_space_engine/assets/internal/data_manager.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
@@ -21,13 +22,14 @@ using namespace danikk_space_engine;
 DECLARE_MAIN
 {
 	World world;
+	Window& window = Window::getWindow();
 	baseInit();
 	initDataManager();
-	launchCheckRSSDiff(initGLFW());
-	launchCheckRSSDiff(initGLAD());
+	launchCheckRSSDiff(window.init());
+	launchCheckRSSDiff(window.initGraphicsApi());
 	danikk_framework::initializeTaskPool(8);
 	getLocalizationSystem().init();
-	setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
+	window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 	config.load();
 	profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 	initGlObjectManager();
@@ -46,13 +48,13 @@ DECLARE_MAIN
 	{
 		danikk_space_engine::internal::stopTickMainLoop();
 		tick_thread.join();
-		makeGraphicsContextCurrent();
+		window.makeContextCurrent();
 		throw;
 	}
 	danikk_space_engine::internal::stopTickMainLoop();
 	tick_thread.join();
-	makeGraphicsContextCurrent();
+	window.makeContextCurrent();
 	shutdownApplication(world);
-	destroyGraphicsWindow();
+	window.shutdown();
 	return 0;
 }

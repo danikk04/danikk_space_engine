@@ -1,6 +1,6 @@
 #pragma once
-#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/default.h>
+#include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/gui/engine/font.h>
 #include <danikk_space_engine/gui/engine/anchor.h>
@@ -17,7 +17,7 @@ namespace danikk_space_engine
 
 	struct BorderDrawStyle : DrawStyle
 	{
-		vec2 width = getPixelSize() * 2.0f;
+		vec2 width = Window::getWindow().getPixelSize() * 2.0f;
 
 		BorderDrawStyle();
 

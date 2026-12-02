@@ -7,7 +7,7 @@
 #include <danikk_framework/log.h>
 #include <danikk_framework/trace.h>
 
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include "internal.h"
 
 using namespace danikk_framework;

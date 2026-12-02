@@ -1,11 +1,12 @@
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include <glad/glad.h>
 
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/render/matrix/uv.h>
 #include <danikk_space_engine/render/matrix/pos.h>
 #include <danikk_framework/assert.h>
@@ -25,7 +26,7 @@ namespace danikk_space_engine
 		if(flags.get(GUIElementFlags::absolute_recalc))
 		{
 			flags.set(GUIElementFlags::absolute_recalc, false);
-			absolute_size = parent->absolute_size * relative_size + getPixelSize() * pixel_size;
+			absolute_size = parent->absolute_size * relative_size + Window::getWindow().getPixelSize() * pixel_size;
 			absolute_pos = parent->absolute_pos + applyAnchor(pos, absolute_size, parent->absolute_size, anchor);
 			danikk_framework::formatLogDebug("%% gui recalc pos:% % size:% %",
 					danikk_framework::n_chars(' ', rec_watcher.get() - 1), name, absolute_pos.x, absolute_pos.y, absolute_size.x, absolute_size.y);
@@ -106,7 +107,7 @@ namespace danikk_space_engine
 	{
 		if(element.parent != nullptr)
 		{
-			element.absolute_size = element.parent->absolute_size * element.relative_size + getPixelSize() * element.pixel_size;
+			element.absolute_size = element.parent->absolute_size * element.relative_size + Window::getWindow().getPixelSize() * element.pixel_size;
 			element.absolute_pos = element.parent->absolute_pos + applyAnchor(element.pos, element.absolute_size, element.parent->absolute_size, element.anchor);
 		}
 		element.flags.set(GUIElementFlags::absolute_recalc, false);

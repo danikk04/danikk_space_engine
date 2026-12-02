@@ -1,4 +1,4 @@
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include "internal.h"
 #include <glad/glad.h>
 

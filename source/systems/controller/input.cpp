@@ -1,4 +1,4 @@
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <cmath>
 
 #include <danikk_space_engine/diagnostics/profiler.h>
@@ -7,7 +7,7 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/world.h>
 
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/raycast/raycast.h>

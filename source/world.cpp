@@ -1,6 +1,6 @@
 #include <danikk_framework/glm.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <glad/glad.h>
 
 #include <danikk_space_engine/assets/collection.h>

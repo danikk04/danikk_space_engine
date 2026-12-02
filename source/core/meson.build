@@ -5,5 +5,5 @@ sources += files(
 	'frame.cpp',
 	'runtime.cpp',
 	'tick.cpp',
-	'window.cpp',
+	'window/window.cpp',
 )

@@ -1,7 +1,7 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 
 namespace danikk_space_engine
 {

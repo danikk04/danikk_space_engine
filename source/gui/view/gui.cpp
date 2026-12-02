@@ -5,7 +5,7 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
 
 #include <danikk_space_engine/gui/view/gui_internal.h>
 

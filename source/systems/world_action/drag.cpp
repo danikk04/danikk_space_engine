@@ -3,7 +3,7 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/world.h>
-#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/core/input.h>
 
 #include <cmath>
 

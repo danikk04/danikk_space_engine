@@ -1,4 +1,4 @@
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/world.h>

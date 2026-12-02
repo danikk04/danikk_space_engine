@@ -3,7 +3,7 @@
 #include <limits>
 
 #include <danikk_space_engine/diagnostics/profiler.h>
-#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
