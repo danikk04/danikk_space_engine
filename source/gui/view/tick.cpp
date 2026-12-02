@@ -1,12 +1,13 @@
-#include <danikk_engine/profiler.h>
-#include <danikk_engine/fps.h>
+#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/app/fps.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/view/gui_internal.h>
 
 #include <danikk_framework/format.h>
 #include <danikk_framework/memory.h>
-#include <danikk_engine/input.h>
+#include <danikk_space_engine/app/input.h>
 
 namespace danikk_space_engine
 {

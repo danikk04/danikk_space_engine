@@ -1,11 +1,11 @@
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/world.h>
 
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <glad/glad.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_framework/log.h>
 
@@ -42,7 +42,7 @@ namespace danikk_space_engine
 		if(new_body_id == static_cast<WorldBodyId>(-1)
 			|| !world.getWorldBodySystem().isWorldBodyActive(new_body_id))
 		{
-			danikk_engine::formatFatalError("Camera must bind to an active WorldBody");
+			danikk_space_engine::formatFatalError("Camera must bind to an active WorldBody");
 		}
 		body_id = new_body_id;
 		body_local_position = new_body_local_position;
@@ -80,7 +80,7 @@ namespace danikk_space_engine
 		if(body_id == static_cast<WorldBodyId>(-1)
 			|| !world.getWorldBodySystem().isWorldBodyActive(body_id))
 		{
-			danikk_engine::formatFatalError("Camera is not bound to an active WorldBody");
+			danikk_space_engine::formatFatalError("Camera is not bound to an active WorldBody");
 		}
 	}
 
@@ -164,7 +164,7 @@ namespace danikk_space_engine
 			|| projection_far_clip_distance <= projection_near_clip_distance
 			|| (projection_mode != CameraProjectionMode::near_clip
 				&& projection_mode != CameraProjectionMode::far_clip))
-			danikk_engine::formatFatalError("Camera has invalid projection parameters");
+			danikk_space_engine::formatFatalError("Camera has invalid projection parameters");
 		const mat4 projection_matrix = getProjectionMatrix();
 		glUniformMatrix4fv(shader_layouts::standard_uniform::projection, 1, GL_FALSE, (float*)&projection_matrix);
 	}

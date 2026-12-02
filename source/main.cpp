@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <limits>
 
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/gui/view/world_info.h>
@@ -17,10 +17,11 @@
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_engine/danikk_engine.h>
-#include <danikk_engine/dynamic_mesh.h>
-#include <danikk_engine/input.h>
-#include <danikk_engine/render_statistics.h>
+#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/render/internal/gl_object_manager.h>
+#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/render/render_statistics.h>
 #include <danikk_framework/memory.h>
 #include <danikk_framework/thread.h>
 
@@ -30,7 +31,7 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/human/system.h>
 
-namespace danikk_engine_game
+namespace danikk_space_engine_app
 {
 	using namespace danikk_space_engine;
 
@@ -40,9 +41,10 @@ namespace danikk_engine_game
 
 	}
 
-    /** @brief Keeps the engine lifecycle callback after removing the optional NPC diagnostics scenario. */
+    /** @brief Initializes asset lookup before the graphics context is created. */
     void pre_begin()
     {
+		danikk_space_engine::internal::initDataManager();
     }
 
 	/**
@@ -74,7 +76,8 @@ namespace danikk_engine_game
 		getLocalizationSystem().init();
 		setWindowTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 		config.load();
-		danikk_engine::profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
+		danikk_space_engine::profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
+		danikk_space_engine::internal::initGlObjectManager();
 		launchCheckRSSDiff(static_asset_collection.load());
 		launchCheckRSSDiff(loadHumanSkins());
 		launchCheckRSSDiff(loadMaterials());
@@ -90,6 +93,7 @@ namespace danikk_engine_game
     void frame()
     {
 		PROFILER_WATCH();
+		beginRenderStatisticsFrame();
 		gui.tick();
 		if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
 		{

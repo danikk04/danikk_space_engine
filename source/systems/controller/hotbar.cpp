@@ -1,7 +1,7 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 
 namespace danikk_space_engine
 {
@@ -9,7 +9,7 @@ namespace danikk_space_engine
 	void ControllerSystem::selectHotbarSlot(uint32 slot_index)
 	{
 		if(slot_index >= 36)
-			danikk_engine::formatFatalError("Hotbar slot index % is out of range", slot_index);
+			danikk_space_engine::formatFatalError("Hotbar slot index % is out of range", slot_index);
 		selected_hotbar_slot = slot_index;
 		active_action_id = hotbar_action_ids[slot_index];
 	}

@@ -6,7 +6,7 @@
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <glad/glad.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/systems/camera/camera.h>

@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <limits>
 
-#include <danikk_engine/render_statistics.h>
+#include <danikk_space_engine/render/render_statistics.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/view/world_info.h>
@@ -172,10 +172,10 @@ namespace danikk_space_engine
 	{
 		appendLocalizedText(text, LocalizationTextId::debug_mesh_count_label);
 		text << ' ';
-		formatAppend(text, "%\n", danikk_engine::getActiveMeshCount());
+		formatAppend(text, "%\n", getActiveMeshCount());
 		appendLocalizedText(text, LocalizationTextId::debug_draw_calls_label);
 		text << ' ';
-		formatAppend(text, "%\n", danikk_engine::getLastFrameDrawCallCount());
+		formatAppend(text, "%\n", getLastFrameDrawCallCount());
 		if(source == nullptr)
 		{
 			appendLocalizedText(text, LocalizationTextId::debug_world_unavailable);

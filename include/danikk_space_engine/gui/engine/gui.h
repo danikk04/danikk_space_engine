@@ -1,7 +1,7 @@
 #pragma once
 
-#include <danikk_engine/internal/global_usings.h>
-#include <danikk_engine/texture.h>
+#include <danikk_space_engine/default.h>
+#include <danikk_space_engine/render/texture.h>
 #include <danikk_space_engine/gui/engine/font.h>
 #include <danikk_space_engine/gui/engine/style.h>
 
@@ -10,7 +10,7 @@
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	using danikk_framework::BitArray32;
 
 	enum GUIElementFlags

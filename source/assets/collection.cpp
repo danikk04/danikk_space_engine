@@ -3,8 +3,8 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/item/definition.h>
 #include <danikk_framework/static_string.h>
-#include <danikk_engine/dynamic_mesh.h>
-#include <danikk_engine/internal/gl_object_manager.h>
+#include <danikk_space_engine/render/dynamic_mesh.h>
+#include <danikk_space_engine/render/internal/gl_object_manager.h>
 
 namespace danikk_space_engine
 {
@@ -33,7 +33,7 @@ namespace danikk_space_engine
 
 		static const uint8 white_pixel[] = {255, 255, 255, 255};
 		white_texture.free();
-		white_texture.handle() = danikk_engine::internal::glGenTexture();
+		white_texture.handle() = danikk_space_engine::internal::glGenTexture();
 		glBindTexture(GL_TEXTURE_2D, white_texture.handle());
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

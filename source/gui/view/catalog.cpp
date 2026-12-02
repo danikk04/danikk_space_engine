@@ -1,3 +1,4 @@
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/geometry/build_part.h>
@@ -5,7 +6,7 @@
 
 #include <glad/glad.h>
 #include <danikk_framework/glm.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/gui/view/gui_internal.h>

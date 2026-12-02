@@ -7,6 +7,9 @@ sources = files(
 	'world.cpp',
 )
 
+subdir('app')
+subdir('diagnostics')
+subdir('render')
 subdir('effects')
 subdir('assets')
 subdir('item')

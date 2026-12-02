@@ -1,9 +1,9 @@
 #include <glad/glad.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human_render/minecraft.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 
 #include "internal.h"
 

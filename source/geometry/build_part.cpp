@@ -36,7 +36,7 @@ namespace danikk_space_engine
 		const size_t index = static_cast<size_t>(shape);
 		if(index >= static_cast<size_t>(BuildPartShape::count))
 		{
-			danikk_engine::formatFatalError("Invalid BuildPart shape %", index);
+			danikk_space_engine::formatFatalError("Invalid BuildPart shape %", index);
 		}
 		if(build_part_geometry_initialized[index]) return build_part_geometries[index];
 		BuildPartGeometry& geometry = build_part_geometries[index];

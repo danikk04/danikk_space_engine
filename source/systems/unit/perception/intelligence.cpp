@@ -1,6 +1,6 @@
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 
@@ -56,7 +56,7 @@ namespace danikk_space_engine::unit_system_internal
 	bool isRecentSighting(const UnitSighting& sighting)
 	{
 		return sighting.last_seen_timestamp_ms != 0
-			&& danikk_engine::getMsTimestamp() - sighting.last_seen_timestamp_ms <= sighting_timeout_ms;
+			&& danikk_space_engine::getMsTimestamp() - sighting.last_seen_timestamp_ms <= sighting_timeout_ms;
 	}
 
 	/** @brief Checks that a cached target still identifies a living hostile human. */
@@ -97,7 +97,7 @@ namespace danikk_space_engine::unit_system_internal
 			sighting.position = position;
 			sighting.body_id = target_data->world_body_id;
 			sighting.body_local_position = body_local_position;
-			sighting.last_seen_timestamp_ms = danikk_engine::getMsTimestamp();
+			sighting.last_seen_timestamp_ms = danikk_space_engine::getMsTimestamp();
 			sighting.visible_this_tick = true;
 			sighting.visibility_checked_this_tick = true;
 			system.enemy_seen_this_tick = true;
@@ -110,7 +110,7 @@ namespace danikk_space_engine::unit_system_internal
 		sighting.position = position;
 		sighting.body_id = target_data->world_body_id;
 		sighting.body_local_position = body_local_position;
-		sighting.last_seen_timestamp_ms = danikk_engine::getMsTimestamp();
+		sighting.last_seen_timestamp_ms = danikk_space_engine::getMsTimestamp();
 		sighting.visible_this_tick = true;
 		sighting.visibility_checked_this_tick = true;
 		system.enemy_seen_this_tick = true;

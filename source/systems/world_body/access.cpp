@@ -8,7 +8,7 @@ namespace danikk_space_engine
 		template<typename resource_t, typename id_t>
 		resource_t& getCheckedResource(WorldResourcePool<resource_t, id_t>& pool, id_t id, const char* resource_name)
 		{
-			if(!pool.isActive(id)) danikk_engine::formatFatalError("Invalid % ID %", resource_name, id);
+			if(!pool.isActive(id)) danikk_space_engine::formatFatalError("Invalid % ID %", resource_name, id);
 			return pool[id];
 		}
 
@@ -19,7 +19,7 @@ namespace danikk_space_engine
 			id_t id,
 			const char* resource_name)
 		{
-			if(!pool.isActive(id)) danikk_engine::formatFatalError("Invalid % ID %", resource_name, id);
+			if(!pool.isActive(id)) danikk_space_engine::formatFatalError("Invalid % ID %", resource_name, id);
 			return pool[id];
 		}
 	}

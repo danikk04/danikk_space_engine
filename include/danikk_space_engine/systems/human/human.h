@@ -2,7 +2,7 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
-#include <danikk_engine/mesh.h>
+#include <danikk_space_engine/render/mesh.h>
 
 namespace danikk_space_engine
 {

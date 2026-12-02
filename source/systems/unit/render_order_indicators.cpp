@@ -7,9 +7,9 @@
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/world.h>
 
-#include <danikk_engine/mesh.h>
+#include <danikk_space_engine/render/mesh.h>
 #include <glad/glad.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>

@@ -1,9 +1,10 @@
+#include <danikk_space_engine/app/runtime.h>
 #include <cmath>
 
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/human_render/system.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/world.h>

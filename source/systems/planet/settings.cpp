@@ -59,7 +59,7 @@ namespace danikk_space_engine
 	const PlanetSettings& PlanetSystem::getPlanetSettings(PlanetSettingsId id)
 	{
 		if(id >= planet_settings_ids::count)
-			danikk_engine::formatFatalError("Invalid planet settings ID %", id);
+			danikk_space_engine::formatFatalError("Invalid planet settings ID %", id);
 		return planet_settings[id];
 	}
 

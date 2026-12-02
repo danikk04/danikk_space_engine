@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>

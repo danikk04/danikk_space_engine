@@ -1,4 +1,4 @@
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/unit/internal/battle.h>
@@ -9,7 +9,7 @@
 #include <danikk_space_engine/systems/unit/internal/state.h>
 #include <danikk_space_engine/systems/unit/internal/work.h>
 #include <danikk_space_engine/world.h>
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_framework/log.h>
@@ -102,7 +102,7 @@ namespace danikk_space_engine
 
 		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
 		UnitGroup& group = impl->groups[victim.faction_id];
-		const uint32 now = danikk_engine::getMsTimestamp();
+		const uint32 now = danikk_space_engine::getMsTimestamp();
 		const glm::dvec3 attacker_position = world.getHumanSystem().getWorldPosition(*attacker_data);
 		const glm::dvec3 local_position = attacker_data->body_local_position;
 		UnitSighting* contact = nullptr;

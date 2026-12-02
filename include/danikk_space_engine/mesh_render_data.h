@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_framework/dynamic_array.h>
-#include <danikk_engine/mesh.h>
+#include <danikk_space_engine/render/mesh.h>
 #include <danikk_space_engine/material.h>
 
 namespace danikk_space_engine

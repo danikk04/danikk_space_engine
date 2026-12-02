@@ -1,7 +1,7 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_engine/input.h>
+#include <danikk_space_engine/app/input.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/human.h>

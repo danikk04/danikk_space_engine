@@ -8,10 +8,10 @@
 #include <danikk_space_engine/mesh_render_data.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 
-#include <danikk_engine/danikk_engine.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 
 namespace danikk_space_engine
@@ -36,7 +36,7 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		if(index_count % 3 != 0 || material_count != index_count / 3
 			|| (index_count > 0 && (positions == nullptr || triangle_indices == nullptr || triangle_material_ids == nullptr)))
-			danikk_engine::formatFatalError("Invalid temporary mesh buffer");
+			danikk_space_engine::formatFatalError("Invalid temporary mesh buffer");
 		if(record.mesh == nullptr)
 		{
 			void* memory = malloc(sizeof(Mesh));
@@ -58,7 +58,7 @@ namespace danikk_space_engine
 				const uint32 source_indices[3] = {
 					triangle_indices[triangle * 3], triangle_indices[triangle * 3 + 1], triangle_indices[triangle * 3 + 2]};
 				if(source_indices[0] >= position_count || source_indices[1] >= position_count || source_indices[2] >= position_count)
-					danikk_engine::formatFatalError("Generated mesh has an invalid vertex index");
+					danikk_space_engine::formatFatalError("Generated mesh has an invalid vertex index");
 				const vec3& a = positions[source_indices[0]];
 				const vec3& b = positions[source_indices[1]];
 				const vec3& c = positions[source_indices[2]];

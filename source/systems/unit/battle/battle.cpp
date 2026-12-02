@@ -1,4 +1,4 @@
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/unit/internal/battle.h>
 #include <danikk_space_engine/systems/unit/internal/state.h>
 

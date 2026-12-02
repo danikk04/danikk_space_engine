@@ -1,19 +1,20 @@
+#include <danikk_space_engine/app/runtime.h>
 #include <glad/glad.h>
 
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_engine/input.h>
-#include <danikk_engine/matrix/uv.h>
-#include <danikk_engine/matrix/pos.h>
+#include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/render/matrix/uv.h>
+#include <danikk_space_engine/render/matrix/pos.h>
 #include <danikk_framework/assert.h>
 #include <danikk_framework/log.h>
 #include <danikk_framework/profiler.h>
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	using namespace danikk_framework;
 	using namespace internal;
 

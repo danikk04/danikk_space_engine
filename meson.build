@@ -6,20 +6,20 @@ project(
     ]
 )
 
-danikk_engine_proj = subproject('danikk_engine')
+framework = subproject('danikk_framework').get_variable('dep')
+glfw = dependency('glfw3')
+assimp = dependency('assimp')
+libzip = dependency('libzip')
+threads = dependency('threads')
 
-include = [
-    danikk_engine_proj.get_variable('include'),
-    danikk_engine_proj.get_variable('gl_include'),
-    include_directories('include')
-]
+include = include_directories('include', 'third_party/include')
 
 subdir('source')
 
 executable(
     'dse', 
     sources,
-    dependencies : danikk_engine_proj.get_variable('deps'),
+    dependencies : [framework, glfw, assimp, libzip, threads],
     include_directories : include,
     link_args : ['-rdynamic'],
 )

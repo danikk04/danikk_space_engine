@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <limits>
 
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_framework/glm.h>
 
 #include <danikk_space_engine/world.h>

@@ -1,9 +1,9 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_framework/random.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
@@ -40,7 +40,7 @@ namespace danikk_space_engine
 	/** @brief Computes elapsed death time with modulo-safe subtraction across uint32 wraparound. */
 	uint32 HumanState::getDeathElapsedMilliseconds() const
 	{
-		return death_timestamp_ms != 0 ? danikk_engine::getMsTimestamp() - death_timestamp_ms : 0;
+		return death_timestamp_ms != 0 ? danikk_space_engine::getMsTimestamp() - death_timestamp_ms : 0;
 	}
 
 	using human_internal::moveWithGround;
@@ -76,7 +76,7 @@ namespace danikk_space_engine
 					glm::radians(60.0f + (danikk_framework::default_random.nextFloat() * random_offset + random_offset) * 30.0f));
 				human.arm_pose = HumanArmPose::corpse_spread;
 			}
-			human.startDeathTimestamp(danikk_engine::getMsTimestamp());
+			human.startDeathTimestamp(danikk_space_engine::getMsTimestamp());
 			human.desired_velocity = vec3(0.0f);
 			human.walk_amplitude = 0.0f;
 			using human_internal::moveWithGround;

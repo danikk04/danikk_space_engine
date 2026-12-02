@@ -24,15 +24,15 @@ namespace danikk_space_engine
 		WorldBodyId world_body_id)
 	{
 		if(!world.getWorldBodySystem().isWorldBodyActive(world_body_id))
-			danikk_engine::formatFatalError("Cannot attach a planet to inactive WorldBody %", world_body_id);
+			danikk_space_engine::formatFatalError("Cannot attach a planet to inactive WorldBody %", world_body_id);
 		if(findPlanetByWorldBodyId(world_body_id) != nullptr)
-			danikk_engine::formatFatalError("WorldBody % already owns a planet", world_body_id);
+			danikk_space_engine::formatFatalError("WorldBody % already owns a planet", world_body_id);
 		getPlanetSettings(settings_id);
 		PlanetId planet_id = 1;
 		while(planet_id <= 64 && planets.get(planet_id) != nullptr) ++planet_id;
-		if(planet_id > 64) danikk_engine::formatFatalError("Cannot create planet: SparsePool64 is full");
+		if(planet_id > 64) danikk_space_engine::formatFatalError("Cannot create planet: SparsePool64 is full");
 		PlanetData* planet = planets.emplace(planet_id, settings_id);
-		if(planet == nullptr) danikk_engine::formatFatalError("Cannot allocate PlanetData for ID %", planet_id);
+		if(planet == nullptr) danikk_space_engine::formatFatalError("Cannot allocate PlanetData for ID %", planet_id);
 		planet->id = planet_id;
 		planet->world_body_id = world_body_id;
 		world.getSaveSystem().loadPlanetTerrainEdits(planet_id);
@@ -93,14 +93,14 @@ namespace danikk_space_engine
 	PlanetData& PlanetSystem::getPlanet(PlanetId planet_id)
 	{
 		PlanetData* planet = findPlanet(planet_id);
-		if(planet == nullptr) danikk_engine::formatFatalError("Planet % is not registered", planet_id);
+		if(planet == nullptr) danikk_space_engine::formatFatalError("Planet % is not registered", planet_id);
 		return *planet;
 	}
 
 	const PlanetData& PlanetSystem::getPlanet(PlanetId planet_id) const
 	{
 		const PlanetData* planet = findPlanet(planet_id);
-		if(planet == nullptr) danikk_engine::formatFatalError("Planet % is not registered", planet_id);
+		if(planet == nullptr) danikk_space_engine::formatFatalError("Planet % is not registered", planet_id);
 		return *planet;
 	}
 

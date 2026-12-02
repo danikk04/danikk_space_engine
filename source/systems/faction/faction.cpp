@@ -26,7 +26,7 @@ namespace danikk_space_engine
 
 	const FactionDefinition& getFactionDefinition(FactionDefinitionId id)
 	{
-		if(id >= getFactionDefinitionCount()) danikk_engine::formatFatalError("Invalid faction definition ID %", id);
+		if(id >= getFactionDefinitionCount()) danikk_space_engine::formatFatalError("Invalid faction definition ID %", id);
 		return definitions[id];
 	}
 
@@ -50,13 +50,13 @@ namespace danikk_space_engine
 
 	Faction& FactionSystem::get(FactionId id)
 	{
-		if(id >= factions.size()) danikk_engine::formatFatalError("Invalid faction ID %", id);
+		if(id >= factions.size()) danikk_space_engine::formatFatalError("Invalid faction ID %", id);
 		return factions[id];
 	}
 
 	const Faction& FactionSystem::get(FactionId id) const
 	{
-		if(id >= factions.size()) danikk_engine::formatFatalError("Invalid faction ID %", id);
+		if(id >= factions.size()) danikk_space_engine::formatFatalError("Invalid faction ID %", id);
 		return factions[id];
 	}
 
@@ -72,7 +72,7 @@ namespace danikk_space_engine
 	{
 		get(a);
 		get(b);
-		if(a == b) danikk_engine::formatFatalError("Cannot change a faction's relation to itself");
+		if(a == b) danikk_space_engine::formatFatalError("Cannot change a faction's relation to itself");
 		factions[a].relations[b] = relation;
 		factions[b].relations[a] = relation;
 	}

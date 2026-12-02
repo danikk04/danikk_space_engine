@@ -1,7 +1,7 @@
 #include <danikk_space_engine/systems/build_part/system.h>
 
 #include <danikk_framework/log.h>
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_object/data.h>
@@ -31,7 +31,7 @@ namespace danikk_space_engine
 		const mat4& rotation, const vec3& size)
 	{
 		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
-			danikk_engine::formatFatalError("Cannot attach a BuildPart to inactive BuildObject %", build_object_id);
+			danikk_space_engine::formatFatalError("Cannot attach a BuildPart to inactive BuildObject %", build_object_id);
 		const BuildPartId id = build_parts.create();
 		BuildPart& part = build_parts[id];
 		part.build_object_id = build_object_id;
@@ -49,10 +49,10 @@ namespace danikk_space_engine
 		const glm::dvec3& body_local_position, const mat4& rotation, const vec3& size,
 		float construction_progress)
 	{
-		if(!build_parts.isActive(id)) danikk_engine::formatFatalError("Invalid BuildPart ID %", id);
+		if(!build_parts.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
 		BuildPart& part = build_parts[id];
 		if(!world.getBuildObjectSystem().isBuildObjectActive(part.build_object_id))
-			danikk_engine::formatFatalError("BuildPart % references an inactive BuildObject", id);
+			danikk_space_engine::formatFatalError("BuildPart % references an inactive BuildObject", id);
 		part.shape = shape;
 		part.body_local_position = body_local_position;
 		part.rotation = rotation;
@@ -104,7 +104,7 @@ namespace danikk_space_engine
 
 	const BuildPart& BuildPartSystem::getBuildPart(BuildPartId id) const
 	{
-		if(!build_parts.isActive(id)) danikk_engine::formatFatalError("Invalid BuildPart ID %", id);
+		if(!build_parts.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
 		return build_parts[id];
 	}
 

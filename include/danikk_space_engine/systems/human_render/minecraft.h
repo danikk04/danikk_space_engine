@@ -1,6 +1,6 @@
 #pragma once
 
-#include <danikk_engine/dynamic_mesh.h>
+#include <danikk_space_engine/render/dynamic_mesh.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
 

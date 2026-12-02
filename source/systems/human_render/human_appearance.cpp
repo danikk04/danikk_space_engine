@@ -2,11 +2,11 @@
 
 #include <glad/glad.h>
 #include <danikk_framework/log.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/assets/human_skin.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 
 #include "internal.h"
 

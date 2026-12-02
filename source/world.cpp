@@ -1,10 +1,10 @@
 #include <danikk_framework/glm.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <glad/glad.h>
 
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
 #include <danikk_space_engine/scenario/base.h>

@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/effects/world_body_preview.h>
-#include <danikk_engine/input.h>
+#include <danikk_space_engine/app/input.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>

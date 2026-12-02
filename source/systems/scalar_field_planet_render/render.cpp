@@ -1,7 +1,8 @@
+#include <danikk_space_engine/app/runtime.h>
 #include "internal.h"
 #include <glad/glad.h>
 
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -45,7 +46,7 @@ namespace danikk_space_engine
 			const GLenum status = glCheckNamedFramebufferStatus(framebuffer, GL_DRAW_FRAMEBUFFER);
 			if(status != GL_FRAMEBUFFER_COMPLETE)
 			{
-				danikk_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
+				danikk_space_engine::formatFatalError("Scalar field terrain framebuffer incomplete: % (%, %)", status, size.x, size.y);
 			}
 		}
 	}

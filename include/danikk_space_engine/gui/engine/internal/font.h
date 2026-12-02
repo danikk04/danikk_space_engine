@@ -1,12 +1,12 @@
 #pragma once
 
-#include <danikk_engine/internal/global_usings.h>
+#include <danikk_space_engine/default.h>
 #include <danikk_framework/matrix.h>
 #include <danikk_framework/glm.h>
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	namespace internal
 	{
 		struct FontData

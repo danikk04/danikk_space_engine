@@ -1,6 +1,6 @@
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 
@@ -26,12 +26,12 @@ namespace danikk_space_engine
 		const glm::dvec3& body_local_position, const HumanState& initial_state)
 	{
 		if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
-			danikk_engine::formatFatalError("Cannot create a human on inactive WorldBody %", body_id);
+			danikk_space_engine::formatFatalError("Cannot create a human on inactive WorldBody %", body_id);
 		HumanData& human = humans.pushCtor();
 		human = HumanData();
 		human.id = next_human_id++;
 		if(next_human_id == static_cast<HumanId>(-1))
-			danikk_engine::formatFatalError("Human ID space is exhausted");
+			danikk_space_engine::formatFatalError("Human ID space is exhausted");
 		human.generation_id = next_generation_id++;
 		if(next_generation_id == 0) next_generation_id = 1;
 		static_cast<HumanState&>(human) = initial_state;
@@ -85,7 +85,7 @@ namespace danikk_space_engine
 	glm::dvec3 HumanSystem::getWorldPosition(const HumanData& human) const
 	{
 		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
-			danikk_engine::formatFatalError("Human % references inactive WorldBody %", human.id, human.world_body_id);
+			danikk_space_engine::formatFatalError("Human % references inactive WorldBody %", human.id, human.world_body_id);
 		const WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
 		return body.position + body.rotation * human.body_local_position;
 	}

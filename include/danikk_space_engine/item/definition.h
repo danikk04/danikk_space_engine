@@ -1,7 +1,7 @@
 #pragma once
 
-#include <danikk_engine/mesh.h>
-#include <danikk_engine/texture.h>
+#include <danikk_space_engine/render/mesh.h>
+#include <danikk_space_engine/render/texture.h>
 #include <danikk_space_engine/item/category.h>
 
 namespace danikk_space_engine

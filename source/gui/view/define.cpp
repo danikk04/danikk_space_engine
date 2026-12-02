@@ -1,3 +1,4 @@
+#include <danikk_space_engine/app/runtime.h>
 #include <utility>
 
 #include <danikk_space_engine/gui/view/gui.h>
@@ -5,7 +6,7 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
-#include <danikk_engine/input.h>
+#include <danikk_space_engine/app/input.h>
 #include <danikk_space_engine/gui/view/gui_internal.h>
 
 namespace danikk_space_engine
@@ -124,7 +125,7 @@ namespace danikk_space_engine
 		if(WorldActionSystem::getCategoryCount() > gui_detail::WorldActionCatalogWindow::category_capacity
 			|| WorldActionSystem::getActionCount() > gui_detail::WorldActionCatalogWindow::item_capacity)
 		{
-			danikk_engine::formatFatalError("World-action catalog exceeds GUI widget capacity");
+			danikk_space_engine::formatFatalError("World-action catalog exceeds GUI widget capacity");
 		}
 		data->world_action_catalog.category_buttons.resize(WorldActionSystem::getCategoryCount());
 		data->world_action_catalog.category_labels.resize(WorldActionSystem::getCategoryCount());

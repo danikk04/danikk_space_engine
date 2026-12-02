@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/id.h>
-#include <danikk_engine/texture.h>
+#include <danikk_space_engine/render/texture.h>
 
 namespace danikk_space_engine
 {
@@ -32,7 +32,7 @@ namespace danikk_space_engine
 		/** @brief Display/debug name of the skin. */
 		const char* name = "";
 		/** @brief Skin atlas texture; null for the fallback skin. */
-		danikk_engine::Texture* texture = nullptr;
+		Texture* texture = nullptr;
 		/** @brief Classic or slim arm geometry expected by this skin's UV layout. */
 		HumanSkinModelType model_type = HumanSkinModelType::classic;
 

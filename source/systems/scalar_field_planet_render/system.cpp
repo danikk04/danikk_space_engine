@@ -76,7 +76,7 @@ namespace danikk_space_engine
 		const int required_volume_side = samples_per_lod * maximum_lod_count;
 		if(maximum_atlas_side < required_volume_side)
 		{
-			danikk_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
+			danikk_space_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
 		}
 
 		local_terrain_shader.load("scalar_field_planet_lod");

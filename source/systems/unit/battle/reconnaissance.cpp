@@ -1,8 +1,8 @@
 #include <cmath>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include <danikk_engine/danikk_engine.h>
-#include <danikk_engine/profiler.h>
+#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/unit/internal/battle.h>
@@ -66,7 +66,7 @@ namespace danikk_space_engine::unit_system_internal
 			++i;
 		}
 
-		const uint32 now = danikk_engine::getMsTimestamp();
+		const uint32 now = danikk_space_engine::getMsTimestamp();
 		for(UnitSearchCandidate& candidate : candidates)
 		{
 			UnitAgentState& agent = *candidate.agent;

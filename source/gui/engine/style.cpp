@@ -2,14 +2,14 @@
 
 #include <danikk_space_engine/gui/engine/style.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_engine/matrix/pos.h>
-#include <danikk_engine/matrix/uv.h>
+#include <danikk_space_engine/render/matrix/pos.h>
+#include <danikk_space_engine/render/matrix/uv.h>
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	using namespace internal;
 
 	BorderDrawStyle default_border_draw_style;

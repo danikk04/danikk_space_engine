@@ -1,6 +1,6 @@
 #include <danikk_space_engine/systems/world_action/system.h>
 
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 
 namespace danikk_space_engine
 {
@@ -46,7 +46,7 @@ namespace danikk_space_engine
 		const WorldActionDefinition* definitions = getDefinitions(count);
 		if(id >= count)
 		{
-			danikk_engine::formatFatalError("Invalid world action ID %", id);
+			danikk_space_engine::formatFatalError("Invalid world action ID %", id);
 		}
 		return definitions[id];
 	}
@@ -57,7 +57,7 @@ namespace danikk_space_engine
 		const WorldActionCategoryDefinition* categories = getCategories(count);
 		if(index >= count)
 		{
-			danikk_engine::formatFatalError("Invalid world action category index %", index);
+			danikk_space_engine::formatFatalError("Invalid world action category index %", index);
 		}
 		return categories[index];
 	}
@@ -105,7 +105,7 @@ namespace danikk_space_engine
 			{
 				return index + 1;
 			}
-			danikk_engine::formatFatalError(
+			danikk_space_engine::formatFatalError(
 				"World action index % is out of range for category %", index, category_id);
 		}
 		for(uint32 id = 1; id < count; ++id)
@@ -120,7 +120,7 @@ namespace danikk_space_engine
 			}
 			index--;
 		}
-		danikk_engine::formatFatalError(
+		danikk_space_engine::formatFatalError(
 			"World action index % is out of range for category %", index, category_id);
 		return no_world_action;
 	}

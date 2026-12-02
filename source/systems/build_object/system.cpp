@@ -1,7 +1,7 @@
 #include <danikk_space_engine/systems/build_object/system.h>
 
 #include <danikk_framework/log.h>
-#include <danikk_engine/danikk_engine.h>
+#include <danikk_space_engine/app/runtime.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -31,11 +31,11 @@ namespace danikk_space_engine
 	BuildObjectId BuildObjectSystem::createBuildObject(WorldBodyId world_body_id)
 	{
 		if(!world.getWorldBodySystem().isWorldBodyActive(world_body_id))
-			danikk_engine::formatFatalError("Cannot attach a BuildObject to inactive WorldBody %", world_body_id);
+			danikk_space_engine::formatFatalError("Cannot attach a BuildObject to inactive WorldBody %", world_body_id);
 		while(world_body_to_build_object.size() <= world_body_id)
 			world_body_to_build_object.push(static_cast<BuildObjectId>(-1));
 		if(world_body_to_build_object[world_body_id] != static_cast<BuildObjectId>(-1))
-			danikk_engine::formatFatalError("WorldBody % already has a BuildObject", world_body_id);
+			danikk_space_engine::formatFatalError("WorldBody % already has a BuildObject", world_body_id);
 		const BuildObjectId id = build_objects.create();
 		BuildObject& object = build_objects[id];
 		object.world_body_id = world_body_id;
@@ -81,13 +81,13 @@ namespace danikk_space_engine
 
 	BuildObject& BuildObjectSystem::getBuildObject(BuildObjectId id)
 	{
-		if(!build_objects.isActive(id)) danikk_engine::formatFatalError("Invalid BuildObject ID %", id);
+		if(!build_objects.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
 		return build_objects[id];
 	}
 
 	const BuildObject& BuildObjectSystem::getBuildObject(BuildObjectId id) const
 	{
-		if(!build_objects.isActive(id)) danikk_engine::formatFatalError("Invalid BuildObject ID %", id);
+		if(!build_objects.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
 		return build_objects[id];
 	}
 

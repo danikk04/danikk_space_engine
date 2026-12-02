@@ -1,12 +1,13 @@
 #pragma once
-#include <danikk_engine/internal/global_usings.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/app/runtime.h>
+#include <danikk_space_engine/default.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/gui/engine/font.h>
 #include <danikk_space_engine/gui/engine/internal/anchor.h>
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	struct DrawStyle
 	{
 		Shader* shader = nullptr;

@@ -1,14 +1,14 @@
 #pragma once
 
-#include <danikk_engine/internal/global_usings.h>
-#include <danikk_engine/shader.h>
+#include <danikk_space_engine/default.h>
+#include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/gui/engine/internal/font.h>
-#include <danikk_engine/color.h>
-#include <danikk_engine/dynamic_mesh.h>
+#include <danikk_space_engine/render/color.h>
+#include <danikk_space_engine/render/dynamic_mesh.h>
 
 namespace danikk_space_engine
 {
-	using namespace danikk_engine;
+
 	class TextStyle;
 	/** @brief CPU and GPU geometry for one font atlas texture page. */
 	struct FontMeshBatch
