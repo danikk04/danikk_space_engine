@@ -2,7 +2,7 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/gui/engine/internal/font.h>
+#include <danikk_framework/matrix.h>
 #include <danikk_space_engine/render/color.h>
 #include <danikk_space_engine/render/dynamic_mesh.h>
 
@@ -38,8 +38,37 @@ namespace danikk_space_engine
 
 	class Font
 	{
-		/** @brief Font metadata, rasterized pages, and lazily created glyph atlases owned by this font. */
-		internal::FontData data;
+		static constexpr size_t atlas_axis_size = 2048;
+		static constexpr size_t atlas_size = atlas_axis_size * atlas_axis_size;
+		static constexpr size_t char_axis_size = 128;
+		static constexpr size_t char_axis_count = atlas_axis_size / char_axis_size;
+		static constexpr size_t char_atlas_count = char_axis_count * char_axis_count;
+
+		struct CharAtlas
+		{
+			uint32 gl_handle = 0;
+		};
+
+		struct RasterizedPage
+		{
+			danikk_framework::FixedRefMatrix<uint8> atlas;
+			uvec2 start_offset;
+			uvec2 char_size;
+			uvec2 char_offset;
+			uvec2 char_code_range;
+			uvec2 margin;
+			int row_char_count;
+		};
+
+		DynamicArray<RasterizedPage> rasterized_pages;
+		DynamicArray<CharAtlas> char_atlases;
+
+		void releaseResources();
+		void releaseRasterizedPageIfReady(RasterizedPage& page);
+		CharAtlas& getCharacterAtlas(uint32 atlas_index);
+		vec2 getCharacterAtlasUVScale(uint32 character) const;
+		static uvec2 getCharacterPixelSize(const RasterizedPage& page);
+		static vec2 getCharacterAtlasUV(uint32 character);
 	public:
 		Font() = default;
 

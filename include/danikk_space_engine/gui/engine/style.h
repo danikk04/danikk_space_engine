@@ -3,7 +3,7 @@
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/gui/engine/font.h>
-#include <danikk_space_engine/gui/engine/internal/anchor.h>
+#include <danikk_space_engine/gui/engine/anchor.h>
 
 namespace danikk_space_engine
 {

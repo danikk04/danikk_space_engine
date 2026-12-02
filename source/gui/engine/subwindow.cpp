@@ -1,4 +1,4 @@
-#include <danikk_space_engine/gui/engine/subwindow/subwindow.h>
+#include <danikk_space_engine/gui/engine/subwindow.h>
 
 namespace danikk_space_engine
 {
