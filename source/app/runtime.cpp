@@ -1,3 +1,6 @@
+#include <atomic>
+#include <chrono>
+
 #include <danikk_framework/argv.h>
 #include <danikk_framework/datetime.h>
 #include <danikk_framework/filesystem.h>
@@ -17,10 +20,11 @@ namespace danikk_space_engine
 	namespace
 	{
 		uint32 measured_fps = 0;
-		float game_time = 0.0f;
-		double ms_timestamp_seconds = 0.0;
-		uint32 ms_timestamp = 1;
-		uint32 frame_count = 0;
+		std::atomic<float> game_time = 0.0f;
+		double tick_timestamp_seconds = 0.0;
+		std::atomic<uint32> frame_timestamp_ms = 0;
+		std::atomic<uint32> tick_timestamp_ms = 0;
+		std::atomic<uint64> frame_count = 0;
 	}
 
 	void baseInit()
@@ -38,17 +42,22 @@ namespace danikk_space_engine
 
 	float gameTime()
 	{
-		return game_time;
+		return game_time.load();
 	}
 
-	uint32 getMsTimestamp()
+	uint32 getTimeStampMsFrame()
 	{
-		return ms_timestamp;
+		return frame_timestamp_ms.load();
+	}
+
+	uint32 getTimeStampMsTick()
+	{
+		return tick_timestamp_ms.load();
 	}
 
 	float getTimeFactor()
 	{
-		return glm::cos(game_time * 2.0f * pi);
+		return glm::cos(game_time.load() * 2.0f * pi);
 	}
 
 	uint32 getFPS()
@@ -68,7 +77,7 @@ namespace danikk_space_engine
 
 	uint64 frameCount()
 	{
-		return frame_count;
+		return frame_count.load();
 	}
 
 	namespace internal
@@ -80,10 +89,17 @@ namespace danikk_space_engine
 
 		void advanceRuntimeFrame()
 		{
-			game_time += target_fd;
-			ms_timestamp_seconds += static_cast<double>(getTargetFrameDelay());
-			ms_timestamp = static_cast<uint32>(static_cast<uint64>(ms_timestamp_seconds * 1000.0));
-			frame_count++;
+			using Clock = std::chrono::steady_clock;
+			const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch());
+			frame_timestamp_ms.store(static_cast<uint32>(elapsed.count()));
+			frame_count.fetch_add(1);
+		}
+
+		void advanceRuntimeTick()
+		{
+			game_time.store(game_time.load() + target_fd);
+			tick_timestamp_seconds += static_cast<double>(getTargetFrameDelay());
+			tick_timestamp_ms.store(static_cast<uint32>(static_cast<uint64>(tick_timestamp_seconds * 1000.0)));
 		}
 	}
 }

@@ -35,7 +35,18 @@ DECLARE_MAIN
 	world.init();
 	gui.init(world);
 	static_asset_collection.base2d_shader.use();
-	mainLoop(world);
+	startTickWorker(world);
+	try
+	{
+		mainLoop(world);
+	}
+	catch(...)
+	{
+		stopTickWorker();
+		makeGraphicsContextCurrent();
+		throw;
+	}
+	stopTickWorker();
 	makeGraphicsContextCurrent();
 	shutdownApplication(world);
 	destroyGraphicsWindow();

@@ -7,6 +7,7 @@
 
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/app/input.h>
+#include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/world.h>
 #include "internal.h"
 
@@ -39,6 +40,12 @@ namespace danikk_space_engine
 			profiler::beginFrame();
 			internal::beginInputFrame();
 			profileFramePhase("glfwPollEvents", glfwPollEvents);
+			gui.tick();
+			if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
+			{
+				exit();
+			}
+			internal::runTickOnWorker(world);
 			profileFramePhase("glClear", clearFrameBuffers);
 			frame(world);
 			internal::endInputFrame();

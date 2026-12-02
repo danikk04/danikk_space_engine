@@ -17,8 +17,11 @@ namespace danikk_space_engine
 
     float gameTime();
 
-    /** @brief Returns monotonic elapsed time in milliseconds as a wrapping uint32 timestamp. */
-    uint32 getMsTimestamp();
+    /** @brief Returns the wrapping monotonic frame timestamp in milliseconds. */
+    uint32 getTimeStampMsFrame();
+
+    /** @brief Returns simulated elapsed tick time in milliseconds. */
+    uint32 getTimeStampMsTick();
 
     float getTimeFactor();
 

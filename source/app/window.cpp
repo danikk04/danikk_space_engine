@@ -139,6 +139,11 @@ namespace danikk_space_engine
 		glfwMakeContextCurrent(window);
 	}
 
+	void releaseGraphicsContext()
+	{
+		glfwMakeContextCurrent(nullptr);
+	}
+
 	void destroyGraphicsWindow()
 	{
 		glfwDestroyWindow(window);

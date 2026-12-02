@@ -115,7 +115,7 @@ namespace danikk_space_engine::unit_system_internal
 			if(sighting.target_human_id == previous_target.human_id
 				&& sighting.target_generation_id == previous_target.generation_id) score *= 1.4f;
 
-			const uint32 now = danikk_space_engine::getMsTimestamp();
+			const uint32 now = danikk_space_engine::getTimeStampMsTick();
 			const uint32 attack_age = now - sighting.last_attack_timestamp_ms;
 			if(sighting.last_attack_timestamp_ms != 0 && attack_age <= 3000)
 			{

@@ -3,5 +3,6 @@ sources += files(
 	'input.cpp',
 	'main_loop.cpp',
 	'runtime.cpp',
+	'tick_worker.cpp',
 	'window.cpp',
 )

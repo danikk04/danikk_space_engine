@@ -23,12 +23,6 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		beginRenderStatisticsFrame();
-		gui.tick();
-		if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
-		{
-			exit();
-		}
-		world.tick();
 		gui.setWorldActionInfo(getWorldActionInfo(world.getControllerSystem()));
 		world.render();
 		renderGUI();

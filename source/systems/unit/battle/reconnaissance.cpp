@@ -66,7 +66,7 @@ namespace danikk_space_engine::unit_system_internal
 			++i;
 		}
 
-		const uint32 now = danikk_space_engine::getMsTimestamp();
+		const uint32 now = danikk_space_engine::getTimeStampMsTick();
 		for(UnitSearchCandidate& candidate : candidates)
 		{
 			UnitAgentState& agent = *candidate.agent;

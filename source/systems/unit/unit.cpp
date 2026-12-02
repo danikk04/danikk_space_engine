@@ -102,7 +102,7 @@ namespace danikk_space_engine
 
 		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
 		UnitGroup& group = impl->groups[victim.faction_id];
-		const uint32 now = danikk_space_engine::getMsTimestamp();
+		const uint32 now = danikk_space_engine::getTimeStampMsTick();
 		const glm::dvec3 attacker_position = world.getHumanSystem().getWorldPosition(*attacker_data);
 		const glm::dvec3 local_position = attacker_data->body_local_position;
 		UnitSighting* contact = nullptr;
