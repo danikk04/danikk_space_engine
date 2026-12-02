@@ -7,6 +7,16 @@
 
 namespace danikk_space_engine
 {
+	namespace internal
+	{
+		/** @brief Registers GLFW callbacks and initializes window-specific input state. */
+		void initInput(GLFWwindow* window);
+		/** @brief Clears per-frame mouse wheel state before polling events. */
+		void beginInputFrame();
+		/** @brief Updates cursor movement state after polling events. */
+		void endInputFrame();
+	}
+
 	namespace button_states
 	{
 		constexpr int free = 0;

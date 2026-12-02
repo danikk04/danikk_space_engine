@@ -4,6 +4,8 @@
 
 namespace danikk_space_engine
 {
+	void initGlObjectManager();
+
 	namespace internal
 	{
 		uint32 glGenBuffer();
@@ -18,6 +20,5 @@ namespace danikk_space_engine
 
 		void  glDeleteVertexArray(uint32 vertex_array);
 
-		void initGlObjectManager();
 	}
 }

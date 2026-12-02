@@ -1,6 +1,5 @@
 #include <danikk_space_engine/app/input.h>
 #include <danikk_space_engine/app/runtime.h>
-#include "input_internal.h"
 
 namespace danikk_space_engine
 {

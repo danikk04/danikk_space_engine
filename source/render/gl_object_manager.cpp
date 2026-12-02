@@ -118,11 +118,12 @@ namespace danikk_space_engine
 			gl_vertex_arrays.del(vertex_array);
 		}
 
-		void initGlObjectManager()
-		{
-			gl_buffers.gen_func = glGenBuffers;
-			gl_textures.gen_func = glGenTextures;
-			gl_vertex_arrays.gen_func  = glGenVertexArrays;
-		}
+	}
+
+	void initGlObjectManager()
+	{
+		internal::gl_buffers.gen_func = glGenBuffers;
+		internal::gl_textures.gen_func = glGenTextures;
+		internal::gl_vertex_arrays.gen_func = glGenVertexArrays;
 	}
 }

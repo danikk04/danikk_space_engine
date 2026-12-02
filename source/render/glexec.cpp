@@ -7,7 +7,7 @@
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/render/internal/glexec.h>
 
-namespace danikk_space_engine::internal
+namespace danikk_space_engine
 {
 	namespace
 	{
@@ -24,6 +24,8 @@ namespace danikk_space_engine::internal
 		graphics_work_active = true;
 	}
 
+	namespace internal
+	{
 	void executeGraphicsWork(std::function<void()> function)
 	{
 		if(!graphics_work_active)
@@ -77,6 +79,7 @@ namespace danikk_space_engine::internal
 		graphics_slot_available.notify_one();
 		const auto scope = Watcher::create("serviceGraphicsWork");
 		task();
+	}
 	}
 
 	void shutdownGraphicsWork()

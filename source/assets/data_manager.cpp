@@ -22,49 +22,42 @@ namespace danikk_space_engine
 
 	#define zip_is_exits data_directory.size() == 0
 
-    namespace internal
+	void initDataManager()
+	{
+		PathBuffer current_path_buffer;
+		current_path_buffer
+			.getExecutableDirectory()
+			.setFileName("data.zip");
+
+		int error;
+		data_archive = zip_open(current_path_buffer.c_string(), ZIP_RDONLY, &error);
+		if(data_archive != nullptr)
+		{
+			return;
+		}
+		formatLogWarning("DATAPATH : %", current_path_buffer.c_string());
+
+		for(index_t i = 0; i < 3; i++)
+		{
+			current_path_buffer.pushDirectory("data");
+			bool data_is_exits = exitsFile(current_path_buffer);
+			if(data_is_exits)
+			{
+				formatLogInfo("DATAPATH : %", current_path_buffer.c_string());
+				data_directory = current_path_buffer;
+				return;
+			}
+			formatLogWarning("DATAPATH : %", current_path_buffer.c_string());
+			current_path_buffer.popDirectory();
+			current_path_buffer.popDirectory();
+		}
+		danikk_space_engine::fatalError("Cant find data");
+	}
+
+	namespace internal
 	{
 		MemoryBuffer asset_load_buffer;
 		String localpath_buffer;
-
-		void initDataManager()
-		{
-			PathBuffer current_path_buffer;
-			current_path_buffer
-				.getExecutableDirectory()
-				.setFileName("data.zip");
-
-			int error;
-
-			data_archive = zip_open(current_path_buffer.c_string(), ZIP_RDONLY, &error);
-
-			if(data_archive != nullptr)
-			{
-				return;
-			}
-	    	formatLogWarning("DATAPATH : %", current_path_buffer.c_string());
-
-			//В случае ошибки нужно будет искать директорию с
-			//ресурсами в более верхних директориях.
-			for(index_t i = 0; i < 3; i++)
-			{
-				current_path_buffer.pushDirectory("data");
-				bool data_is_exits = exitsFile(current_path_buffer);
-				if(data_is_exits)
-				{
-			    	formatLogInfo("DATAPATH : %", current_path_buffer.c_string());
-					data_directory = current_path_buffer;
-					return;
-				}
-				else
-				{
-			    	formatLogWarning("DATAPATH : %", current_path_buffer.c_string());
-				}
-				current_path_buffer.popDirectory();
-				current_path_buffer.popDirectory();
-			}
-			danikk_space_engine::fatalError("Cant find data");
-		}
 
 	    bool loadDataToBuffer(const char* asset_type, const char* subdir, const char* name, const char* extension, bool is_fatal)
 	    {

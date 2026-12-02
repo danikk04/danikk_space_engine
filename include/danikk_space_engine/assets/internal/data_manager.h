@@ -5,10 +5,10 @@
 
 namespace danikk_space_engine
 {
+	void initDataManager();
+
 	namespace internal
 	{
-		void initDataManager();
-
 		bool loadDataToBuffer(const char* asset_type, const char* subdir, const char* name, const char* extension, bool is_fatal);
 
 		bool loadDataToBuffer(const char* asset_type, const char* name, const char* extension, bool is_fatal);
