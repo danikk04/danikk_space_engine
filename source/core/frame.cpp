@@ -6,11 +6,11 @@
 #include <danikk_framework/thread.h>
 
 #include <danikk_space_engine/core/profiler.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/world.h>
 #include "internal.h"
 
 namespace danikk_space_engine
@@ -37,7 +37,7 @@ namespace danikk_space_engine
 		getWindow().swapBuffers();
 	}
 
-	void frameMainLoop(World& world)
+	void frameMainLoop()
 	{
 		using Clock = std::chrono::steady_clock;
 		danikk_framework::thread_label = "FRAME";
@@ -59,7 +59,7 @@ namespace danikk_space_engine
 			}
 			internal::requestTick();
 			profileFramePhase("glClear", clearFrameBuffers);
-			frame(world);
+			getRuntime().render();
 			getInputController().endFrame();
 			profileFramePhase("glfwSwapBuffers", swapWindowBuffers);
 
@@ -69,12 +69,12 @@ namespace danikk_space_engine
 			if(elapsed >= std::chrono::seconds(1))
 			{
 				const double seconds = std::chrono::duration<double>(elapsed).count();
-				internal::setMeasuredFPS(static_cast<uint32>(completed_frames / seconds + 0.5));
+				getRuntime().setMeasuredFPS(static_cast<uint32>(completed_frames / seconds + 0.5));
 				completed_frames = 0;
 				sample_start = now;
 			}
 
-			internal::advanceRuntimeFrame();
+			getRuntime().advanceFrame();
 			profiler.endCycle();
 		}
 	}

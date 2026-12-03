@@ -1,4 +1,4 @@
-#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include "internal.h"
 #include <glad/glad.h>
 
@@ -114,7 +114,7 @@ namespace danikk_space_engine
 			const glm::vec3 right = glm::normalize(glm::cross(front, up));
 			const glm::mat3 shader_terrain_basis(terrain_basis);
 			const float vertical_scale = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
-			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
+			const glm::vec3 ray_right = right * (vertical_scale * getWindow().getRatio());
 			const glm::vec3 ray_up = up * vertical_scale;
 			const PlanetSettings& planet_settings = getPlanetSystem().getPlanetSettings(planet->settings_id);
 			const bool camera_inside_terrain = getPlanetSystem().getPlanetDensity(planet->id, camera_position,

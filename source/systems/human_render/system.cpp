@@ -1,4 +1,4 @@
-#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include <cmath>
 
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -79,7 +79,7 @@ namespace danikk_space_engine
 		const glm::dvec3 up(camera.getUp());
 		const glm::dvec3 right = glm::normalize(glm::cross(front, up));
 		const double vertical = std::tan(glm::radians(static_cast<double>(camera.vertical_fov_degrees) * 0.5));
-		const double horizontal = vertical * static_cast<double>(screen_ratio_gz);
+		const double horizontal = vertical * static_cast<double>(getWindow().getRatio());
 		const glm::dvec4 planes[6] = {
 			{front, -camera.near_clip_distance},
 			{-front, camera.far_clip_distance},

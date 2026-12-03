@@ -4,9 +4,9 @@
 
 #include <danikk_framework/thread.h>
 
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/profiler.h>
+#include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/window.h>
 #include "internal.h"
 
@@ -24,7 +24,7 @@ namespace danikk_space_engine
 
 	}
 
-	void tickMainLoop(World& world)
+	void tickMainLoop()
 	{
 		danikk_framework::thread_label = "TICK";
 		Profiler& profiler = getThreadProfiler();
@@ -49,8 +49,8 @@ namespace danikk_space_engine
 			std::exception_ptr failure;
 			try
 			{
-				world.tick();
-				internal::advanceRuntimeTick();
+				getRuntime().tick();
+				getRuntime().advanceTick();
 			}
 			catch(...)
 			{

@@ -21,7 +21,7 @@ namespace danikk_space_engine::unit_system_internal
 		void executeOrder(HumanData& data, UnitAgentState& agent, HumanState& human)
 		{
 			PROFILER_WATCH();
-			const float dt = glm::max(getTargetFrameDelay(), 0.0f);
+			const float dt = glm::max(getRuntime().getTargetFrameDelay(), 0.0f);
 			const WorldBody& body = getWorldBodySystem().getWorldBody(data.world_body_id);
 			const glm::dvec3 own_position = getHumanSystem().getWorldPosition(data);
 			human.desired_velocity = vec3(0.0f);

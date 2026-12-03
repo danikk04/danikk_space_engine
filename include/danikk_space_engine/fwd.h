@@ -13,10 +13,6 @@ namespace danikk_space_engine
 	 */
 	class ControllerSystem;
 
-	/**
-	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
-	 */
-	class World;
 	class WorldBodySystem;
 	class BuildObjectSystem;
 	class BuildPartSystem;

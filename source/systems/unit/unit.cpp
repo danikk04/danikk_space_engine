@@ -101,7 +101,7 @@ namespace danikk_space_engine
 
 		ensureUnitGroupCount(impl->groups, getFactionSystem().size());
 		UnitGroup& group = impl->groups[victim.faction_id];
-		const uint32 now = danikk_space_engine::getTimeStampMsTick();
+		const uint32 now = danikk_space_engine::getRuntime().getTimeStampMsTick();
 		const glm::dvec3 attacker_position = getHumanSystem().getWorldPosition(*attacker_data);
 		const glm::dvec3 local_position = attacker_data->body_local_position;
 		UnitSighting* contact = nullptr;
@@ -138,7 +138,7 @@ namespace danikk_space_engine
 	void UnitSystem::tick()
 	{
 		PROFILER_WATCH();
-		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
+		const float dt = glm::max(getRuntime().getTargetFrameDelay(), 0.0f);
 		ensureUnitGroupCount(impl->groups, getFactionSystem().size());
 		unit_system_internal::rebuildUnitSpatialIndex(impl->spatial_index);
 		for(UnitGroup& group : impl->groups)

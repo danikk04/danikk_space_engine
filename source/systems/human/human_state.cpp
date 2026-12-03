@@ -39,7 +39,7 @@ namespace danikk_space_engine
 	/** @brief Computes elapsed death time with modulo-safe subtraction across uint32 wraparound. */
 	uint32 HumanState::getDeathElapsedMilliseconds() const
 	{
-		return death_timestamp_ms != 0 ? danikk_space_engine::getTimeStampMsTick() - death_timestamp_ms : 0;
+		return death_timestamp_ms != 0 ? danikk_space_engine::getRuntime().getTimeStampMsTick() - death_timestamp_ms : 0;
 	}
 
 	using human_internal::moveWithGround;
@@ -59,7 +59,7 @@ namespace danikk_space_engine
 			human.up = vec3(glm::conjugate(body.rotation) * (-gravity_world / gravity_magnitude));
 		if(glm::length(human.up) < 1e-6f) human.up = vec3(0, 0, 1);
 		human.up = glm::normalize(human.up);
-		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
+		const float dt = glm::max(getRuntime().getTargetFrameDelay(), 0.0f);
 		tickInventory(human.inventory, dt);
 		if(human.damageable.getHealth() <= 0.0f)
 		{
@@ -75,7 +75,7 @@ namespace danikk_space_engine
 					glm::radians(60.0f + (danikk_framework::default_random.nextFloat() * random_offset + random_offset) * 30.0f));
 				human.arm_pose = HumanArmPose::corpse_spread;
 			}
-			human.startDeathTimestamp(danikk_space_engine::getTimeStampMsTick());
+			human.startDeathTimestamp(danikk_space_engine::getRuntime().getTimeStampMsTick());
 			human.desired_velocity = vec3(0.0f);
 			human.walk_amplitude = 0.0f;
 			using human_internal::moveWithGround;

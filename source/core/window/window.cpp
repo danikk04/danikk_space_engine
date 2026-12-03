@@ -13,9 +13,6 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
-	float screen_ratio_gz = 0.0f;
-	float screen_ratio_lz = 0.0f;
-
 	static void errorCallback(int error, const char* description)
 	{
 		(void)error;
@@ -25,7 +22,7 @@ namespace danikk_space_engine
 	static void glDebugMessageCallbackFunc(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
 		const GLchar* message, const void* userParam);
 
-	Window::Window() : handle(nullptr), window_size(ivec2(1440, 900)), framebuffer_size(ivec2(1440, 900))
+	Window::Window() : handle(nullptr), window_size(ivec2(1440, 900)), framebuffer_size(ivec2(1440, 900)), ratio(0.0f)
 	{
 	}
 
@@ -62,8 +59,7 @@ namespace danikk_space_engine
 		glfwSetWindowUserPointer(handle, this);
 		glfwGetWindowSize(handle, &window_size.x, &window_size.y);
 		glfwGetFramebufferSize(handle, &framebuffer_size.x, &framebuffer_size.y);
-		screen_ratio_gz = static_cast<float>(framebuffer_size.x) / static_cast<float>(framebuffer_size.y);
-		screen_ratio_lz = static_cast<float>(framebuffer_size.y) / static_cast<float>(framebuffer_size.x);
+		ratio = static_cast<float>(framebuffer_size.x) / static_cast<float>(framebuffer_size.y);
 		glfwMakeContextCurrent(handle);
 		glfwSetFramebufferSizeCallback(handle, framebufferSizeCallback);
 		glfwSetWindowSizeCallback(handle, windowSizeCallback);
@@ -169,6 +165,11 @@ namespace danikk_space_engine
 		return vec2(1.0f / framebuffer_size.x, 1.0f / framebuffer_size.y);
 	}
 
+	float Window::getRatio() const
+	{
+		return ratio;
+	}
+
 	void Window::framebufferSizeCallback(GLFWwindow* callback_handle, int width, int height)
 	{
 		(void)callback_handle;
@@ -178,8 +179,7 @@ namespace danikk_space_engine
 		}
 		Window& window = getWindow();
 		window.framebuffer_size = ivec2(width, height);
-		screen_ratio_gz = static_cast<float>(width) / static_cast<float>(height);
-		screen_ratio_lz = static_cast<float>(height) / static_cast<float>(width);
+		window.ratio = static_cast<float>(width) / static_cast<float>(height);
 		glViewport(0, 0, width, height);
 	}
 

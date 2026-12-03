@@ -1,33 +1,54 @@
 #pragma once
 
+#include <atomic>
+#include <thread>
+
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/core/error.h>
 
 namespace danikk_space_engine
 {
-	extern float screen_ratio_gz;
-	extern float screen_ratio_lz;
+	static constexpr size_t gl_version_major = 4;
+	static constexpr size_t gl_version_minor = 3;
 
-    static constexpr size_t gl_version_major = 4;
-    static constexpr size_t gl_version_minor = 3;
+	class Runtime
+	{
+	public:
+		~Runtime();
+		Runtime(const Runtime&) = delete;
+		Runtime& operator=(const Runtime&) = delete;
 
-    float gameTime();
+		void start();
+		void tick();
+		void render();
 
-    /** @brief Returns the wrapping monotonic frame timestamp in milliseconds. */
-    uint32 getTimeStampMsFrame();
+		float gameTime() const;
+		uint32 getTimeStampMsFrame() const;
+		uint32 getTimeStampMsTick() const;
+		float getTimeFactor() const;
+		uint32 getFPS() const;
+		float getTargetFPS() const;
+		float getTargetFrameDelay() const;
+		uint64 frameCount() const;
 
-    /** @brief Returns simulated elapsed tick time in milliseconds. */
-    uint32 getTimeStampMsTick();
+		void setMeasuredFPS(uint32 fps);
+		void advanceFrame();
+		void advanceTick();
 
-    float getTimeFactor();
+	private:
+		friend Runtime& getRuntime();
 
-    /** @brief Returns the last measured frame rate, or zero before the first measurement. */
-    uint32 getFPS();
+		Runtime();
 
-    float getTargetFPS();
+		float target_fps;
+		float target_frame_delay;
+		uint32 measured_fps;
+		std::atomic<float> game_time;
+		double tick_timestamp_seconds;
+		std::atomic<uint32> frame_timestamp_ms;
+		std::atomic<uint32> tick_timestamp_ms;
+		std::atomic<uint64> frame_count;
+		std::thread tick_thread;
+	};
 
-    float getTargetFrameDelay();
-
-    uint64 frameCount();
-
+	Runtime& getRuntime();
 }

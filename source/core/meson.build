@@ -1,5 +1,4 @@
 sources += files(
-	'application.cpp',
 	'error.cpp',
 	'input.cpp',
 	'main.cpp',

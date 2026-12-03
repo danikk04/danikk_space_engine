@@ -2,7 +2,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 
-#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include <glad/glad.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
@@ -133,7 +133,7 @@ namespace danikk_space_engine
 
 	mat4 CameraSystem::getProjectionMatrix() const
 	{
-		return glm::perspective(glm::radians(vertical_fov_degrees), screen_ratio_gz,
+		return glm::perspective(glm::radians(vertical_fov_degrees), getWindow().getRatio(),
 			projection_near_clip_distance, projection_far_clip_distance);
 	}
 

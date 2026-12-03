@@ -94,7 +94,7 @@ namespace danikk_space_engine
 				-pi_half + 0.0001f, pi_half - 0.0001f);
 		}
 
-		const float frame_delay = getTargetFrameDelay();
+		const float frame_delay = getRuntime().getTargetFrameDelay();
 		const float roll_delta = 1.5f * frame_delay;
 		if(getInputController().isKeyboardButtonDown(keyboard_buttons::q))
 			camera.rotation.z -= roll_delta;

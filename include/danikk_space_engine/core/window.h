@@ -28,6 +28,7 @@ namespace danikk_space_engine
 		ivec2 getWindowSize() const;
 		ivec2 getFramebufferSize() const;
 		vec2 getPixelSize() const;
+		float getRatio() const;
 
 	private:
 		friend Window& getWindow();
@@ -46,5 +47,6 @@ namespace danikk_space_engine
 		GLFWwindow* handle;
 		ivec2 window_size;
 		ivec2 framebuffer_size;
+		float ratio;
 	};
 }

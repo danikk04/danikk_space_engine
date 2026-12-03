@@ -28,13 +28,13 @@ namespace danikk_space_engine
 	{
 		if(state)
 		{
-			if(change_frame == frameCount())
+			if(change_frame == getRuntime().frameCount())
 			{
 				return button_state_press;
 			}
 			return button_state_hold;
 		}
-		if(change_frame == frameCount())
+		if(change_frame == getRuntime().frameCount())
 		{
 			return button_state_release;
 		}
@@ -181,6 +181,6 @@ namespace danikk_space_engine
 		{
 			button.state = true;
 		}
-		button.change_frame = static_cast<uint32>(frameCount());
+		button.change_frame = static_cast<uint32>(getRuntime().frameCount());
 	}
 }

@@ -1,4 +1,4 @@
-#include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/geometry/build_part.h>
@@ -59,7 +59,7 @@ namespace danikk_space_engine
 	{
 		const float depth = 1.0f;
 		const float half_height = tan(glm::radians(vertical_fov_degrees) * 0.5f) * depth;
-		const float half_width = half_height * screen_ratio_gz;
+		const float half_width = half_height * getWindow().getRatio();
 		const vec3 view_center(
 			(2.0f * (cell_position.x + cell_size.x * 0.5f) - 1.0f) * half_width,
 			(2.0f * (cell_position.y + cell_size.y * 0.5f) - 1.0f) * half_height,

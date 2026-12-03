@@ -124,7 +124,7 @@ namespace danikk_space_engine
 	void BulletSystem::tick()
 	{
 		PROFILER_WATCH();
-		const float delta_time = getTargetFrameDelay();
+		const float delta_time = getRuntime().getTargetFrameDelay();
 		if(delta_time <= 0.0f)
 		{
 			return;

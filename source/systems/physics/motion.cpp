@@ -40,7 +40,7 @@ namespace danikk_space_engine
 	void PhysicsSystem::integrateMotion()
 	{
 		PROFILER_WATCH();
-		const float delta_time = danikk_space_engine::getTargetFrameDelay();
+		const float delta_time = danikk_space_engine::getRuntime().getTargetFrameDelay();
 		if(delta_time <= 0.0f) return;
 
 		const WorldBodyId dragged_body_id = getDraggedWorldBodyId();

@@ -23,7 +23,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		processGUIInput();
-		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
+		const float dt = glm::max(getRuntime().getTargetFrameDelay(), 0.0f);
 		updateMessages(dt);
 		data->debug_overlay.memory_sample_timer += dt;
 		if(data->debug_overlay.memory_sample_timer >= 1.0f)
@@ -86,7 +86,7 @@ namespace danikk_space_engine
 		String text;
 		text.append(getLocalizationSystem().getText(LocalizationTextId::debug_fps_label));
 		text << ' ';
-		formatAppend(text, "%\n", getFPS());
+		formatAppend(text, "%\n", getRuntime().getFPS());
 		String world_text;
 		if(data->debug_overlay.source.writer != nullptr)
 			data->debug_overlay.source.writer(data->debug_overlay.source.source, world_text);
