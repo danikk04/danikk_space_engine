@@ -89,7 +89,7 @@ namespace danikk_space_engine
 			return;
 		}
 
-		static_asset_collection.base3d_shader.use(true);
+		getStaticAssetCollection().base3d_shader.use(true);
 		const CameraSystem& camera = world.getCameraSystem();
 		camera.applyViewMatrix();
 		camera.applyProjection();

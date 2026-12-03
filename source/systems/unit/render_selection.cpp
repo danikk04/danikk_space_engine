@@ -68,11 +68,11 @@ namespace danikk_space_engine
 		const ControllerSystem& controller = world.getControllerSystem();
 		if(controller.selected_unit_refs.size() == 0) return;
 		initializeSelectionRingMesh();
-		static_asset_collection.bullet_tracer_shader.use();
+		getStaticAssetCollection().bullet_tracer_shader.use();
 		const CameraSystem& camera = world.getCameraSystem();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		static_asset_collection.white_texture.bind();
+		getStaticAssetCollection().white_texture.bind();
 		const vec4 draw_color(1.0f);
 		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
 		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
@@ -128,6 +128,6 @@ namespace danikk_space_engine
 			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 			selection_ring_mesh.draw();
 		}
-		static_asset_collection.base3d_shader.use(true);
+		getStaticAssetCollection().base3d_shader.use(true);
 	}
 }

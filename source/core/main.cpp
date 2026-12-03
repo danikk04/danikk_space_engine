@@ -33,12 +33,12 @@ DECLARE_MAIN
 	config.load();
 	profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 	initGlObjectManager();
-	launchCheckRSSDiff(static_asset_collection.load());
+	launchCheckRSSDiff(getStaticAssetCollection().load());
 	launchCheckRSSDiff(loadHumanSkins());
 	launchCheckRSSDiff(loadMaterials());
 	world.init();
 	gui.init(world);
-	static_asset_collection.base2d_shader.use();
+	getStaticAssetCollection().base2d_shader.use();
 	std::thread tick_thread(tickMainLoop, std::ref(world));
 	try
 	{

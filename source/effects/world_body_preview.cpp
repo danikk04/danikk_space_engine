@@ -92,7 +92,7 @@ namespace danikk_space_engine
 			}
 		}
 		static Mesh preview_mesh;
-		static_asset_collection.white_texture.bind();
+		getStaticAssetCollection().white_texture.bind();
 		const mat4 world_matrix(1.0f);
 		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		drawPreviewFaces(preview_mesh, vertices, indices, vec4(0.08f, 0.35f, 1.0f, 0.55f));

@@ -105,7 +105,7 @@ namespace danikk_space_engine
 	{
 		const CameraSystem& camera = world.getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
-		static_asset_collection.base3d_shader.use();
+		getStaticAssetCollection().base3d_shader.use();
 		camera.applyProjection();
 		camera.applyViewMatrix();
 		for(BuildObjectId object_id : getUsedBuildObjectIds())

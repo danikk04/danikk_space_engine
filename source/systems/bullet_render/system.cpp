@@ -80,10 +80,10 @@ namespace danikk_space_engine
 			return;
 		}
 
-		static_asset_collection.bullet_tracer_shader.use();
+		getStaticAssetCollection().bullet_tracer_shader.use();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		static_asset_collection.white_texture.bind();
+		getStaticAssetCollection().white_texture.bind();
 		const vec4 draw_color(1, 1, 0, 1);
 		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
 		const mat4 world_matrix(1.0f);
@@ -91,7 +91,7 @@ namespace danikk_space_engine
 		tracer_geometry.setDataToMesh(tracer_mesh);
 		DefaultVertex::setAttributes();
 		tracer_mesh.draw();
-		static_asset_collection.base3d_shader.use(true);
+		getStaticAssetCollection().base3d_shader.use(true);
 	}
 
 	void BulletRenderSystem::shutdown()

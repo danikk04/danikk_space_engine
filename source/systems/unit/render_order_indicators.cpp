@@ -115,10 +115,10 @@ namespace danikk_space_engine
 		if(arrow_indices.size() == 0 && marker_indices.size() == 0) return;
 
 		static Mesh indicator_mesh;
-		static_asset_collection.bullet_tracer_shader.use();
+		getStaticAssetCollection().bullet_tracer_shader.use();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		static_asset_collection.white_texture.bind();
+		getStaticAssetCollection().white_texture.bind();
 		const mat4 world_matrix(1.0f);
 		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
 		if(arrow_indices.size() > 0)
@@ -141,6 +141,6 @@ namespace danikk_space_engine
 			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&marker_color);
 			indicator_mesh.draw();
 		}
-		static_asset_collection.base3d_shader.use(true);
+		getStaticAssetCollection().base3d_shader.use(true);
 	}
 }

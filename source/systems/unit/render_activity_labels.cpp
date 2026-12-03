@@ -141,13 +141,13 @@ namespace danikk_space_engine
 			const vec3 label_center = camera_relative_position;
 			appendBillboardQuad(panel_vertices, panel_indices, label_center, camera_right,
 				camera_up, billboard_normal, panel_width, panel_height);
-			static_asset_collection.base_font.append3DText(text_mesh, String(label),
+			getStaticAssetCollection().base_font.append3DText(text_mesh, String(label),
 				label_center + billboard_normal * 0.003f, camera_right, camera_up,
 				glyph_size, glyph_spacing);
 		}
 		if(panel_indices.size() == 0) return;
 
-		static_asset_collection.bullet_tracer_shader.use();
+		getStaticAssetCollection().bullet_tracer_shader.use();
 		camera.applyViewMatrix();
 		camera.applyProjection();
 		const mat4 world_matrix(1.0f);
@@ -159,7 +159,7 @@ namespace danikk_space_engine
 				panel_vertices.size() * sizeof(DefaultVertex) / sizeof(float),
 				panel_indices.data(), panel_indices.size());
 			DefaultVertex::setAttributes();
-			static_asset_collection.white_texture.bind();
+			getStaticAssetCollection().white_texture.bind();
 			const vec4 panel_color(0.055f, 0.065f, 0.075f, 1.0f);
 			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&panel_color);
 			panel_mesh.draw();
@@ -176,6 +176,6 @@ namespace danikk_space_engine
 			batch.mesh.draw();
 		}
 		glDepthMask(GL_TRUE);
-		static_asset_collection.base3d_shader.use(true);
+		getStaticAssetCollection().base3d_shader.use(true);
 	}
 }

@@ -8,7 +8,11 @@
 
 namespace danikk_space_engine
 {
-	StaticAssetCollection static_asset_collection;
+	StaticAssetCollection& getStaticAssetCollection()
+	{
+		static StaticAssetCollection collection;
+		return collection;
+	}
 
 	/**
 	 * @brief Initializes global render assets and the item and human-definition catalogs.

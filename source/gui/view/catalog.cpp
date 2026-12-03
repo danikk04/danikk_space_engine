@@ -67,7 +67,7 @@ namespace danikk_space_engine
 		const mat4 view = glm::lookAt(vec3(0.0f), camera_front, camera_up);
 		const mat4 camera_world = glm::inverse(view);
 		const mat4 cell_transform = camera_world * glm::translate(mat4(1.0f), view_center);
-		static_asset_collection.base3d_shader.use();
+		getStaticAssetCollection().base3d_shader.use();
 		initializeBuildPartPreviewMeshes();
 		const vec3 view_size(
 			2.0f * half_width * cell_size.x * 0.76f,
@@ -78,7 +78,7 @@ namespace danikk_space_engine
 			* glm::rotate(mat4(1.0f), glm::radians(28.0f), vec3(0.0f, 0.0f, 1.0f));
 		const mat4 world_matrix = cell_transform * glm::scale(mat4(1.0f), view_size) * rotation;
 		glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, GL_FALSE, (float*)&world_matrix);
-		static_asset_collection.white_texture.bind();
+		getStaticAssetCollection().white_texture.bind();
 		const vec4 draw_color(0.78f, 0.82f, 0.86f, 1.0f);
 		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
 		build_part_preview_meshes[static_cast<size_t>(shape)].draw();

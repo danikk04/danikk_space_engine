@@ -38,7 +38,7 @@ namespace danikk_space_engine
 		void getMinecraftPartMatrices(const HumanState& human, bool slim, const mat4& feet_matrix, mat4 (&body)[6], mat4 (&overlay)[6])
 		{
 			constexpr float minecraft_skin_pixel_size = 1.0f / 32.0f;
-			const HumanDefinition& definition = static_asset_collection.human_definition;
+			const HumanDefinition& definition = getStaticAssetCollection().human_definition;
 			const float swing = std::sin(human.walk_phase) * human.walk_amplitude;
 			const float weapon_pitch = 1.570796327f + glm::clamp(human.getWeaponAimPitch(), -0.8f, 0.8f);
 			for(size_t index = 0; index < static_cast<size_t>(HumanPart::count); ++index)
@@ -96,12 +96,12 @@ namespace danikk_space_engine
 		}
 		else
 		{
-			static_asset_collection.white_texture.bind();
+			getStaticAssetCollection().white_texture.bind();
 		}
 		mat4 body[6];
 		mat4 overlay[6];
 		human_render_internal::getMinecraftPartMatrices(human, slim, world_matrix, body, overlay);
-		HumanDefinition& definition = static_asset_collection.human_definition;
+		HumanDefinition& definition = getStaticAssetCollection().human_definition;
 		for(size_t index = 0; index < static_cast<size_t>(HumanPart::count); ++index)
 		{
 			HumanPartDefinition& part = definition.parts[index];

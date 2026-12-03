@@ -35,8 +35,8 @@ namespace danikk_space_engine
 			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&pos);
 			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
 			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&color);
-			static_asset_collection.white_texture.bind();
-			static_asset_collection.quad_mesh.draw();
+			getStaticAssetCollection().white_texture.bind();
+			getStaticAssetCollection().quad_mesh.draw();
 		}
 	}
 

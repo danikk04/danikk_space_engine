@@ -55,7 +55,7 @@ namespace danikk_space_engine
 
 	};
 
-	/** @brief Process-wide shared asset collection used by rendering and item systems. */
-	extern StaticAssetCollection static_asset_collection;
+	/** @brief Returns the process-wide shared asset collection used by rendering and item systems. */
+	StaticAssetCollection& getStaticAssetCollection();
 }
 

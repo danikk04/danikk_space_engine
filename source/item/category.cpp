@@ -75,7 +75,7 @@ namespace danikk_space_engine
 		void drawWeapon(ItemDefinition& definition, const mat4& world_matrix)
 		{
 			if(definition.mesh.isNull()) formatFatalError("Weapon item has no loaded mesh: %", definition.name);
-			if(definition.texture.isNull()) static_asset_collection.white_texture.bind();
+			if(definition.texture.isNull()) getStaticAssetCollection().white_texture.bind();
 			else definition.texture.bind();
 			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&definition.render_color);
 			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);

@@ -321,7 +321,7 @@ namespace danikk_space_engine
 				glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&style.color);
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
-				static_asset_collection.quad_mesh.draw();
+				getStaticAssetCollection().quad_mesh.draw();
 			}
 			line_char_counter++;
 		}

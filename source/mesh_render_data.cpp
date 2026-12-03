@@ -95,7 +95,7 @@ namespace danikk_space_engine
 		{
 			if(range.index_count == 0) continue;
 			MaterialDefinition& material = getMaterial(range.material_id);
-			if(material.texture == nullptr) static_asset_collection.white_texture.bind();
+			if(material.texture == nullptr) getStaticAssetCollection().white_texture.bind();
 			else material.texture->bind();
 			const vec4 draw_color(material.color, 1.0f);
 			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
