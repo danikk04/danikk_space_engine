@@ -12,4 +12,6 @@ namespace danikk_space_engine
 	{
 		danikk_framework::formatLogInfo("Shutdown SaveSystem");
 	}
+
+	SaveSystem& getSaveSystem() { static SaveSystem system; return system; }
 }

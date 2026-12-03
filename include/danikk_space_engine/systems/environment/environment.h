@@ -31,7 +31,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Samples temperature, radiation, and gravitational acceleration at world positions.
 	 *
-	 * The class keeps a reference to its owning World and evaluates each requested position on demand. Temperature and
+	 * The singleton evaluates each requested position on demand. Temperature and
 	 * radiation currently have no providers and return unavailable samples. Gravity sums every
 	 * active planet component: magnitude follows inverse-square falloff outside the nominal radius
 	 * and `surface_gravity * radius / distance` inside it. The interior formula therefore grows
@@ -40,12 +40,7 @@ namespace danikk_space_engine
 	 */
 	class EnvironmentSystem
 	{
-		/** @brief Owning World whose environmental sources are sampled. */
-		World& world;
-
 	public:
-		/** @brief Binds this environment sampler to its owning World. */
-		explicit EnvironmentSystem(World& world) : world(world) {}
 		/** @brief Logs initialization of the environment subsystem. */
 		void init();
 		/** @brief Logs shutdown of the environment subsystem. */
@@ -95,4 +90,6 @@ namespace danikk_space_engine
 		 */
 		glm::dvec3 sampleGravityAt(const glm::dvec3& world_position) const;
 	};
+
+	EnvironmentSystem& getEnvironmentSystem();
 }

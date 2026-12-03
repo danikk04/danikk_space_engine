@@ -5,7 +5,6 @@
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/localization/system.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/render/mesh.h>
 #include <glad/glad.h>
@@ -92,8 +91,8 @@ namespace danikk_space_engine
 		panel_vertices.clear();
 		panel_indices.clear();
 
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		const CameraSystem& camera = world.getCameraSystem();
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
+		const CameraSystem& camera = getCameraSystem();
 		const vec3 camera_front = glm::normalize(camera.getFront());
 		const vec3 camera_up = glm::normalize(camera.getUp());
 		const vec3 camera_right = glm::normalize(glm::cross(camera_front, camera_up));
@@ -105,12 +104,12 @@ namespace danikk_space_engine
 		constexpr float panel_padding_x = 0.05f;
 		constexpr float panel_height = 0.18f;
 
-		for(const HumanData& data : world.getHumanSystem().getHumans())
+		for(const HumanData& data : getHumanSystem().getHumans())
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(data.world_body_id)) continue;
+			if(!getWorldBodySystem().isWorldBodyActive(data.world_body_id)) continue;
 			const HumanState& human = data;
-			if(human.hasDeathTimestamp() || human.faction_id >= world.getFactionSystem().size()
-				|| world.getFactionSystem().getRelation(base_faction_ids::player, human.faction_id).type
+			if(human.hasDeathTimestamp() || human.faction_id >= getFactionSystem().size()
+				|| getFactionSystem().getRelation(base_faction_ids::player, human.faction_id).type
 					!= FactionRelationType::allied) continue;
 
 			UnitGlobalState global_state;
@@ -122,8 +121,8 @@ namespace danikk_space_engine
 				+ (character_count - 1) * glyph_spacing;
 			const float panel_width = text_width + panel_padding_x * 2.0f;
 
-			const glm::dvec3 human_position = world.getHumanSystem().getWorldPosition(data);
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(data.world_body_id);
+			const glm::dvec3 human_position = getHumanSystem().getWorldPosition(data);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(data.world_body_id);
 			vec3 human_up = vec3(body.rotation * glm::dvec3(human.up));
 			if(glm::length(human_up) <= 1e-6f) human_up = vec3(0.0f, 0.0f, 1.0f);
 			human_up = glm::normalize(human_up);

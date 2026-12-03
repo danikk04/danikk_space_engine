@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/core/input.h>
 
 #include <cmath>
@@ -21,19 +20,19 @@ namespace danikk_space_engine
 		/**
 		 * @brief Checks whether the body is eligible for the drag tool and has loaded geometry.
 		 */
-		bool canDragWorldBody(const World& world, WorldBodyId body_id)
+		bool canDragWorldBody(const WorldBodyId body_id)
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
+			if(!getWorldBodySystem().isWorldBodyActive(body_id))
 			{
 				return false;
 			}
 
-			if(world.getCameraSystem().getWorldBodyId() == body_id)
+			if(getCameraSystem().getWorldBodyId() == body_id)
 			{
 				return false;
 			}
 
-			if(world.getPlanetSystem().isPlanetWorldBody(body_id))
+			if(getPlanetSystem().isPlanetWorldBody(body_id))
 			{
 				return false;
 			}
@@ -53,7 +52,6 @@ namespace danikk_space_engine
 
 	/**
 	 * @brief Updates capture, distance, and rotation when the unified Drag action targets a WorldBody.
-	 * @param world World providing camera transforms and target body resources.
 	 * @param controller Local controller storing the captured body and local hit offset.
 	 * @param hit Current raycast hit used to begin capture on a mouse press.
 	 * @param enabled Whether the unified Drag action should process a WorldBody capture.
@@ -72,7 +70,6 @@ namespace danikk_space_engine
 	 * rotates around camera-relative axes.
 	 */
 	void WorldActionSystem::tickWorldBodyDrag(
-		World& world,
 		ControllerSystem& controller,
 		const RaycastHit& hit,
 		bool enabled,
@@ -92,11 +89,11 @@ namespace danikk_space_engine
 		if(mouse_pressed)
 		{
 			clearDrag(controller);
-			if(hit.hit && world.getWorldBodySystem().isWorldBodyActive(hit.body_id))
+			if(hit.hit && getWorldBodySystem().isWorldBodyActive(hit.body_id))
 			{
-				if(canDragWorldBody(world, hit.body_id))
+				if(canDragWorldBody(hit.body_id))
 				{
-					const WorldBody& body = world.getWorldBodySystem().getWorldBody(hit.body_id);
+					const WorldBody& body = getWorldBodySystem().getWorldBody(hit.body_id);
 					controller.dragged_world_body_id = hit.body_id;
 					controller.dragged_body_distance = hit.distance;
 					controller.dragged_hit_offset = glm::conjugate(body.rotation)
@@ -111,13 +108,13 @@ namespace danikk_space_engine
 			return;
 		}
 
-		if(!canDragWorldBody(world, body_id))
+		if(!canDragWorldBody(body_id))
 		{
 			clearDrag(controller);
 			return;
 		}
 
-		WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+		WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 		if(alt_pressed && scroll_delta != 0.0f)
 		{
 			controller.dragged_body_distance *= std::pow(1.2, static_cast<double>(scroll_delta));
@@ -125,7 +122,7 @@ namespace danikk_space_engine
 		}
 		else if(!alt_pressed && scroll_delta != 0.0f)
 		{
-			const glm::dvec3 axis = glm::normalize(glm::dvec3(world.getCameraSystem().getUp()));
+			const glm::dvec3 axis = glm::normalize(glm::dvec3(getCameraSystem().getUp()));
 			constexpr double half_angle_per_scroll = 3.14159265358979323846 / 24.0;
 			const double half_angle = static_cast<double>(scroll_delta) * half_angle_per_scroll;
 			const double sine = std::sin(half_angle);
@@ -134,8 +131,8 @@ namespace danikk_space_engine
 		}
 		if(alt_pressed && (cursor_delta.x != 0.0f || cursor_delta.y != 0.0f))
 		{
-			const glm::dvec3 camera_up = glm::normalize(glm::dvec3(world.getCameraSystem().getUp()));
-			const glm::dvec3 camera_right = glm::normalize(glm::dvec3(world.getCameraSystem().getRight()));
+			const glm::dvec3 camera_up = glm::normalize(glm::dvec3(getCameraSystem().getUp()));
+			const glm::dvec3 camera_right = glm::normalize(glm::dvec3(getCameraSystem().getRight()));
 			const double yaw_half_angle = -static_cast<double>(cursor_delta.x) * 0.5;
 			const double pitch_half_angle = -static_cast<double>(cursor_delta.y) * 0.5;
 			const glm::dquat yaw_rotation(
@@ -151,20 +148,20 @@ namespace danikk_space_engine
 			body.rotation = glm::normalize(pitch_rotation * yaw_rotation * body.rotation);
 		}
 
-		const glm::dvec3 target = world.getCameraSystem().getWorldPosition()
-			+ glm::dvec3(world.getCameraSystem().getFront()) * controller.dragged_body_distance;
+		const glm::dvec3 target = getCameraSystem().getWorldPosition()
+			+ glm::dvec3(getCameraSystem().getFront()) * controller.dragged_body_distance;
 		body.position = target - body.rotation * controller.dragged_hit_offset;
 	}
 
-	void WorldActionSystem::tickDragAction(World& world, ControllerSystem& controller,
+	void WorldActionSystem::tickDragAction(ControllerSystem& controller,
 		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed, bool mouse_released,
 		float scroll_delta,
 		bool alt_pressed, const vec2& cursor_delta)
 	{
-		tickHumanDrag(world, controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
+		tickHumanDrag(controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
 			alt_pressed ? scroll_delta : 0.0f, alt_pressed);
 		const bool dragging_human = controller.dragged_human_id != static_cast<HumanId>(-1);
-		tickWorldBodyDrag(world, controller, hit, enabled && !dragging_human,
+		tickWorldBodyDrag(controller, hit, enabled && !dragging_human,
 			mouse_down, mouse_pressed, mouse_released, scroll_delta, alt_pressed, cursor_delta);
 	}
 

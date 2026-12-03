@@ -9,16 +9,15 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
-	void BuildPartMeshGenerator::rebuildNearestDirtyMesh(World& world)
+	void BuildPartMeshGenerator::rebuildNearestDirtyMesh()
 	{
 		PROFILER_WATCH();
-		BuildObjectSystem& objects = world.getBuildObjectSystem();
-		const WorldBodySystem& bodies = world.getWorldBodySystem();
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
+		BuildObjectSystem& objects = getBuildObjectSystem();
+		const WorldBodySystem& bodies = getWorldBodySystem();
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
 		BuildObject* nearest_object = nullptr;
 		double nearest_distance_squared = std::numeric_limits<double>::infinity();
 		for(BuildObjectId id : objects.getUsedBuildObjectIds())
@@ -38,7 +37,7 @@ namespace danikk_space_engine
 		}
 		if(nearest_object != nullptr)
 		{
-			rebuildMesh(world.getBuildPartSystem(), *nearest_object);
+			rebuildMesh(getBuildPartSystem(), *nearest_object);
 			nearest_object->detail_mesh_dirty = false;
 		}
 	}

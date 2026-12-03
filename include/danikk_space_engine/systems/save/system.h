@@ -8,11 +8,9 @@ namespace danikk_space_engine
 	/** @brief Owns world-save paths and serializes persistent world data. */
 	class SaveSystem
 	{
-		World& world;
 
 	public:
-		/** @brief Binds save operations to their owning world. */
-		explicit SaveSystem(World& world) : world(world) {}
+		SaveSystem() = default;
 		/** @brief Logs initialization of the save subsystem. */
 		void init();
 		/** @brief Logs shutdown of the save subsystem. */
@@ -23,4 +21,6 @@ namespace danikk_space_engine
 		/** @brief Writes a planet's ordered terrain edits and revision to its save file. */
 		void savePlanetTerrainEdits(PlanetId planet_id);
 	};
+
+	SaveSystem& getSaveSystem();
 }

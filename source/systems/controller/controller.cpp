@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/human/human.h>
@@ -90,10 +89,12 @@ namespace danikk_space_engine
 		}
 
 		getStaticAssetCollection().base3d_shader.use(true);
-		const CameraSystem& camera = world.getCameraSystem();
+		const CameraSystem& camera = getCameraSystem();
 		camera.applyViewMatrix();
 		camera.applyProjection();
-		const RaycastHit hit = world.getRaycastSystem().castFromCamera();
-		world.getWorldActionSystem().drawEffect(active_action_id, *this, hit);
+		const RaycastHit hit = getRaycastSystem().castFromCamera();
+		getWorldActionSystem().drawEffect(active_action_id, *this, hit);
 	}
+
+	ControllerSystem& getControllerSystem() { static ControllerSystem system; return system; }
 }

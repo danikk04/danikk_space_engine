@@ -1,6 +1,5 @@
 #include <danikk_space_engine/effects/world_body_preview.h>
 
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/geometry/cube.h>
 #include <danikk_space_engine/geometry/build_part.h>
@@ -35,7 +34,6 @@ namespace danikk_space_engine
 
 	/**
 	 * @brief Creates transient sized BuildPart geometry at the proposed placement and draws it blue.
-	 * @param world World supplying camera position and placement transforms.
 	 * @param hit Surface hit that determines cube center and outward orientation.
 	 * @param shape BuildPart primitive selected for placement.
 	 * @param size Local dimensions in metres applied to the primitive.
@@ -45,7 +43,7 @@ namespace danikk_space_engine
 	 * camera-relative coordinates; this function only updates a static render mesh.
 	 */
 	void drawWorldBodyPlacementPreview(
-		World& world, const RaycastHit& hit, BuildPartShape shape, const vec3& size,
+		const RaycastHit& hit, BuildPartShape shape, const vec3& size,
 		uint8 axis, uint8 rotation_step)
 	{
 		if(!hit.hit)
@@ -53,8 +51,8 @@ namespace danikk_space_engine
 			return;
 		}
 
-		const BuildPartPlacement placement = world.getWorldActionSystem().getBuildPartPlacement(hit, shape, size, rotation_step);
-		const vec3 camera_relative_center = vec3(placement.world_position - world.getCameraSystem().getWorldPosition());
+		const BuildPartPlacement placement = getWorldActionSystem().getBuildPartPlacement(hit, shape, size, rotation_step);
+		const vec3 camera_relative_center = vec3(placement.world_position - getCameraSystem().getWorldPosition());
 		const BuildPartGeometry& geometry = getBuildPartGeometry(shape);
 
 		DynamicArray<DefaultVertex> vertices;

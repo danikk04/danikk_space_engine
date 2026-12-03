@@ -6,7 +6,6 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/unit/unit.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/render/mesh.h>
 #include <glad/glad.h>
@@ -65,28 +64,28 @@ namespace danikk_space_engine
 	/** @copydoc UnitSystem::drawSelectionIndicators */
 	void UnitSystem::drawSelectionIndicators() const
 	{
-		const ControllerSystem& controller = world.getControllerSystem();
+		const ControllerSystem& controller = getControllerSystem();
 		if(controller.selected_unit_refs.size() == 0) return;
 		initializeSelectionRingMesh();
 		getStaticAssetCollection().bullet_tracer_shader.use();
-		const CameraSystem& camera = world.getCameraSystem();
+		const CameraSystem& camera = getCameraSystem();
 		camera.applyViewMatrix();
 		camera.applyProjection();
 		getStaticAssetCollection().white_texture.bind();
 		const vec4 draw_color(1.0f);
 		glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_color);
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
 
 		for(const SelectedUnitRef& reference : controller.selected_unit_refs)
 		{
-			const HumanData* data = world.getHumanSystem().findHuman(reference.human_id);
+			const HumanData* data = getHumanSystem().findHuman(reference.human_id);
 			if(data == nullptr || data->generation_id != reference.generation_id
-				|| !world.getWorldBodySystem().isWorldBodyActive(data->world_body_id)) continue;
+				|| !getWorldBodySystem().isWorldBodyActive(data->world_body_id)) continue;
 			const HumanState& human = *data;
 			if(human.faction_id != base_faction_ids::player || human.hasDeathTimestamp()) continue;
 
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(data->world_body_id);
-			const glm::dvec3 center = world.getHumanSystem().getWorldPosition(*data);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(data->world_body_id);
+			const glm::dvec3 center = getHumanSystem().getWorldPosition(*data);
 			glm::dvec3 body_up = body.rotation * glm::dvec3(human.up);
 			if(glm::length(body_up) <= 1e-9) body_up = body.rotation * glm::dvec3(human.ground_normal);
 			if(glm::length(body_up) <= 1e-9) body_up = glm::dvec3(0.0, 0.0, 1.0);
@@ -96,7 +95,7 @@ namespace danikk_space_engine
 			const glm::dvec3 feet = center - body_up * half_height;
 			// Query the ground for every selected unit so stale grounded state cannot leave a ring floating in the air.
 			const glm::dvec3 ray_origin = center + body_up * 0.1;
-			const RaycastHit ground_hit = world.getRaycastSystem().castBody(data->world_body_id, ray_origin,
+			const RaycastHit ground_hit = getRaycastSystem().castBody(data->world_body_id, ray_origin,
 				vec3(-body_up), static_cast<float>(half_height + maximum_ground_gap + 0.25));
 			if(!ground_hit.hit) continue;
 			glm::dvec3 ground_normal = glm::dvec3(ground_hit.normal);

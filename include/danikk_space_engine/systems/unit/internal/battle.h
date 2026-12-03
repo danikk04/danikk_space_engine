@@ -5,11 +5,11 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Chooses and assigns battle behavior for one faction group. */
-	void tickBattle(World&, UnitGroup&);
+	void tickBattle(UnitGroup&);
 	/** @brief Assigns attack and pursuit orders from the group's current intelligence. */
-	void assignOrders(World&, UnitGroup&);
+	void assignOrders(UnitGroup&);
 	/** @brief Assigns investigation orders for hostile contacts lost during battle. */
-	void assignBattleSearchOrders(World&, UnitGroup&);
+	void assignBattleSearchOrders(UnitGroup&);
 	/** @brief Disperses units and scans surroundings during battle reconnaissance. */
-	void assignBattleReconnaissanceOrders(World&, UnitGroup&);
+	void assignBattleReconnaissanceOrders(UnitGroup&);
 }

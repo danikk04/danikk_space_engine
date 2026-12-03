@@ -7,16 +7,11 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 #include "internal.h"
 
 namespace danikk_space_engine
 {
-	HumanRenderSystem::HumanRenderSystem(World& world) : world(world)
-	{
-	}
-
 	void HumanRenderSystem::init()
 	{
 		minecraft_renderer.init();
@@ -41,7 +36,7 @@ namespace danikk_space_engine
 
 	mat4 HumanRenderSystem::getHumanRenderMatrix(const HumanData& human, const glm::dvec3& relative_position) const
 	{
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(human.world_body_id);
 		vec3 local_up = human.body_pose == HumanBodyPose::standing ? human.up : human.ground_normal;
 		if(glm::length(local_up) <= 1e-6f)
 		{
@@ -77,8 +72,8 @@ namespace danikk_space_engine
 	void HumanRenderSystem::render()
 	{
 		PROFILER_WATCH();
-		const HumanSystem& humans = world.getHumanSystem();
-		const CameraSystem& camera = world.getCameraSystem();
+		const HumanSystem& humans = getHumanSystem();
+		const CameraSystem& camera = getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
 		const glm::dvec3 front(camera.getFront());
 		const glm::dvec3 up(camera.getUp());
@@ -96,7 +91,7 @@ namespace danikk_space_engine
 		minecraft_renderer.beginBatch();
 		for(const HumanData& human : humans.getHumans())
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
+			if(!getWorldBodySystem().isWorldBodyActive(human.world_body_id))
 			{
 				continue;
 			}
@@ -113,4 +108,6 @@ namespace danikk_space_engine
 		}
 		minecraft_renderer.render();
 	}
+
+	HumanRenderSystem& getHumanRenderSystem() { static HumanRenderSystem system; return system; }
 }

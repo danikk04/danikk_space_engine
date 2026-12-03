@@ -6,6 +6,7 @@
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/profiler.h>
+#include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/view/world_info.h>
@@ -23,7 +24,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		beginRenderStatisticsFrame();
-		gui.setWorldActionInfo(getWorldActionInfo(world.getControllerSystem()));
+		gui.setWorldActionInfo(getWorldActionInfo(getControllerSystem()));
 		world.render();
 		renderGUI();
 	}

@@ -22,8 +22,6 @@ namespace danikk_space_engine
 	 */
 	class CameraSystem
 	{
-		/** @brief World providing input, body storage, and coordinate transforms. */
-		World& world;
 		/** @brief WorldBody carrying the camera, or invalid when no camera is bound. */
 		WorldBodyId body_id = static_cast<WorldBodyId>(-1);
 		/** @brief Camera position in the owning body's local coordinate frame. */
@@ -87,7 +85,8 @@ namespace danikk_space_engine
 		/** @brief Validates projection settings and uploads the active perspective matrix to the current shader. */
 		void applyProjection() const;
 
-		/** @brief Binds the camera system to its owning World. */
-		explicit CameraSystem(World& world) : world(world) {}
+		CameraSystem() = default;
 	};
+
+	CameraSystem& getCameraSystem();
 }

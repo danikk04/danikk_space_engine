@@ -9,13 +9,11 @@ namespace danikk_space_engine
 	/** @brief Owns construction metadata that extends selected WorldBodies. */
 	class BuildObjectSystem
 	{
-		World& world;
 		WorldResourcePool<BuildObject, BuildObjectId> build_objects{"BuildObject"};
 		/** @brief Direct WorldBodyId-to-BuildObjectId lookup; absent entries use the invalid ID. */
 		DynamicArray<BuildObjectId> world_body_to_build_object;
 
 	public:
-		explicit BuildObjectSystem(World& world) : world(world) {}
 		void init();
 		void shutdown();
 		void tick();
@@ -31,4 +29,6 @@ namespace danikk_space_engine
 		/** @brief Draws each resident combined mesh when its owning WorldBody is within 10 km. */
 		void render() const;
 	};
+
+	BuildObjectSystem& getBuildObjectSystem();
 }

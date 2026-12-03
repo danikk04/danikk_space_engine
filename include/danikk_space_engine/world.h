@@ -1,78 +1,19 @@
 #pragma once
 
-#include <danikk_space_engine/default.h>
-#include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/id.h>
-
-#include <memory>
-
 namespace danikk_space_engine
 {
 	/**
 	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
 	 *
-	 * WorldBodySystem owns body lifecycles. World orders simulation and physics updates.
+	 * World coordinates lifecycle, simulation, and rendering calls to the global systems.
 	 */
 	class World
 	{
 	public:
-		/** @brief Constructs subsystems bound to this World instance. */
-		World();
+		World() = default;
 		~World();
 		World(const World&) = delete;
 		World& operator=(const World&) = delete;
-
-		/** @brief Returns the WorldBody data container. */
-		WorldBodySystem& getWorldBodySystem();
-		const WorldBodySystem& getWorldBodySystem() const;
-		BuildObjectSystem& getBuildObjectSystem();
-		const BuildObjectSystem& getBuildObjectSystem() const;
-		BuildPartSystem& getBuildPartSystem();
-		const BuildPartSystem& getBuildPartSystem() const;
-		/** @brief Returns the environment simulation system. */
-		EnvironmentSystem& getEnvironmentSystem();
-		const EnvironmentSystem& getEnvironmentSystem() const;
-		/** @brief Returns the physics simulation system. */
-		PhysicsSystem& getPhysicsSystem();
-		const PhysicsSystem& getPhysicsSystem() const;
-		/** @brief Returns the local player controller system. */
-		ControllerSystem& getControllerSystem();
-		const ControllerSystem& getControllerSystem() const;
-		/** @brief Returns the camera system. */
-		CameraSystem& getCameraSystem();
-		const CameraSystem& getCameraSystem() const;
-		/** @brief Returns the planet and terrain system. */
-		PlanetSystem& getPlanetSystem();
-		const PlanetSystem& getPlanetSystem() const;
-		/** @brief Returns the renderer for the local scalar field window. */
-		ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();
-		/** @brief Returns the raycast system. */
-		RaycastSystem& getRaycastSystem();
-		const RaycastSystem& getRaycastSystem() const;
-		/** @brief Returns the save system. */
-		SaveSystem& getSaveSystem();
-		const SaveSystem& getSaveSystem() const;
-		/** @brief Returns the faction system. */
-		FactionSystem& getFactionSystem();
-		const FactionSystem& getFactionSystem() const;
-		/** @brief Returns the unit system. */
-		UnitSystem& getUnitSystem();
-		const UnitSystem& getUnitSystem() const;
-		/** @brief Returns the human entity system. */
-		HumanSystem& getHumanSystem();
-		const HumanSystem& getHumanSystem() const;
-		/** @brief Returns the human rendering system. */
-		HumanRenderSystem& getHumanRenderSystem();
-		const HumanRenderSystem& getHumanRenderSystem() const;
-		/** @brief Returns the projectile simulation owned by this world. */
-		BulletSystem& getBulletSystem();
-		const BulletSystem& getBulletSystem() const;
-		/** @brief Returns the bullet rendering system. */
-		BulletRenderSystem& getBulletRenderSystem();
-		const BulletRenderSystem& getBulletRenderSystem() const;
-		/** @brief Returns the system that registers and dispatches player world actions. */
-		WorldActionSystem& getWorldActionSystem();
-		const WorldActionSystem& getWorldActionSystem() const;
 
 		/**
 		 * @brief Executes current unit orders, updates UnitGroup decisions, then runs world physics.
@@ -102,8 +43,6 @@ namespace danikk_space_engine
 		 */
 		void shutdown();
 
-	private:
-		std::unique_ptr<WorldSystemContainer> system_container;
 	};
 
 }

@@ -8,7 +8,6 @@
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/item/item.h>
 #include <danikk_space_engine/systems/unit/unit.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
@@ -19,7 +18,7 @@ namespace danikk_space_engine
 		const vec3& up, const vec3& forward, FactionId faction_id)
 	{
 		PROFILER_WATCH();
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(body_id))
 			formatFatalError("Cannot create NPC on an invalid WorldBody");
 
 		HumanState initial_state;
@@ -40,7 +39,7 @@ namespace danikk_space_engine
 		weapon_slot.is_equipped = true;
 		human.arm_pose = HumanArmPose::weapon_ready;
 
-		world.getUnitSystem().registerAgent(human.id);
+		getUnitSystem().registerAgent(human.id);
 		return human.id;
 	}
 }

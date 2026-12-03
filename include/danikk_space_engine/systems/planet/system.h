@@ -10,14 +10,13 @@ namespace danikk_space_engine
 	/** @brief Owns canonical planet state, settings access, terrain queries, and terrain editing. */
 	class PlanetSystem
 	{
-		World& world;
 		danikk_framework::SparsePool64<PlanetData> planets;
 
 	public:
 		/**
-		 * @brief Creates a planet subsystem bound to its owning world.
+		 * @brief Creates the planet subsystem.
 		 */
-		explicit PlanetSystem(World& world) : world(world) {}
+		PlanetSystem() = default;
 		/**
 		 * @brief Logs initialization of the planet subsystem.
 		 */
@@ -144,5 +143,7 @@ namespace danikk_space_engine
 			const glm::dvec3& direction,
 			PlanetTerrainMode mode, double minimum_wavelength = 0.0) const;
 	};
+
+	PlanetSystem& getPlanetSystem();
 
 }

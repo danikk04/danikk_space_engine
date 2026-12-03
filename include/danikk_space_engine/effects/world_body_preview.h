@@ -8,7 +8,6 @@ namespace danikk_space_engine
 
 	/**
 	 * @brief Draws a translucent blue BuildPart shape preview at a raycast hit.
-	 * @param world World supplying the camera-relative transform and current camera position.
 	 * @param hit Raycast result defining the placement point and outward normal.
 	 * @param shape BuildPart primitive selected for placement.
 	 * @param size Local dimensions in metres applied to the primitive.
@@ -18,6 +17,6 @@ namespace danikk_space_engine
 	 * coordinates to retain precision at large world positions; no WorldBody or point is allocated.
 	 */
 	void drawWorldBodyPlacementPreview(
-		World& world, const RaycastHit& hit, BuildPartShape shape, const vec3& size,
+		const RaycastHit& hit, BuildPartShape shape, const vec3& size,
 		uint8 axis, uint8 rotation_step);
 }

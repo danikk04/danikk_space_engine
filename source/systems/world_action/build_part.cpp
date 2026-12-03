@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
 #include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/geometry/cube.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -80,7 +79,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates a BuildPart in the BuildObject selected by the placement result.
-		 * @param world World receiving body, BuildObject, and BuildPart resources.
+
 		 * @param hit Raycast result supplying placement position, normal, and optional reference part.
 		 * A terrain hit creates a WorldBody and its BuildObject; a BuildPart hit adds an
 		 * unparented part to the same BuildObject.
@@ -88,13 +87,13 @@ namespace danikk_space_engine
 		 * @return True when the part was created; false when it would overlap another part.
 		 */
 		bool createBuildPartAtHit(
-			World& world, const RaycastHit& hit, BuildPartShape shape, const vec3& size,
+			const RaycastHit& hit, BuildPartShape shape, const vec3& size,
 			uint8 rotation_step)
 		{
-			const BuildPartPlacement placement = world.getWorldActionSystem().getBuildPartPlacement(
+			const BuildPartPlacement placement = getWorldActionSystem().getBuildPartPlacement(
 				hit, shape, size, rotation_step);
 			if(placement.body_id != static_cast<WorldBodyId>(-1)
-				&& !world.getPhysicsSystem().isBuildPartPlacementClear(placement.body_id, shape,
+				&& !getPhysicsSystem().isBuildPartPlacementClear(placement.body_id, shape,
 					placement.world_position, placement.body_local_rotation, size))
 				return false;
 
@@ -104,24 +103,24 @@ namespace danikk_space_engine
 
 			if(body_id == static_cast<WorldBodyId>(-1))
 			{
-				body_id = world.getWorldBodySystem().createWorldBody();
-				WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+				body_id = getWorldBodySystem().createWorldBody();
+				WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 				body.faction_id = base_faction_ids::player;
 				body.position = anchor_world_position;
 				body.mass = 1.0;
 				body.collision_radius = 0.0;
-				build_object_id = world.getBuildObjectSystem().createBuildObject(body_id);
+				build_object_id = getBuildObjectSystem().createBuildObject(body_id);
 			}
 
-			WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
-			if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
+			WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
+			if(!getBuildObjectSystem().isBuildObjectActive(build_object_id))
 			{
 				return false;
 			}
 			const glm::dquat inverse_body_rotation = glm::conjugate(body.rotation);
 			const glm::dvec3 body_local_position = inverse_body_rotation
 				* (anchor_world_position - body.position);
-			world.getBuildPartSystem().createBuildPart(build_object_id, shape,
+			getBuildPartSystem().createBuildPart(build_object_id, shape,
 				body_local_position, placement.body_local_rotation, size);
 			double shape_radius = 0.0;
 			const BuildPartGeometry& geometry = getBuildPartGeometry(shape);
@@ -142,42 +141,42 @@ namespace danikk_space_engine
 
 	}
 
-	WorldActionResult WorldActionSystem::applyCreateBody(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyCreateBody(const RaycastHit& hit,
 		const vec3& build_part_size, uint8 build_part_rotation_step)
 	{
 		if(!hit.hit)
 		{
 			return WorldActionResult();
 		}
-		if(!createBuildPartAtHit(world, hit, BuildPartShape::cube,
+		if(!createBuildPartAtHit(hit, BuildPartShape::cube,
 			build_part_size, build_part_rotation_step)) gui.addMessage(
 				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}
 
-	WorldActionResult WorldActionSystem::applyCreateSlope(World& world, const RaycastHit& hit,
+	WorldActionResult WorldActionSystem::applyCreateSlope(const RaycastHit& hit,
 		const vec3& build_part_size, uint8 build_part_rotation_step)
 	{
 		if(!hit.hit)
 		{
 			return WorldActionResult();
 		}
-		if(!createBuildPartAtHit(world, hit, BuildPartShape::slope,
+		if(!createBuildPartAtHit(hit, BuildPartShape::slope,
 			build_part_size, build_part_rotation_step)) gui.addMessage(
 				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}
 
-	void WorldActionSystem::drawCubeEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
+	void WorldActionSystem::drawCubeEffect(const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawWorldBodyPlacementPreview(world, hit, BuildPartShape::cube,
+		drawWorldBodyPlacementPreview(hit, BuildPartShape::cube,
 			controller.build_part_size, controller.build_part_size_axis,
 			controller.build_part_rotation_step);
 	}
 
-	void WorldActionSystem::drawSlopeEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
+	void WorldActionSystem::drawSlopeEffect(const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawWorldBodyPlacementPreview(world, hit, BuildPartShape::slope,
+		drawWorldBodyPlacementPreview(hit, BuildPartShape::slope,
 			controller.build_part_size, controller.build_part_size_axis,
 			controller.build_part_rotation_step);
 	}

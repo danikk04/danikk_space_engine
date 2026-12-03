@@ -88,7 +88,7 @@ namespace danikk_space_engine::collision_internal
 
 	/**
 	 * @brief Builds convex per-part proxies and aggregate inverse mass/inertia for a body.
-	 * @param world World supplying BuildPart triangles.
+
 	 * @param id Body ID to convert into collision proxies.
 	 * @param dragged_id Body treated as kinematic by assigning zero inverse mass and inertia.
 	 * @return Proxies for parts with at least four unique valid vertices, plus a
@@ -96,7 +96,7 @@ namespace danikk_space_engine::collision_internal
 	 * Mesh vertices are rotated offsets from the body origin, avoiding addition of
 	 * large world-space coordinates during SAT tests.
 	 */
-	BodyCollider createCollider(const World& world, WorldBodyId id, WorldBodyId dragged_id);
+	BodyCollider createCollider(WorldBodyId id, WorldBodyId dragged_id);
 
 	/**
 	 * @brief Tests two convex BuildPart proxies with bounding spheres and the separating-axis theorem.

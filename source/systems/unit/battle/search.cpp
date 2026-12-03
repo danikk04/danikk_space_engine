@@ -4,8 +4,8 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Sends units to investigate lost hostile contacts during battle reconnaissance. */
-	void assignBattleSearchOrders(World& world, UnitGroup& group)
+	void assignBattleSearchOrders(UnitGroup& group)
 	{
-		assignSearchTasks(world, group, UnitSearchTaskType::lost_contact);
+		assignSearchTasks(group, UnitSearchTaskType::lost_contact);
 	}
 }

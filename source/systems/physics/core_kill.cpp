@@ -1,7 +1,6 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/physics/physics.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/physics/internal.h>
 
@@ -48,21 +47,21 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		DynamicArray<PlanetCoreTarget> planets;
-		const DynamicArray<WorldBodyId> world_body_ids(world.getWorldBodySystem().getUsedWorldBodyIds());
-		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
+		const DynamicArray<WorldBodyId> world_body_ids(getWorldBodySystem().getUsedWorldBodyIds());
+		for(const PlanetData& planet : getPlanetSystem().getPlanets())
 			planets.push(PlanetCoreTarget{
-				world.getWorldBodySystem().getWorldBody(planet.world_body_id).position});
+				getWorldBodySystem().getWorldBody(planet.world_body_id).position});
 		if(planets.size() == 0) return;
 
 		DynamicArray<WorldBodyId> bodies_to_destroy;
 		for(WorldBodyId body_id : world_body_ids)
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) continue;
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
-			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(body_id);
+			if(!getWorldBodySystem().isWorldBodyActive(body_id)) continue;
+			const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
+			const BuildObjectId object_id = getBuildObjectSystem().findBuildObjectId(body_id);
 			const bool has_build_parts = object_id != static_cast<BuildObjectId>(-1)
-				&& world.getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() > 0;
-			if(world.getPlanetSystem().isPlanetWorldBody(body_id)
+				&& getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() > 0;
+			if(getPlanetSystem().isPlanetWorldBody(body_id)
 				|| (!has_build_parts && body.collision_radius <= 0.0))
 			{
 				continue;
@@ -71,7 +70,7 @@ namespace danikk_space_engine
 		}
 		for(WorldBodyId body_id : bodies_to_destroy)
 		{
-			world.getWorldBodySystem().destroyWorldBody(body_id);
+			getWorldBodySystem().destroyWorldBody(body_id);
 		}
 	}
 }

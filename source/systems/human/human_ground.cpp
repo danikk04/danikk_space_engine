@@ -6,7 +6,6 @@
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/item/item.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/human/internal.h>
 
@@ -31,7 +30,7 @@ namespace danikk_space_engine::human_internal
 		 * @param maximum_drop Maximum downward support probe distance.
 		 * @return True if a walkable surface supports the character within the probe interval.
 		 */
-		bool findPlanetGroundPosition(World& world, PlanetId planet_id,
+		bool findPlanetGroundPosition(PlanetId planet_id,
 			const vec3& up, float human_height,
 			const glm::dvec3& proposed, glm::dvec3& supported, vec3& surface_normal,
 			float step_height, float maximum_drop)
@@ -42,7 +41,7 @@ namespace danikk_space_engine::human_internal
 			const glm::dvec3 bottom_center = proposed - glm::dvec3(up) * half_axis;
 			const auto densityAtOffset = [&](double offset)
 			{
-				return world.getPlanetSystem().getPlanetDensity(planet_id,
+				return getPlanetSystem().getPlanetDensity(planet_id,
 					bottom_center + glm::dvec3(up) * offset,
 					PlanetTerrainMode::cave_field_with_edits);
 			};
@@ -71,9 +70,9 @@ namespace danikk_space_engine::human_internal
 			{
 				glm::dvec3 offset(0.0);
 				offset[axis] = gradient_step;
-				gradient[axis] = (world.getPlanetSystem().getPlanetDensity(planet_id,
+				gradient[axis] = (getPlanetSystem().getPlanetDensity(planet_id,
 					contact_position + offset, PlanetTerrainMode::cave_field_with_edits)
-					- world.getPlanetSystem().getPlanetDensity(planet_id,
+					- getPlanetSystem().getPlanetDensity(planet_id,
 						contact_position - offset, PlanetTerrainMode::cave_field_with_edits))
 					/ (2.0 * gradient_step);
 			}
@@ -88,7 +87,6 @@ namespace danikk_space_engine::human_internal
 
 		/**
 		 * @brief Finds a walkable support position using the planet field or a raycast on the owning body.
-		 * @param world World used for scalar-field data and raycast queries.
 		 * @param body_id WorldBody owning the character.
 		 * @param body Body whose terrain or mesh surfaces can support the character.
 		 * @param planet The already resolved planet component, or null for mesh support.
@@ -100,14 +98,14 @@ namespace danikk_space_engine::human_internal
 		 * @param maximum_drop Maximum downward distance to search for support.
 		 * @return True when a sufficiently upward-facing surface is found within the interval.
 		 */
-		bool findGroundPosition(World& world, WorldBodyId body_id, const WorldBody& body,
+		bool findGroundPosition(WorldBodyId body_id, const WorldBody& body,
 			const PlanetData* planet,
 			const vec3& up, float human_height, const glm::dvec3& proposed, glm::dvec3& supported,
 			vec3& surface_normal, float step_height = 0.5f, float maximum_drop = 0.75f)
 		{
 			PROFILER_WATCH();
 			if(planet != nullptr)
-				return findPlanetGroundPosition(world, planet->id, up, human_height,
+				return findPlanetGroundPosition(planet->id, up, human_height,
 					proposed, supported, surface_normal, step_height, maximum_drop);
 
 			const glm::dvec3 proposed_foot = proposed - glm::dvec3(up)
@@ -115,7 +113,7 @@ namespace danikk_space_engine::human_internal
 			const glm::dvec3 foot = body.position
 				+ body.rotation * proposed_foot;
 			const vec3 world_up = vec3(body.rotation * glm::dvec3(up));
-			const RaycastHit hit = world.getRaycastSystem().castBody(body_id,
+			const RaycastHit hit = getRaycastSystem().castBody(body_id,
 				foot + glm::dvec3(world_up) * static_cast<double>(step_height),
 				-world_up, step_height + maximum_drop);
 			if(!hit.hit || glm::dot(hit.normal, world_up) < minimum_ground_normal_dot) return false;
@@ -133,7 +131,6 @@ namespace danikk_space_engine::human_internal
 		 * Confirmed planet support can be reused while the capsule and terrain revision match.
 		 * A nonzero step probes its destination. Without support, the helper applies gravity
 		 * and checks the full downward travel before landing.
-		 * @param world World used by support queries.
 		 * @param body_id Owning body used for local/world coordinate conversion.
 		 * @param body Owning world body and transform.
 		 * @param human Character dimensions and grounded/fall state.
@@ -142,7 +139,7 @@ namespace danikk_space_engine::human_internal
 		 * @param gravity Gravity magnitude in units per second squared.
 		 * @param dt Simulation step duration in seconds.
 		 */
-		void moveWithGround(World& world, WorldBodyId body_id, const WorldBody& body,
+		void moveWithGround(WorldBodyId body_id, const WorldBody& body,
 			HumanState& human, glm::dvec3& position, const vec3& velocity, float gravity, float dt)
 		{
 			PROFILER_WATCH();
@@ -156,7 +153,7 @@ namespace danikk_space_engine::human_internal
 				return;
 			}
 
-			const PlanetData* planet = world.getPlanetSystem().findPlanetByWorldBodyId(body_id);
+			const PlanetData* planet = getPlanetSystem().findPlanetByWorldBodyId(body_id);
 			const float height = human.getHeight();
 			const bool cached_support = planet != nullptr && human.grounded && human.vertical_speed == 0.0f
 				&& cache.terrain_revision == planet->terrain_revision && cache.height == height
@@ -182,7 +179,7 @@ namespace danikk_space_engine::human_internal
 			glm::dvec3 supported_position = position;
 			bool has_support = cached_support;
 			if(!has_support && human.vertical_speed <= 0.0f
-				&& findGroundPosition(world, body_id, body, planet, human.up, height,
+				&& findGroundPosition(body_id, body, planet, human.up, height,
 					position, support, support_normal))
 			{
 				const double lift = glm::dot(support - position, glm::dvec3(human.up));
@@ -194,7 +191,7 @@ namespace danikk_space_engine::human_internal
 			{
 				const glm::dvec3 proposed = supported_position + step;
 				if(proposed != supported_position
-					&& findGroundPosition(world, body_id, body, planet, human.up, height,
+					&& findGroundPosition(body_id, body, planet, human.up, height,
 						proposed, support, support_normal))
 					supported_position = support;
 				setGrounded(supported_position, support_normal);
@@ -205,7 +202,7 @@ namespace danikk_space_engine::human_internal
 			const float vertical_displacement = human.vertical_speed * dt - 0.5f * gravity * dt * dt;
 			human.vertical_speed -= gravity * dt;
 			if(vertical_displacement <= 0.0f
-				&& findGroundPosition(world, body_id, body, planet, human.up, height, position,
+				&& findGroundPosition(body_id, body, planet, human.up, height, position,
 					support, support_normal, 0.0f, -vertical_displacement + 0.02f))
 			{
 				setGrounded(support, support_normal);

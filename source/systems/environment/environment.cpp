@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -16,8 +15,8 @@ namespace danikk_space_engine
 
 	void EnvironmentSystem::render() const
 	{
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		const glm::vec3 atmosphere_color = world.getPlanetSystem().getAtmosphereBackgroundColor(camera_position);
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
+		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(camera_position);
 		glClearColor(atmosphere_color.r, atmosphere_color.g, atmosphere_color.b, 1.0f);
 	}
 
@@ -63,12 +62,12 @@ namespace danikk_space_engine
 	{
 		glm::dvec3 gravity(0.0);
 
-		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
+		for(const PlanetData& planet : getPlanetSystem().getPlanets())
 		{
-			const PlanetSettings& settings = world.getPlanetSystem().getPlanetSettings(planet.settings_id);
+			const PlanetSettings& settings = getPlanetSystem().getPlanetSettings(planet.settings_id);
 			if(settings.surface_gravity <= 0.0 || settings.radius <= 0.0) continue;
 
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dvec3 toward_planet = body.position - world_position;
 			const double distance = glm::length(toward_planet);
 			if(distance <= 0.000001) continue;
@@ -80,4 +79,6 @@ namespace danikk_space_engine
 		}
 		return gravity;
 	}
+
+	EnvironmentSystem& getEnvironmentSystem() { static EnvironmentSystem system; return system; }
 }

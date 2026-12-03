@@ -8,7 +8,6 @@
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/item/definition.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/render/shader.h>
 
@@ -20,19 +19,19 @@ namespace danikk_space_engine
 	namespace
 	{
 		/** @brief Resolves a human by its independent HumanSystem identity. */
-		HumanData* getHuman(World& world, HumanId human_id)
-		{ return world.getHumanSystem().findHuman(human_id); }
+		HumanData* getHuman(HumanId human_id)
+		{ return getHumanSystem().findHuman(human_id); }
 
 		/** @brief Creates a projectile using weapon and owner parameters. */
-		bool useWeapon(World& world, HumanId owner_human_id, InventorySlot& slot, const ItemDefinition& definition)
+		bool useWeapon(HumanId owner_human_id, InventorySlot& slot, const ItemDefinition& definition)
 		{
 			if(!slot.is_equipped || slot.instance_state.weapon.cooldown > 0.0f
 				|| definition.parameters.weapon.projectile_id == projectile_definition_ids::none)
 			{
 				return false;
 			}
-			HumanData* human_data = getHuman(world, owner_human_id);
-			if(human_data == nullptr || !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id))
+			HumanData* human_data = getHuman(owner_human_id);
+			if(human_data == nullptr || !getWorldBodySystem().isWorldBodyActive(human_data->world_body_id))
 			{
 				return false;
 			}
@@ -49,23 +48,23 @@ namespace danikk_space_engine
 			const vec3 velocity = applyAngularSpread(weapon_direction, human->getSpreadDegrees()) * projectile.speed;
 			const float rate = definition.parameters.weapon.rounds_per_minute;
 			slot.instance_state.weapon.cooldown = rate > 0.0f ? 60.0f / rate : 0.25f;
-			world.getBulletSystem().spawnBullet(body_id, muzzle, velocity, owner_human_id, definition.parameters.weapon.damage, projectile.lifetime);
+			getBulletSystem().spawnBullet(body_id, muzzle, velocity, owner_human_id, definition.parameters.weapon.damage, projectile.lifetime);
 			return true;
 		}
 
 		/** @brief Poses a human's arms to hold a firearm. */
-		bool equipWeapon(World& world, HumanId owner_human_id, const ItemDefinition&)
+		bool equipWeapon(HumanId owner_human_id, const ItemDefinition&)
 		{
-			HumanState* human = getHuman(world, owner_human_id);
+			HumanState* human = getHuman(owner_human_id);
 			if(human == nullptr) return false;
 			human->arm_pose = HumanArmPose::weapon_ready;
 			return true;
 		}
 
 		/** @brief Restores a human's relaxed arm pose after unequipping a firearm. */
-		bool unequipWeapon(World& world, HumanId owner_human_id, const ItemDefinition&)
+		bool unequipWeapon(HumanId owner_human_id, const ItemDefinition&)
 		{
-			HumanState* human = getHuman(world, owner_human_id);
+			HumanState* human = getHuman(owner_human_id);
 			if(human == nullptr) return false;
 			human->arm_pose = HumanArmPose::relaxed;
 			return true;

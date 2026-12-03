@@ -1,7 +1,6 @@
 #include "internal.h"
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {

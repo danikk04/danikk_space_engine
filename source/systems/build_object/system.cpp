@@ -3,7 +3,6 @@
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
@@ -30,7 +29,7 @@ namespace danikk_space_engine
 
 	BuildObjectId BuildObjectSystem::createBuildObject(WorldBodyId world_body_id)
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(world_body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(world_body_id))
 			danikk_space_engine::formatFatalError("Cannot attach a BuildObject to inactive WorldBody %", world_body_id);
 		while(world_body_to_build_object.size() <= world_body_id)
 			world_body_to_build_object.push(static_cast<BuildObjectId>(-1));
@@ -47,7 +46,7 @@ namespace danikk_space_engine
 	{
 		if(!build_objects.isActive(id)) return;
 		BuildObject& object = build_objects[id];
-		world.getBuildPartSystem().destroyBuildPartsForObject(id);
+		getBuildPartSystem().destroyBuildPartsForObject(id);
 		if(object.detail_mesh.mesh != nullptr)
 		{
 			destroyMeshRenderData(object.detail_mesh);
@@ -98,12 +97,12 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::tick()
 	{
-		BuildPartMeshGenerator::rebuildNearestDirtyMesh(world);
+		BuildPartMeshGenerator::rebuildNearestDirtyMesh();
 	}
 
 	void BuildObjectSystem::render() const
 	{
-		const CameraSystem& camera = world.getCameraSystem();
+		const CameraSystem& camera = getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
 		getStaticAssetCollection().base3d_shader.use();
 		camera.applyProjection();
@@ -112,8 +111,8 @@ namespace danikk_space_engine
 		{
 			const BuildObject& object = getBuildObject(object_id);
 			const WorldBodyId body_id = object.world_body_id;
-			if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) continue;
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+			if(!getWorldBodySystem().isWorldBodyActive(body_id)) continue;
+			const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 			if(glm::length(body.position - camera_position) > 10000.0) continue;
 			if(object.detail_mesh.mesh == nullptr) continue;
 
@@ -127,4 +126,6 @@ namespace danikk_space_engine
 				glm::translate(mat4(1.0f), vec3(relative_position)) * rotation);
 		}
 	}
+
+	BuildObjectSystem& getBuildObjectSystem() { static BuildObjectSystem system; return system; }
 }

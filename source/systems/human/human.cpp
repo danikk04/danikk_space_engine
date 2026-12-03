@@ -1,7 +1,6 @@
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -25,7 +24,7 @@ namespace danikk_space_engine
 	HumanData& HumanSystem::createHuman(WorldBodyId body_id,
 		const glm::dvec3& body_local_position, const HumanState& initial_state)
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(body_id))
 			danikk_space_engine::formatFatalError("Cannot create a human on inactive WorldBody %", body_id);
 		HumanData& human = humans.pushCtor();
 		human = HumanData();
@@ -84,16 +83,18 @@ namespace danikk_space_engine
 
 	glm::dvec3 HumanSystem::getWorldPosition(const HumanData& human) const
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(human.world_body_id))
 			danikk_space_engine::formatFatalError("Human % references inactive WorldBody %", human.id, human.world_body_id);
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(human.world_body_id);
 		return body.position + body.rotation * human.body_local_position;
 	}
 
 	void HumanSystem::tick()
 	{
 		PROFILER_WATCH();
-		for(HumanData& human : humans) tickHumanData(human, world);
+		for(HumanData& human : humans) tickHumanData(human);
 	}
+
+	HumanSystem& getHumanSystem() { static HumanSystem system; return system; }
 
 }

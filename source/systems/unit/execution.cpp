@@ -3,7 +3,6 @@
 
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/systems/unit/internal/orders.h>
@@ -19,12 +18,12 @@ namespace danikk_space_engine::unit_system_internal
 	namespace
 	{
 		/** @brief Applies movement, look, equipment, and firing actions stored in one unit order. */
-		void executeOrder(World& world, HumanData& data, UnitAgentState& agent, HumanState& human)
+		void executeOrder(HumanData& data, UnitAgentState& agent, HumanState& human)
 		{
 			PROFILER_WATCH();
 			const float dt = glm::max(getTargetFrameDelay(), 0.0f);
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(data.world_body_id);
-			const glm::dvec3 own_position = world.getHumanSystem().getWorldPosition(data);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(data.world_body_id);
+			const glm::dvec3 own_position = getHumanSystem().getWorldPosition(data);
 			human.desired_velocity = vec3(0.0f);
 			if(agent.order.has_move_target)
 			{
@@ -53,32 +52,32 @@ namespace danikk_space_engine::unit_system_internal
 					if(item.isEmpty()) continue;
 					if(item.is_equipped && item.item_definition_id != agent.order.equip_item_definition_id)
 					{
-						if(unequipItem(world, data.id, item.item_definition_id)) item.is_equipped = false;
+						if(unequipItem(data.id, item.item_definition_id)) item.is_equipped = false;
 					}
 					if(item.item_definition_id == agent.order.equip_item_definition_id && !item.is_equipped)
-						if(equipItem(world, data.id, item.item_definition_id)) item.is_equipped = true;
+						if(equipItem(data.id, item.item_definition_id)) item.is_equipped = true;
 				}
 			if(!agent.order.should_fire) return;
 			for(InventorySlot& item : inventory->slots)
 			{
 				if(item.isEmpty() || !item.is_equipped
 					|| item.item_definition_id != agent.order.fire_item_definition_id) continue;
-				useItem(world, data.id, item);
+				useItem(data.id, item);
 				return;
 			}
 		}
 	}
 
 	/** @brief Executes current unit orders against body-local positions. */
-	void executeUnitOrders(World& world, UnitGroup& system)
+	void executeUnitOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();
 		for(UnitAgentState& agent : system.agents)
 		{
 			HumanData* human = nullptr;
-			if(!getActiveUnit(world, agent, human)) continue;
+			if(!getActiveUnit(agent, human)) continue;
 			if(human->faction_id != system.faction_id) continue;
-			executeOrder(world, *human, agent, *human);
+			executeOrder(*human, agent, *human);
 		}
 	}
 }

@@ -1,5 +1,4 @@
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/system.h>
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -24,10 +23,10 @@ namespace danikk_space_engine
 	void WorldBodySystem::destroyWorldBody(WorldBodyId id)
 	{
 		if(!isWorldBodyActive(id)) return;
-		world.getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
-		world.getHumanSystem().destroyWorldBodyHumans(id);
-		world.getBulletSystem().destroyWorldBodyBullets(id);
-		world.getPlanetSystem().destroyPlanetForWorldBody(id);
+		getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
+		getHumanSystem().destroyWorldBodyHumans(id);
+		getBulletSystem().destroyWorldBodyBullets(id);
+		getPlanetSystem().destroyPlanetForWorldBody(id);
 		world_bodies.free(id);
 	}
 
@@ -45,10 +44,10 @@ namespace danikk_space_engine
 	void WorldBodySystem::clear()
 	{
 		for(WorldBodyId id : world_bodies.usedIds())
-			world.getPlanetSystem().destroyPlanetForWorldBody(id);
+			getPlanetSystem().destroyPlanetForWorldBody(id);
 		for(WorldBodyId id : world_bodies.usedIds())
-			world.getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
-		world.getBulletSystem().clear();
+			getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
+		getBulletSystem().clear();
 		clearPools(world_bodies);
 	}
 
@@ -60,7 +59,7 @@ namespace danikk_space_engine
 	void WorldBodySystem::shutdown()
 	{
 		destroyAllWorldBodies();
-		world.getBulletSystem().clear();
+		getBulletSystem().clear();
 		releasePools(world_bodies);
 	}
 }

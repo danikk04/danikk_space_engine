@@ -16,10 +16,10 @@ namespace danikk_space_engine
 	{
 	};
 
-	using WorldActionHandler = WorldActionResult(*)(World&, const RaycastHit&, const vec3&, uint8);
-	using WorldActionEffectHandler = void(*)(World&, const ControllerSystem&, const RaycastHit&);
+	using WorldActionHandler = WorldActionResult(*)(const RaycastHit&, const vec3&, uint8);
+	using WorldActionEffectHandler = void(*)(const ControllerSystem&, const RaycastHit&);
 	using WorldActionInputHandler = bool(*)(ControllerSystem&, bool, bool, bool, float);
-	using WorldActionTickHandler = void(*)(World&, ControllerSystem&, const RaycastHit&, bool,
+	using WorldActionTickHandler = void(*)(ControllerSystem&, const RaycastHit&, bool,
 		bool, bool, bool, float, bool, const vec2&);
 	using WorldActionCameraHandler = bool(*)(const ControllerSystem&, bool, bool);
 

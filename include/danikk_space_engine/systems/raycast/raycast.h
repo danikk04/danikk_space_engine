@@ -40,7 +40,6 @@ namespace danikk_space_engine
 	/** @brief Performs ray queries against planet terrain and BuildPart geometry. */
 	class RaycastSystem
 	{
-		World& world;
 		RaycastHit castBodies(const WorldBodyId* body_ids, size_t body_count,
 			const glm::dvec3& origin, const vec3& direction, float max_distance) const;
 		/** @brief Finds a ray crossing of a planet's scalar-density surface. */
@@ -50,8 +49,7 @@ namespace danikk_space_engine
 			double& distance, glm::dvec3& normal) const;
 
 	public:
-		/** @brief Binds ray queries to the owning World. */
-		explicit RaycastSystem(World& world) : world(world) {}
+		RaycastSystem() = default;
 		/** @brief Logs initialization of the raycast subsystem. */
 		void init();
 		/** @brief Logs shutdown of the raycast subsystem. */
@@ -66,4 +64,6 @@ namespace danikk_space_engine
 		/** @brief Casts from the active camera along its forward axis. */
 		RaycastHit castFromCamera(float max_distance = 10000.0f) const;
 	};
+
+	RaycastSystem& getRaycastSystem();
 }

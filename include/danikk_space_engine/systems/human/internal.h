@@ -5,6 +5,6 @@
 #include <danikk_space_engine/systems/human/inventory.h>
 namespace danikk_space_engine::human_internal
 {
-	void moveWithGround(World&, WorldBodyId, const WorldBody&, HumanState&,
+	void moveWithGround(WorldBodyId, const WorldBody&, HumanState&,
 		glm::dvec3&, const vec3&, float, float);
 }

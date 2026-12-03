@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 
 #include <danikk_space_engine/systems/world_action/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/geometry/build_part.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -52,19 +51,19 @@ namespace danikk_space_engine
 			* (getBuildPartSupportExtent(geometry, size, terrain_local_normal) + surface_offset);
 		placement.world_rotation = placement.body_local_rotation;
 
-		if(!hit.hit_build_part || !world.getBuildPartSystem().isBuildPartActive(hit.build_part_id))
+		if(!hit.hit_build_part || !getBuildPartSystem().isBuildPartActive(hit.build_part_id))
 			return placement;
-		const BuildPart& reference_part = world.getBuildPartSystem().getBuildPart(hit.build_part_id);
-		if(!world.getBuildObjectSystem().isBuildObjectActive(reference_part.build_object_id))
+		const BuildPart& reference_part = getBuildPartSystem().getBuildPart(hit.build_part_id);
+		if(!getBuildObjectSystem().isBuildObjectActive(reference_part.build_object_id))
 		{
 			return placement;
 		}
-		const BuildObject& object = world.getBuildObjectSystem().getBuildObject(reference_part.build_object_id);
-		if(!world.getWorldBodySystem().isWorldBodyActive(object.world_body_id))
+		const BuildObject& object = getBuildObjectSystem().getBuildObject(reference_part.build_object_id);
+		if(!getWorldBodySystem().isWorldBodyActive(object.world_body_id))
 		{
 			return placement;
 		}
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(object.world_body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(object.world_body_id);
 		const glm::dquat inverse_body_rotation = glm::conjugate(body.rotation);
 		const glm::dvec3 reference_center = reference_part.body_local_position;
 		const glm::dvec3 hit_in_body = inverse_body_rotation * (hit.position - body.position);

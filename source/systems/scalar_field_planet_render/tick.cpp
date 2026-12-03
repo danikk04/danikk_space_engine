@@ -6,7 +6,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -15,9 +14,9 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::tick()
 	{
 		PROFILER_WATCH();
-		const PlanetSystem& planets = world.getPlanetSystem();
-		const WorldBodySystem& bodies = world.getWorldBodySystem();
-		const CameraSystem& camera = world.getCameraSystem();
+		const PlanetSystem& planets = getPlanetSystem();
+		const WorldBodySystem& bodies = getWorldBodySystem();
+		const CameraSystem& camera = getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
 		const PlanetData* selected_planet = nullptr;
 		glm::dvec3 window_center(0.0);

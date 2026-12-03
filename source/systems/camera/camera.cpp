@@ -1,7 +1,6 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/core/runtime.h>
 #include <glad/glad.h>
@@ -40,7 +39,7 @@ namespace danikk_space_engine
 	void CameraSystem::bind(WorldBodyId new_body_id, const glm::dvec3& new_body_local_position)
 	{
 		if(new_body_id == static_cast<WorldBodyId>(-1)
-			|| !world.getWorldBodySystem().isWorldBodyActive(new_body_id))
+			|| !getWorldBodySystem().isWorldBodyActive(new_body_id))
 		{
 			danikk_space_engine::formatFatalError("Camera must bind to an active WorldBody");
 		}
@@ -78,7 +77,7 @@ namespace danikk_space_engine
 	void CameraSystem::validateBinding() const
 	{
 		if(body_id == static_cast<WorldBodyId>(-1)
-			|| !world.getWorldBodySystem().isWorldBodyActive(body_id))
+			|| !getWorldBodySystem().isWorldBodyActive(body_id))
 		{
 			danikk_space_engine::formatFatalError("Camera is not bound to an active WorldBody");
 		}
@@ -128,7 +127,7 @@ namespace danikk_space_engine
 	glm::dvec3 CameraSystem::getWorldPosition() const
 	{
 		validateBinding();
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 		return body.position + body.rotation * body_local_position;
 	}
 
@@ -168,4 +167,6 @@ namespace danikk_space_engine
 		const mat4 projection_matrix = getProjectionMatrix();
 		glUniformMatrix4fv(shader_layouts::standard_uniform::projection, 1, GL_FALSE, (float*)&projection_matrix);
 	}
+
+	CameraSystem& getCameraSystem() { static CameraSystem system; return system; }
 }

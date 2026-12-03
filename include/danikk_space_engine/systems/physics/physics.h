@@ -10,7 +10,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Runs the fixed-step physics pipeline for the world.
 	 *
-	 * The object is owned by World and keeps no persistent simulation state. Each
+	 * The system is process-wide and keeps no persistent simulation state. Each
 	 * tick executes motion integration, removal inside planetary cores, planet
 	 * contacts, rigid-body contacts, and human capsule separation in that order.
 	 * Later contact stages do not cause an earlier stage to run again during the
@@ -18,9 +18,6 @@ namespace danikk_space_engine
 	 */
 	class PhysicsSystem
 	{
-		/** @brief Owning World whose bodies and contacts this system simulates. */
-		World& world;
-
 		/**
 		 * @brief Applies gravity and integrates position and orientation of loaded, non-planet bodies.
 		 *
@@ -75,8 +72,6 @@ namespace danikk_space_engine
 		void init();
 		/** @brief Logs shutdown of the physics subsystem. */
 		void shutdown();
-		/** @brief Binds physics to its owning World. */
-		explicit PhysicsSystem(World& world) : world(world) {}
 
 		/**
 		 * @brief Advances physics by one update step using the documented stage order.
@@ -98,4 +93,6 @@ namespace danikk_space_engine
 			const glm::dvec3& world_position, const mat4& body_local_rotation,
 			const vec3& size, double penetration_tolerance = 0.001) const;
 	};
+
+	PhysicsSystem& getPhysicsSystem();
 }

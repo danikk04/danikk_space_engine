@@ -5,11 +5,11 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Runs target selection, contact investigation, and battle reconnaissance. */
-	void tickBattle(World& world, UnitGroup& group)
+	void tickBattle(UnitGroup& group)
 	{
 		PROFILER_WATCH();
-		assignOrders(world, group);
-		assignBattleSearchOrders(world, group);
-		assignBattleReconnaissanceOrders(world, group);
+		assignOrders(group);
+		assignBattleSearchOrders(group);
+		assignBattleReconnaissanceOrders(group);
 	}
 }

@@ -5,7 +5,6 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_framework/glm.h>
 
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/math/ray.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -47,7 +46,7 @@ namespace danikk_space_engine
 	RaycastHit RaycastSystem::cast(const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
 		PROFILER_WATCH();
-		const auto& body_ids = world.getWorldBodySystem().getUsedWorldBodyIds();
+		const auto& body_ids = getWorldBodySystem().getUsedWorldBodyIds();
 		return castBodies(body_ids.begin(), body_ids.size(), origin, direction, max_distance);
 	}
 
@@ -55,7 +54,7 @@ namespace danikk_space_engine
 		const vec3& direction, float max_distance) const
 	{
 		PROFILER_WATCH();
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return RaycastHit{};
+		if(!getWorldBodySystem().isWorldBodyActive(body_id)) return RaycastHit{};
 		return castBodies(&body_id, 1, origin, direction, max_distance);
 	}
 
@@ -70,7 +69,7 @@ namespace danikk_space_engine
 		const glm::dvec3 ray_direction = direction / direction_length;
 		const auto densityAt = [&](double offset)
 		{
-			return world.getPlanetSystem().getPlanetDensity(planet_id,
+			return getPlanetSystem().getPlanetDensity(planet_id,
 				origin + ray_direction * offset, mode);
 		};
 
@@ -82,8 +81,8 @@ namespace danikk_space_engine
 			{
 				glm::dvec3 offset(0.0);
 				offset[axis] = gradient_step;
-				gradient[axis] = world.getPlanetSystem().getPlanetDensity(planet_id,
-					position + offset, mode) - world.getPlanetSystem().getPlanetDensity(
+				gradient[axis] = getPlanetSystem().getPlanetDensity(planet_id,
+					position + offset, mode) - getPlanetSystem().getPlanetDensity(
 						planet_id, position - offset, mode);
 			}
 			const double gradient_length = glm::length(gradient);
@@ -143,9 +142,8 @@ namespace danikk_space_engine
 	RaycastHit RaycastSystem::castBodies(const WorldBodyId* body_ids, size_t body_count,
 		const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
-		const World& owner = world;
-		const WorldBodySystem& world_body = owner.getWorldBodySystem();
-		const PlanetSystem& planets = owner.getPlanetSystem();
+		const WorldBodySystem& world_body = getWorldBodySystem();
+		const PlanetSystem& planets = getPlanetSystem();
 		RaycastHit result;
 		const float direction_length = glm::length(direction);
 		if(direction_length <= 0.000001f || max_distance < 0.0f) return result;
@@ -204,13 +202,13 @@ namespace danikk_space_engine
 					}
 				}
 			}
-			const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(body_id);
+			const BuildObjectId object_id = getBuildObjectSystem().findBuildObjectId(body_id);
 			if(object_id == static_cast<BuildObjectId>(-1)) continue;
-			const BuildObject& object = world.getBuildObjectSystem().getBuildObject(object_id);
+			const BuildObject& object = getBuildObjectSystem().getBuildObject(object_id);
 			for(BuildPartId part_id : object.build_part_ids)
 			{
-				if(!world.getBuildPartSystem().isBuildPartActive(part_id)) continue;
-				const BuildPart& part = world.getBuildPartSystem().getBuildPart(part_id);
+				if(!getBuildPartSystem().isBuildPartActive(part_id)) continue;
+				const BuildPart& part = getBuildPartSystem().getBuildPart(part_id);
 				const BuildPartGeometry& geometry = getBuildPartGeometry(part.shape);
 				const Ray part_local_ray{
 					vec3(local_origin - part.body_local_position), local_direction};
@@ -248,6 +246,8 @@ namespace danikk_space_engine
 	 */
 	RaycastHit RaycastSystem::castFromCamera(float max_distance) const
 	{
-		return cast(world.getCameraSystem().getWorldPosition(), world.getCameraSystem().getFront(), max_distance);
+		return cast(getCameraSystem().getWorldPosition(), getCameraSystem().getFront(), max_distance);
 	}
+
+	RaycastSystem& getRaycastSystem() { static RaycastSystem system; return system; }
 }

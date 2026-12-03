@@ -17,7 +17,6 @@ namespace danikk_space_engine
 	 * @brief Coordinates world state, simulation updates, physics, and geometry queries.
 	 */
 	class World;
-	struct WorldSystemContainer;
 	class WorldBodySystem;
 	class BuildObjectSystem;
 	class BuildPartSystem;

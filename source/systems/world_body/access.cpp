@@ -34,4 +34,6 @@ namespace danikk_space_engine
 	const WorldBody& WorldBodySystem::getWorldBody(WorldBodyId id) const { return getCheckedResource(world_bodies, id, "world body"); }
 	/** @copydoc WorldBodySystem::getWorldBodySlotCount */
 	size_t WorldBodySystem::getWorldBodySlotCount() const { return world_bodies.size(); }
+
+	WorldBodySystem& getWorldBodySystem() { static WorldBodySystem system; return system; }
 }

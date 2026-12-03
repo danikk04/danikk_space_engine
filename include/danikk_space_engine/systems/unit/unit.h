@@ -31,7 +31,7 @@ namespace danikk_space_engine
 	 * @brief Owns faction-scoped unit groups, their tactical memory, and assigned orders.
 	 *
 	 * The implementation data is private to the unit-system module and lives for the
-	 * lifetime of the owning World.
+	 * lifetime of the process-wide system singleton.
 	 */
 	class UnitSystem
 	{
@@ -40,8 +40,6 @@ namespace danikk_space_engine
 		struct Impl;
 
 	private:
-		/** @brief World whose faction and unit data this system manages. */
-		World& world;
 		/** @brief Owned implementation containing all group and tactical state. */
 		Impl* impl = nullptr;
 
@@ -54,7 +52,7 @@ namespace danikk_space_engine
 		void init();
 		/** @brief Resets unit groups and logs subsystem shutdown. */
 		void shutdown();
-		explicit UnitSystem(World& world);
+		UnitSystem();
 		~UnitSystem();
 		UnitSystem(const UnitSystem&) = delete;
 		UnitSystem& operator=(const UnitSystem&) = delete;
@@ -79,8 +77,10 @@ namespace danikk_space_engine
 		/** @brief Copies indexed human component IDs and their owning bodies for spatial systems. */
 		void collectHumanIds(DynamicArray<HumanId>& human_ids,
 			DynamicArray<WorldBodyId>& body_ids) const;
-		/** @brief Clears all faction groups when the owning world resets or shuts down. */
+		/** @brief Clears all faction groups when the coordinator resets or shuts down the world. */
 		void reset();
 	};
+
+	UnitSystem& getUnitSystem();
 
 }

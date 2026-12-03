@@ -5,7 +5,6 @@
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -58,10 +57,6 @@ namespace danikk_space_engine
 				texture = 0;
 			}
 		}
-	}
-
-	ScalarFieldPlanetRenderSystem::ScalarFieldPlanetRenderSystem(World& world) : world(world)
-	{
 	}
 
 	void ScalarFieldPlanetRenderSystem::init()
@@ -195,4 +190,6 @@ namespace danikk_space_engine
 			job.gradient.clear();
 		}
 	}
+
+	ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem() { static ScalarFieldPlanetRenderSystem system; return system; }
 }

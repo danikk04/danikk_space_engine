@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/item/item.h>
-#include <danikk_space_engine/world.h>
 
 #include "internal.h"
 

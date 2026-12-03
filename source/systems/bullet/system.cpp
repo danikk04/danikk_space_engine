@@ -9,7 +9,6 @@
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -17,12 +16,12 @@ namespace danikk_space_engine
 	{
 		constexpr HumanId no_human = static_cast<HumanId>(-1);
 
-		bool hitsWorldOrHuman(World& world, const BulletData& bullet, const WorldBody& body, double step_distance)
+		bool hitsWorldOrHuman(const BulletData& bullet, const WorldBody& body, double step_distance)
 		{
-			HumanSystem& humans = world.getHumanSystem();
+			HumanSystem& humans = getHumanSystem();
 			const glm::dvec3 start_world_position = body.position + body.rotation * bullet.body_local_position;
 			const glm::dvec3 direction = glm::normalize(body.rotation * glm::dvec3(bullet.velocity));
-			const RaycastHit hit = world.getRaycastSystem().cast(start_world_position, vec3(direction), step_distance);
+			const RaycastHit hit = getRaycastSystem().cast(start_world_position, vec3(direction), step_distance);
 			double nearest = hit.hit ? hit.distance : step_distance;
 			double nearest_suppression_distance = nearest;
 			HumanId victim_id = no_human;
@@ -69,21 +68,21 @@ namespace danikk_space_engine
 				HumanData* victim = humans.findHuman(victim_id);
 				if(victim != nullptr)
 				{
-					world.getUnitSystem().reportAttack(bullet.owner_human_id, victim_id);
+					getUnitSystem().reportAttack(bullet.owner_human_id, victim_id);
 					applyBallisticDamage(victim->damageable, bullet.damage);
 				}
 				return true;
 			}
 			if(suppression_target_id != no_human)
 			{
-				world.getUnitSystem().reportAttack(bullet.owner_human_id, suppression_target_id);
+				getUnitSystem().reportAttack(bullet.owner_human_id, suppression_target_id);
 			}
 			return hit.hit;
 		}
 
-		bool advanceBullet(World& world, BulletData& bullet, float delta_time)
+		bool advanceBullet(BulletData& bullet, float delta_time)
 		{
-			const WorldBodySystem& bodies = world.getWorldBodySystem();
+			const WorldBodySystem& bodies = getWorldBodySystem();
 			if(!bodies.isWorldBodyActive(bullet.world_body_id))
 			{
 				return false;
@@ -94,7 +93,7 @@ namespace danikk_space_engine
 			if(step_distance > 0.000001)
 			{
 				const WorldBody& body = bodies.getWorldBody(bullet.world_body_id);
-				if(hitsWorldOrHuman(world, bullet, body, step_distance))
+				if(hitsWorldOrHuman(bullet, body, step_distance))
 				{
 					return false;
 				}
@@ -105,13 +104,9 @@ namespace danikk_space_engine
 		}
 	}
 
-	BulletSystem::BulletSystem(World& world) : world(world)
-	{
-	}
-
 	void BulletSystem::spawnBullet(WorldBodyId body_id, const glm::dvec3& body_local_position, const vec3& velocity, HumanId owner_human_id, float damage, float lifetime)
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(body_id))
 		{
 			return;
 		}
@@ -137,7 +132,7 @@ namespace danikk_space_engine
 		size_t surviving_count = 0;
 		for(size_t index = 0; index < bullets.size(); ++index)
 		{
-			if(advanceBullet(world, bullets[index], delta_time))
+			if(advanceBullet(bullets[index], delta_time))
 			{
 				if(surviving_count != index)
 				{
@@ -181,4 +176,6 @@ namespace danikk_space_engine
 	{
 		return bullets;
 	}
+
+	BulletSystem& getBulletSystem() { static BulletSystem system; return system; }
 }

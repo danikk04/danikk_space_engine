@@ -131,7 +131,7 @@ namespace danikk_space_engine
 		const WorldActionDefinition& action = getAction(id);
 		if(action.handler != nullptr)
 		{
-			return action.handler(world, hit, build_part_size, build_part_rotation_step);
+			return action.handler(hit, build_part_size, build_part_rotation_step);
 		}
 		return WorldActionResult();
 	}
@@ -142,7 +142,7 @@ namespace danikk_space_engine
 		const WorldActionEffectHandler effect = getAction(id).effect;
 		if(effect != nullptr)
 		{
-			effect(world, controller, hit);
+			effect(controller, hit);
 		}
 	}
 
@@ -165,12 +165,12 @@ namespace danikk_space_engine
 		const WorldActionTickHandler tick_handler = getAction(id).tick;
 		if(tick_handler != nullptr)
 		{
-			tick_handler(world, controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
+			tick_handler(controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
 				scroll_delta, alt_pressed, cursor_delta);
 		}
 		else
 		{
-			tickDragAction(world, controller, hit, false, false, false, false,
+			tickDragAction(controller, hit, false, false, false, false,
 				0.0f, false, vec2(0.0f));
 		}
 	}
@@ -181,4 +181,6 @@ namespace danikk_space_engine
 		const WorldActionCameraHandler camera = getAction(id).camera;
 		return camera != nullptr && camera(controller, left_mouse_down, alt_pressed);
 	}
+
+	WorldActionSystem& getWorldActionSystem() { static WorldActionSystem system; return system; }
 }

@@ -4,7 +4,6 @@
 
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -85,12 +84,12 @@ namespace danikk_space_engine::unit_system_internal
 		}
 
 		/** @brief Scores a visible or remembered hostile using hit chance, threat, urgency, and team focus. */
-		float scoreTarget(World& world, const UnitSighting& sighting, HumanData& own_data,
+		float scoreTarget(const UnitSighting& sighting, HumanData& own_data,
 			const HumanState& human, const UnitTarget& previous_target, const glm::dvec3& own_position,
 			const glm::dvec3& target_position, const WorldBody& body,
 			const DynamicArray<TargetAllocation>& allocations)
 		{
-			const HumanData* target_data = world.getHumanSystem().findHuman(sighting.target_human_id);
+			const HumanData* target_data = getHumanSystem().findHuman(sighting.target_human_id);
 			if(target_data == nullptr) return 0.0f;
 			const HumanState& target = *target_data;
 			const glm::dvec3 offset = target_position - own_position;
@@ -163,7 +162,7 @@ namespace danikk_space_engine::unit_system_internal
 
 	/** @brief Finds the inventory component on an NPC's point, if one is attached. */
 	/** @brief Fills one unit's attack, movement, look, and equipment commands from faction intel. */
-	void assignOrder(World& world, UnitGroup& system, HumanData& human_data,
+	void assignOrder(UnitGroup& system, HumanData& human_data,
 		UnitAgentState& agent, HumanState& human,
 		DynamicArray<TargetAllocation>& allocations)
 	{
@@ -171,19 +170,19 @@ namespace danikk_space_engine::unit_system_internal
 		const UnitTarget previous_target{agent.order.target_human_id,
 			agent.order.target_generation_id};
 		agent.order.clear();
-		const glm::dvec3 own_position = world.getHumanSystem().getWorldPosition(human_data);
+		const glm::dvec3 own_position = getHumanSystem().getWorldPosition(human_data);
 		const WorldBodyId own_body_id = human_data.world_body_id;
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(own_body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(own_body_id);
 		const UnitSighting* best = nullptr;
 		float best_score = -1.0f;
 		for(const UnitSighting& sighting : known_sightings)
 		{
 			if(sighting.faction_id != human.faction_id || !isRecentSighting(sighting)
-				|| !isValidSighting(world, sighting)) continue;
-			const HumanData* sighted = world.getHumanSystem().findHuman(sighting.target_human_id);
+				|| !isValidSighting(sighting)) continue;
+			const HumanData* sighted = getHumanSystem().findHuman(sighting.target_human_id);
 			if(sighted == nullptr || sighted->world_body_id != own_body_id) continue;
-			const glm::dvec3 target_position = world.getHumanSystem().getWorldPosition(*sighted);
-			const float score = scoreTarget(world, sighting, human_data, human, previous_target,
+			const glm::dvec3 target_position = getHumanSystem().getWorldPosition(*sighted);
+			const float score = scoreTarget(sighting, human_data, human, previous_target,
 				own_position, target_position, body, allocations);
 			if(score > best_score)
 			{
@@ -196,9 +195,9 @@ namespace danikk_space_engine::unit_system_internal
 		agent.order.has_attack_target = true;
 		agent.order.target_human_id = best->target_human_id;
 		agent.order.target_generation_id = best->target_generation_id;
-		HumanData* target_data = world.getHumanSystem().findHuman(best->target_human_id);
+		HumanData* target_data = getHumanSystem().findHuman(best->target_human_id);
 		if(target_data == nullptr) return;
-		const glm::dvec3 target_position = world.getHumanSystem().getWorldPosition(*target_data);
+		const glm::dvec3 target_position = getHumanSystem().getWorldPosition(*target_data);
 		const glm::dvec3 shot_origin = own_position
 			+ body.rotation * glm::dvec3(human.up * (human.getHeight() * 0.2f));
 		const glm::dvec3 delta = target_position - shot_origin;
@@ -210,14 +209,14 @@ namespace danikk_space_engine::unit_system_internal
 			agent.order.has_equip_order = true;
 			agent.order.equip_item_definition_id = weapon->item_definition_id;
 		}
-		const RaycastHit hit = world.getRaycastSystem().cast(shot_origin, vec3(delta), static_cast<float>(distance));
+		const RaycastHit hit = getRaycastSystem().cast(shot_origin, vec3(delta), static_cast<float>(distance));
 		const bool visible = !hit.hit || hit.distance >= distance - 0.1;
 		if(visible)
 		{
 			agent.substate = UnitSubstate::attack;
 			agent.order.has_look_target = true;
 			agent.order.look_target_world = target_position;
-			rememberSighting(world, system, human.faction_id,
+			rememberSighting(system, human.faction_id,
 				UnitTarget{best->target_human_id, best->target_generation_id},
 				target_position);
 
@@ -249,16 +248,16 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Assigns commands to every active NPC using the latest faction intelligence. */
-	void assignOrders(World& world, UnitGroup& system)
+	void assignOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();
 		DynamicArray<TargetAllocation> allocations;
 		for(UnitAgentState& agent : system.agents)
 		{
 			HumanData* human = nullptr;
-			if(!getActiveUnit(world, agent, human)) continue;
+			if(!getActiveUnit(agent, human)) continue;
 			if(human->faction_id != system.faction_id) continue;
-			assignOrder(world, system, *human, agent, *human, allocations);
+			assignOrder(system, *human, agent, *human, allocations);
 		}
 	}
 }

@@ -3,7 +3,6 @@
 #include <limits>
 
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 
 #include <danikk_space_engine/systems/unit/internal/orders.h>
@@ -19,38 +18,38 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Resolves a body's current world-space position for a stored local search point. */
-	glm::dvec3 getSearchWorldPosition(const World& world, const UnitSearchLocation& location)
+	glm::dvec3 getSearchWorldPosition(const UnitSearchLocation& location)
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(location.body_id)) return glm::dvec3(std::numeric_limits<double>::max());
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(location.body_id);
+		if(!getWorldBodySystem().isWorldBodyActive(location.body_id)) return glm::dvec3(std::numeric_limits<double>::max());
+		const WorldBody& body = getWorldBodySystem().getWorldBody(location.body_id);
 		return body.position + body.rotation * location.body_local_position;
 	}
 
 	/** @brief Checks nearby indexed humans and defers destruction of visible eligible corpses. */
-	void inspectNearbyCorpses(World& world, const UnitGroup& system,
+	void inspectNearbyCorpses(const UnitGroup& system,
 		const glm::dvec3& search_position, const glm::dvec3& eye_position,
 		double search_radius_squared, WorldBodyId body_id, DynamicArray<HumanId>& pending_destruction)
 	{
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return;
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+		if(!getWorldBodySystem().isWorldBodyActive(body_id)) return;
+		const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 		const glm::dvec3 local_search_position = glm::conjugate(body.rotation)
 			* (search_position - body.position);
 		DynamicArray<HumanId> nearby_humans;
-		world.getUnitSystem().collectNearbyHumanIds(body_id, local_search_position,
+		getUnitSystem().collectNearbyHumanIds(body_id, local_search_position,
 			std::sqrt(search_radius_squared), nearby_humans);
 		for(HumanId id : nearby_humans)
 		{
-			const HumanData* corpse_data = world.getHumanSystem().findHuman(id);
+			const HumanData* corpse_data = getHumanSystem().findHuman(id);
 			if(corpse_data == nullptr) continue;
 			const HumanState& corpse = *corpse_data;
 			if(!corpse.hasDeathTimestamp()) continue;
-			if(corpse.faction_id >= world.getFactionSystem().size()
-				|| system.faction_id >= world.getFactionSystem().size()) continue;
+			if(corpse.faction_id >= getFactionSystem().size()
+				|| system.faction_id >= getFactionSystem().size()) continue;
 			const bool is_ally = corpse.faction_id == system.faction_id;
-			const bool is_hostile = world.getFactionSystem().getRelation(
+			const bool is_hostile = getFactionSystem().getRelation(
 				system.faction_id, corpse.faction_id).type == FactionRelationType::hostile;
 			if(!is_ally && !is_hostile) continue;
-			const glm::dvec3 corpse_position = world.getHumanSystem().getWorldPosition(*corpse_data);
+			const glm::dvec3 corpse_position = getHumanSystem().getWorldPosition(*corpse_data);
 			const glm::dvec3 search_offset = corpse_position - search_position;
 			if(glm::dot(search_offset, search_offset) > search_radius_squared) continue;
 			if(corpse_data->damageable.getHealth() > 0.0f) continue;
@@ -58,7 +57,7 @@ namespace danikk_space_engine::unit_system_internal
 			const double ray_length = glm::length(ray);
 			if(ray_length > 0.001)
 			{
-				const RaycastHit hit = world.getRaycastSystem().cast(eye_position, vec3(ray), static_cast<float>(ray_length));
+				const RaycastHit hit = getRaycastSystem().cast(eye_position, vec3(ray), static_cast<float>(ray_length));
 				if(hit.hit && hit.distance < ray_length - 0.1) continue;
 			}
 			pending_destruction.push(corpse_data->id);
@@ -66,22 +65,22 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Deletes visible allied or hostile corpses close to an inspected search location. */
-	void removeCorpsesAtSearchLocation(World& world, const UnitGroup& system,
+	void removeCorpsesAtSearchLocation(const UnitGroup& system,
 		const HumanData& inspector, const HumanState& inspector_component,
 		const UnitSearchLocation& location, const glm::dvec3& search_position,
 		DynamicArray<HumanId>& pending_destruction)
 	{
 		PROFILER_WATCH();
-		const glm::dvec3 eye_position = world.getHumanSystem().getWorldPosition(inspector)
+		const glm::dvec3 eye_position = getHumanSystem().getWorldPosition(inspector)
 			+ glm::dvec3(inspector_component.up * (inspector_component.getHeight() * 0.25f));
 		constexpr double search_radius = 2.5;
 		constexpr double search_radius_squared = search_radius * search_radius;
-		inspectNearbyCorpses(world, system, search_position, eye_position,
+		inspectNearbyCorpses(system, search_position, eye_position,
 			search_radius_squared, location.body_id, pending_destruction);
 	}
 
 	/** @brief Assigns agents to the selected category of persistent search locations. */
-	void assignSearchTasks(World& world, UnitGroup& system, UnitSearchTaskType task_type)
+	void assignSearchTasks(UnitGroup& system, UnitSearchTaskType task_type)
 	{
 		PROFILER_WATCH();
 		const bool corpse_recovery = task_type == UnitSearchTaskType::corpse_recovery;
@@ -103,9 +102,9 @@ namespace danikk_space_engine::unit_system_internal
 		for(UnitAgentState& agent : system.agents)
 		{
 			HumanData* human = nullptr;
-			if(!getActiveUnit(world, agent, human) || human->faction_id != system.faction_id) continue;
+			if(!getActiveUnit(agent, human) || human->faction_id != system.faction_id) continue;
 			const WorldBodyId body_id = human->world_body_id;
-			const glm::dvec3 position = world.getHumanSystem().getWorldPosition(*human);
+			const glm::dvec3 position = getHumanSystem().getWorldPosition(*human);
 			candidates.push(UnitSearchCandidate{agent.human_id, human, &agent, human, body_id, position, false});
 		}
 
@@ -148,10 +147,10 @@ namespace danikk_space_engine::unit_system_internal
 					if(assigned_unit != nullptr) assigned_unit->assigned_to_search = false;
 					location.assigned_human_id = static_cast<HumanId>(-1);
 				}
-				else if(world.getWorldBodySystem().isWorldBodyActive(location.body_id))
+				else if(getWorldBodySystem().isWorldBodyActive(location.body_id))
 				{
 					if(corpse_recovery) assigned_unit->agent->global_state = UnitGlobalState::work;
-					const glm::dvec3 target_position = getSearchWorldPosition(world, location);
+					const glm::dvec3 target_position = getSearchWorldPosition(location);
 					const glm::dvec3 offset = target_position - assigned_unit->position;
 					const bool reached_location = glm::dot(offset, offset) <= 1.5 * 1.5;
 					assigned_unit->agent->substate = corpse_recovery
@@ -160,7 +159,7 @@ namespace danikk_space_engine::unit_system_internal
 					if(reached_location)
 					{
 						if(corpse_recovery)
-						removeCorpsesAtSearchLocation(world, system, *assigned_unit->data,
+						removeCorpsesAtSearchLocation(system, *assigned_unit->data,
 								*assigned_unit->human, location, target_position, pending_human_destruction);
 						assigned_unit->assigned_to_search = false;
 						eraseCurrentLocation(index);
@@ -177,7 +176,7 @@ namespace danikk_space_engine::unit_system_internal
 
 			if(location.assigned_human_id == static_cast<HumanId>(-1))
 			{
-				const glm::dvec3 target_position = getSearchWorldPosition(world, location);
+				const glm::dvec3 target_position = getSearchWorldPosition(location);
 				UnitSearchCandidate* nearest_candidate = nullptr;
 				double nearest_distance_squared = std::numeric_limits<double>::max();
 				for(UnitSearchCandidate& candidate : candidates)
@@ -204,7 +203,7 @@ namespace danikk_space_engine::unit_system_internal
 				if(reached_location)
 				{
 					if(corpse_recovery)
-						removeCorpsesAtSearchLocation(world, system, *nearest_candidate->data,
+						removeCorpsesAtSearchLocation(system, *nearest_candidate->data,
 							*nearest_candidate->human, location, target_position, pending_human_destruction);
 					nearest_candidate->assigned_to_search = false;
 					eraseCurrentLocation(index);
@@ -218,6 +217,6 @@ namespace danikk_space_engine::unit_system_internal
 			++index;
 		}
 		candidates.clear();
-		for(HumanId id : pending_human_destruction) world.getHumanSystem().destroyHuman(id);
+		for(HumanId id : pending_human_destruction) getHumanSystem().destroyHuman(id);
 	}
 }

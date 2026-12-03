@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/unit/internal/perception.h>
 #include <danikk_space_engine/systems/unit/internal/state.h>
 
@@ -17,13 +16,13 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Rebuilds the flat tactical index from HumanSystem's authoritative array. */
-	void rebuildUnitSpatialIndex(World& world, UnitSpatialIndex& index)
+	void rebuildUnitSpatialIndex(UnitSpatialIndex& index)
 	{
 		PROFILER_WATCH();
 		index.entries.clear();
-		for(const HumanData& human : world.getHumanSystem().getHumans())
+		for(const HumanData& human : getHumanSystem().getHumans())
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id)) continue;
+			if(!getWorldBodySystem().isWorldBodyActive(human.world_body_id)) continue;
 			UnitSpatialEntry& entry = index.entries.pushCtor();
 			entry.target = UnitTarget{human.id, human.generation_id};
 			entry.body_id = human.world_body_id;
@@ -32,38 +31,38 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Collects nearby hostile humans from the flat HumanSystem array. */
-	void collectEnemyTargets(World& world, WorldBodyId body_id, FactionId faction,
+	void collectEnemyTargets(WorldBodyId body_id, FactionId faction,
 		const UnitSpatialIndex&, UnitAgentState& agent)
 	{
 		PROFILER_WATCH();
 		agent.enemy_candidates.clear();
 		agent.candidate_index = 0;
-		const HumanData* own = world.getHumanSystem().findHuman(agent.human_id);
+		const HumanData* own = getHumanSystem().findHuman(agent.human_id);
 		if(own == nullptr || own->generation_id != agent.human_generation_id
 			|| own->world_body_id != body_id) return;
 		const glm::dvec3 extent(unit_spatial_query_half_extent);
 		const glm::dvec3 minimum = own->body_local_position - extent;
 		const glm::dvec3 maximum = own->body_local_position + extent;
-		for(const HumanData& candidate : world.getHumanSystem().getHumans())
+		for(const HumanData& candidate : getHumanSystem().getHumans())
 		{
 			if(candidate.world_body_id != body_id) continue;
 			if(glm::any(glm::lessThan(candidate.body_local_position, minimum))
 				|| glm::any(glm::greaterThan(candidate.body_local_position, maximum))) continue;
 			const UnitTarget target{candidate.id, candidate.generation_id};
-			if(isValidEnemy(world, target, faction)) agent.enemy_candidates.push(target);
+			if(isValidEnemy(target, faction)) agent.enemy_candidates.push(target);
 		}
 	}
 
 	/** @brief Collects humans within an axis-aligned body-local range. */
-	void collectNearbyHumanIds(World& world, const UnitSpatialIndex&, WorldBodyId body_id,
+	void collectNearbyHumanIds(const UnitSpatialIndex&, WorldBodyId body_id,
 		const glm::dvec3& center, double half_extent,
 		DynamicArray<HumanId>& result)
 	{
 		PROFILER_WATCH();
 		result.clear();
-		if(half_extent < 0.0 || !world.getWorldBodySystem().isWorldBodyActive(body_id)) return;
+		if(half_extent < 0.0 || !getWorldBodySystem().isWorldBodyActive(body_id)) return;
 		const glm::dvec3 extent(half_extent);
-		for(const HumanData& human : world.getHumanSystem().getHumans())
+		for(const HumanData& human : getHumanSystem().getHumans())
 		{
 			if(human.world_body_id != body_id) continue;
 			const glm::dvec3 delta = glm::abs(human.body_local_position - center);

@@ -3,7 +3,6 @@
 
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 
 #include <cmath>
@@ -55,7 +54,6 @@ namespace danikk_space_engine
 		 * triggering millions of expensive density samples toward the core.
 		 */
 		bool findGroundCameraPosition(
-			const World& world,
 			PlanetId planet_id,
 			const PlanetSettings& planet_settings,
 			glm::dvec3& camera_position)
@@ -78,14 +76,14 @@ namespace danikk_space_engine
 				glm::max(step, (planet_settings.radius - core_clearance) * 0.25));
 			const auto density_at = [&](const glm::dvec3& position)
 			{
-				return world.getPlanetSystem().getPlanetDensity(planet_id, position,
+				return getPlanetSystem().getPlanetDensity(planet_id, position,
 					PlanetTerrainMode::cave_field_with_edits);
 			};
 
 			for(const glm::dvec3& direction : directions)
 			{
 				double consecutive_solid_depth = 0.0;
-				const double surface_radius = world.getPlanetSystem().getPlanetSurfaceRadius(
+				const double surface_radius = getPlanetSystem().getPlanetSurfaceRadius(
 					planet_id, direction, PlanetTerrainMode::heightmap_with_edits);
 				for(double depth = step; depth <= maximum_search_depth; depth += step)
 				{
@@ -111,35 +109,35 @@ namespace danikk_space_engine
 
 	/**
 	 * @brief Clears the world data and builds Earth with its camera and local controller.
-	 * @param world World whose resource pools are initialized.
+
 	 * Creates the configured Earth body and PlanetSystem record, then binds the camera
 	 * directly to a body-local position. The camera's requested spawn mode comes
 	 * from Settings; a failed underground search warns and uses the sky spawn.
 	 */
-	void startBaseScenario(World& world)
+	void startBaseScenario()
 	{
-		world.getWorldBodySystem().destroyAllWorldBodies();
-		world.getWorldBodySystem().clear();
-		world.getFactionSystem().create(faction_definition_ids::celestial_body);
-		world.getFactionSystem().create(faction_definition_ids::player);
-		world.getFactionSystem().create(faction_definition_ids::pirates);
-		world.getFactionSystem().setRelation(base_faction_ids::player, base_faction_ids::pirates,
+		getWorldBodySystem().destroyAllWorldBodies();
+		getWorldBodySystem().clear();
+		getFactionSystem().create(faction_definition_ids::celestial_body);
+		getFactionSystem().create(faction_definition_ids::player);
+		getFactionSystem().create(faction_definition_ids::pirates);
+		getFactionSystem().setRelation(base_faction_ids::player, base_faction_ids::pirates,
 			{FactionRelationType::hostile, 0.0f});
 
-		const WorldBodyId planet_frame_id = world.getWorldBodySystem().createWorldBody();
-		world.getWorldBodySystem().getWorldBody(planet_frame_id).faction_id = base_faction_ids::celestial_body;
-		const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet_settings_ids::earth);
-		PlanetData& planet = world.getPlanetSystem().createPlanet(
+		const WorldBodyId planet_frame_id = getWorldBodySystem().createWorldBody();
+		getWorldBodySystem().getWorldBody(planet_frame_id).faction_id = base_faction_ids::celestial_body;
+		const PlanetSettings& planet_settings = getPlanetSystem().getPlanetSettings(planet_settings_ids::earth);
+		PlanetData& planet = getPlanetSystem().createPlanet(
 			planet_settings_ids::earth, planet_frame_id);
-		glm::dvec3 camera_body_local_position = findSkyCameraPosition(world.getPlanetSystem(), planet.id, planet_settings.radius);
+		glm::dvec3 camera_body_local_position = findSkyCameraPosition(getPlanetSystem(), planet.id, planet_settings.radius);
 		if(settings.default_camera_position == DefaultCameraPosition::ground
-			&& !findGroundCameraPosition(world, planet.id, planet_settings, camera_body_local_position))
+			&& !findGroundCameraPosition(planet.id, planet_settings, camera_body_local_position))
 		{
 			danikk_framework::formatLogWarning(
 				"Unable to find solid underground camera position; spawning above the planet");
 		}
-		world.getCameraSystem().bind(planet_frame_id, camera_body_local_position);
-		world.getCameraSystem().rotation.y = -pi_half;
-		world.getControllerSystem().reset();
+		getCameraSystem().bind(planet_frame_id, camera_body_local_position);
+		getCameraSystem().rotation.y = -pi_half;
+		getControllerSystem().reset();
 	}
 }

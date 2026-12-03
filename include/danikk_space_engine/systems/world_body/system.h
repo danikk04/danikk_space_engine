@@ -9,14 +9,10 @@ namespace danikk_space_engine
 	/** @brief Owns WorldBody instances and coordinates their lifecycle operations. */
 	class WorldBodySystem
 	{
-		/** @brief World whose planet, build-object, and entity state is coordinated during body removal. */
-		World& world;
 		/** @brief Stable-ID pool for positioned WorldBody resources. */
 		WorldResourcePool<WorldBody, WorldBodyId> world_bodies{"WorldBody"};
 
 	public:
-		/** @brief Binds body lifecycle operations to their owning World. */
-		explicit WorldBodySystem(World& world) : world(world) {}
 		/** @brief Destroys bodies left from the previous world. */
 		void init();
 		/** @brief Destroys active bodies and releases the pool. */
@@ -40,4 +36,6 @@ namespace danikk_space_engine
 		/** @brief Destroys active body resources while retaining capacity. */
 		void clear();
 	};
+
+	WorldBodySystem& getWorldBodySystem();
 }

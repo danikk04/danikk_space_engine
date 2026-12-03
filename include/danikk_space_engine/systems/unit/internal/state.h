@@ -149,7 +149,7 @@ namespace danikk_space_engine::unit_system_internal
 
 namespace danikk_space_engine
 {
-	/** @brief Private storage owned by one World::unit_system instance. */
+	/** @brief Private storage owned by the UnitSystem singleton. */
 	struct UnitSystem::Impl
 	{
 		DynamicArray<unit_system_internal::UnitGroup> groups;

@@ -5,20 +5,19 @@
 
 namespace danikk_space_engine
 {
-	class World;
-
 	/** @brief Builds and draws a single mesh for the active bullet tracers. */
 	class BulletRenderSystem
 	{
 	public:
-		explicit BulletRenderSystem(World& world);
+		BulletRenderSystem() = default;
 		void init() {}
 		void shutdown();
 		void render();
 
 	private:
-		World& world;
 		DynamicMesh<DefaultVertex> tracer_geometry;
 		Mesh tracer_mesh;
 	};
+
+	BulletRenderSystem& getBulletRenderSystem();
 }

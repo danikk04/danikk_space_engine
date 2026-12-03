@@ -23,4 +23,6 @@ namespace danikk_space_engine
 		resolveBodyCollisions();
 		resolveHumanCollisions();
 	}
+
+	PhysicsSystem& getPhysicsSystem() { static PhysicsSystem system; return system; }
 }

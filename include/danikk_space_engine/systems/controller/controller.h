@@ -42,8 +42,6 @@ namespace danikk_space_engine
 			vec2 cursor_delta = vec2(0.0f);
 		};
 
-		/** @brief Owning World whose input and camera this system controls. */
-		World& world;
 		/** @brief Whether local control has been enabled for the active camera. */
 		bool is_bound = false;
 		/** @brief Removes stale, dead, or no-longer-player-owned selection references. */
@@ -126,12 +124,12 @@ namespace danikk_space_engine
 		/** @brief Draws the placement or unit-spawn preview selected by the active world action. */
 		void render() const;
 
-		/** @brief Binds this controller to its owning World. */
-		explicit ControllerSystem(World& world) : world(world) {}
 		/** @brief Selects a hotbar slot and activates its assigned command. */
 		void selectHotbarSlot(uint32 slot_index);
 		/** @brief Assigns a catalog command to the selected hotbar slot and activates it. */
 		void selectWorldAction(WorldActionId entry_id);
 	};
+
+	ControllerSystem& getControllerSystem();
 
 }

@@ -2,7 +2,6 @@
 
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_object/data.h>
 #include <danikk_space_engine/systems/world_body/system.h>
@@ -30,7 +29,7 @@ namespace danikk_space_engine
 		BuildPartShape shape, const glm::dvec3& body_local_position,
 		const mat4& rotation, const vec3& size)
 	{
-		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id))
+		if(!getBuildObjectSystem().isBuildObjectActive(build_object_id))
 			danikk_space_engine::formatFatalError("Cannot attach a BuildPart to inactive BuildObject %", build_object_id);
 		const BuildPartId id = build_parts.create();
 		BuildPart& part = build_parts[id];
@@ -39,7 +38,7 @@ namespace danikk_space_engine
 		part.body_local_position = body_local_position;
 		part.rotation = rotation;
 		part.size = size;
-		BuildObject& object = world.getBuildObjectSystem().getBuildObject(build_object_id);
+		BuildObject& object = getBuildObjectSystem().getBuildObject(build_object_id);
 		object.build_part_ids.push(id);
 		object.detail_mesh_dirty = true;
 		return id;
@@ -51,17 +50,17 @@ namespace danikk_space_engine
 	{
 		if(!build_parts.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
 		BuildPart& part = build_parts[id];
-		if(!world.getBuildObjectSystem().isBuildObjectActive(part.build_object_id))
+		if(!getBuildObjectSystem().isBuildObjectActive(part.build_object_id))
 			danikk_space_engine::formatFatalError("BuildPart % references an inactive BuildObject", id);
 		part.shape = shape;
 		part.body_local_position = body_local_position;
 		part.rotation = rotation;
 		part.size = size;
 		part.construction_progress = construction_progress;
-		BuildObject& object = world.getBuildObjectSystem().getBuildObject(part.build_object_id);
-		if(world.getWorldBodySystem().isWorldBodyActive(object.world_body_id))
+		BuildObject& object = getBuildObjectSystem().getBuildObject(part.build_object_id);
+		if(getWorldBodySystem().isWorldBodyActive(object.world_body_id))
 		{
-			WorldBody& body = world.getWorldBodySystem().getWorldBody(object.world_body_id);
+			WorldBody& body = getWorldBodySystem().getWorldBody(object.world_body_id);
 			double shape_radius = 0.0;
 			for(const vec3& vertex : getBuildPartGeometry(shape).positions)
 				shape_radius = glm::max(shape_radius, static_cast<double>(glm::length(
@@ -76,9 +75,9 @@ namespace danikk_space_engine
 	{
 		if(!build_parts.isActive(id)) return;
 		const BuildObjectId object_id = build_parts[id].build_object_id;
-		if(world.getBuildObjectSystem().isBuildObjectActive(object_id))
+		if(getBuildObjectSystem().isBuildObjectActive(object_id))
 		{
-			BuildObject& object = world.getBuildObjectSystem().getBuildObject(object_id);
+			BuildObject& object = getBuildObjectSystem().getBuildObject(object_id);
 			for(size_t index = 0; index < object.build_part_ids.size(); ++index)
 			{
 				if(object.build_part_ids[index] != id) continue;
@@ -94,8 +93,8 @@ namespace danikk_space_engine
 
 	void BuildPartSystem::destroyBuildPartsForObject(BuildObjectId build_object_id)
 	{
-		if(!world.getBuildObjectSystem().isBuildObjectActive(build_object_id)) return;
-		BuildObject& object = world.getBuildObjectSystem().getBuildObject(build_object_id);
+		if(!getBuildObjectSystem().isBuildObjectActive(build_object_id)) return;
+		BuildObject& object = getBuildObjectSystem().getBuildObject(build_object_id);
 		while(object.build_part_ids.size() > 0)
 			destroyBuildPart(object.build_part_ids[object.build_part_ids.size() - 1]);
 	}
@@ -112,4 +111,6 @@ namespace danikk_space_engine
 	{
 		return build_parts.usedIds();
 	}
+
+	BuildPartSystem& getBuildPartSystem() { static BuildPartSystem system; return system; }
 }

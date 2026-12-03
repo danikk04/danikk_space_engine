@@ -8,7 +8,6 @@
 #include <danikk_space_engine/systems/unit/internal/rest.h>
 #include <danikk_space_engine/systems/unit/internal/state.h>
 #include <danikk_space_engine/systems/unit/internal/work.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
@@ -49,12 +48,12 @@ namespace danikk_space_engine
 		}
 
 		/** @brief Removes agent entries whose human was destroyed or replaced. */
-		void pruneUnitAgents(World& world, UnitGroup& group)
+		void pruneUnitAgents(UnitGroup& group)
 		{
 			for(size_t i = 0; i < group.agents.size();)
 			{
 				const UnitAgentState& agent = group.agents[i];
-				const HumanData* human = world.getHumanSystem().findHuman(agent.human_id);
+				const HumanData* human = getHumanSystem().findHuman(agent.human_id);
 				if(human != nullptr && human->generation_id == agent.human_generation_id) { ++i; continue; }
 				for(size_t j = i + 1; j < group.agents.size(); ++j)
 					group.agents[j - 1] = static_cast<UnitAgentState&&>(group.agents[j]);
@@ -65,12 +64,12 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Resolves a registered live human and its point slot. */
-	bool unit_system_internal::getActiveUnit(World& world, UnitAgentState& agent, HumanData*& human)
+	bool unit_system_internal::getActiveUnit(UnitAgentState& agent, HumanData*& human)
 	{
 		if(!agent.enabled) return false;
-		HumanData* data = world.getHumanSystem().findHuman(agent.human_id);
+		HumanData* data = getHumanSystem().findHuman(agent.human_id);
 		if(data == nullptr || data->generation_id != agent.human_generation_id
-			|| !world.getWorldBodySystem().isWorldBodyActive(data->world_body_id)) return false;
+			|| !getWorldBodySystem().isWorldBodyActive(data->world_body_id)) return false;
 		human = data;
 		if(data->damageable.getHealth() <= 0.0f)
 		{
@@ -80,7 +79,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	UnitSystem::UnitSystem(World& owner) : world(owner), impl(new Impl()) {}
+	UnitSystem::UnitSystem() : impl(new Impl()) {}
 
 	UnitSystem::~UnitSystem()
 	{
@@ -91,19 +90,19 @@ namespace danikk_space_engine
 	void UnitSystem::reportAttack(HumanId attacker_human_id, HumanId victim_human_id)
 	{
 		PROFILER_WATCH();
-		HumanData* attacker_data = world.getHumanSystem().findHuman(attacker_human_id);
-		HumanData* victim_data = world.getHumanSystem().findHuman(victim_human_id);
+		HumanData* attacker_data = getHumanSystem().findHuman(attacker_human_id);
+		HumanData* victim_data = getHumanSystem().findHuman(victim_human_id);
 		if(attacker_data == nullptr || victim_data == nullptr) return;
 		HumanState& attacker = *attacker_data;
 		HumanState& victim = *victim_data;
-		if(attacker.faction_id >= world.getFactionSystem().size() || victim.faction_id >= world.getFactionSystem().size()
-			|| world.getFactionSystem().getRelation(victim.faction_id, attacker.faction_id).type != FactionRelationType::hostile)
+		if(attacker.faction_id >= getFactionSystem().size() || victim.faction_id >= getFactionSystem().size()
+			|| getFactionSystem().getRelation(victim.faction_id, attacker.faction_id).type != FactionRelationType::hostile)
 			return;
 
-		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
+		ensureUnitGroupCount(impl->groups, getFactionSystem().size());
 		UnitGroup& group = impl->groups[victim.faction_id];
 		const uint32 now = danikk_space_engine::getTimeStampMsTick();
-		const glm::dvec3 attacker_position = world.getHumanSystem().getWorldPosition(*attacker_data);
+		const glm::dvec3 attacker_position = getHumanSystem().getWorldPosition(*attacker_data);
 		const glm::dvec3 local_position = attacker_data->body_local_position;
 		UnitSighting* contact = nullptr;
 		for(UnitSighting& sighting : group.known_sightings)
@@ -140,20 +139,20 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		const float dt = glm::max(getTargetFrameDelay(), 0.0f);
-		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
-		unit_system_internal::rebuildUnitSpatialIndex(world, impl->spatial_index);
+		ensureUnitGroupCount(impl->groups, getFactionSystem().size());
+		unit_system_internal::rebuildUnitSpatialIndex(impl->spatial_index);
 		for(UnitGroup& group : impl->groups)
 		{
-			pruneUnitAgents(world, group);
-			unit_system_internal::executeUnitOrders(world, group);
-			unit_system_internal::updatePerception(world, group, impl->spatial_index);
-			unit_system_internal::updateTacticalMemory(world, group);
+			pruneUnitAgents(group);
+			unit_system_internal::executeUnitOrders(group);
+			unit_system_internal::updatePerception(group, impl->spatial_index);
+			unit_system_internal::updateTacticalMemory(group);
 			unit_system_internal::updateGroupMode(group, dt);
 			if(group.war_active)
-				unit_system_internal::tickBattle(world, group);
+				unit_system_internal::tickBattle(group);
 			else
 			{
-				unit_system_internal::tickWork(world, group);
+				unit_system_internal::tickWork(group);
 				unit_system_internal::tickRest(group);
 			}
 		}
@@ -171,7 +170,7 @@ namespace danikk_space_engine
 		double half_extent, DynamicArray<HumanId>& result) const
 	{
 		unit_system_internal::collectNearbyHumanIds(
-			world, impl->spatial_index, body_id, center, half_extent, result);
+			impl->spatial_index, body_id, center, half_extent, result);
 	}
 
 	/** @copydoc UnitSystem::collectHumanIds */
@@ -185,11 +184,11 @@ namespace danikk_space_engine
 	void UnitSystem::registerAgent(HumanId human_id, bool enabled)
 	{
 		PROFILER_WATCH();
-		HumanData* data = world.getHumanSystem().findHuman(human_id);
+		HumanData* data = getHumanSystem().findHuman(human_id);
 		if(data == nullptr) return;
 		HumanState& human = *data;
-		if(human.faction_id >= world.getFactionSystem().size()) return;
-		ensureUnitGroupCount(impl->groups, world.getFactionSystem().size());
+		if(human.faction_id >= getFactionSystem().size()) return;
+		ensureUnitGroupCount(impl->groups, getFactionSystem().size());
 		UnitGroup& group = impl->groups[human.faction_id];
 		for(UnitAgentState& agent : group.agents)
 			if(agent.human_id == human_id && agent.human_generation_id == data->generation_id)
@@ -243,4 +242,6 @@ namespace danikk_space_engine
 		impl->groups.clear();
 		impl->spatial_index.entries.clear();
 	}
+
+	UnitSystem& getUnitSystem() { static UnitSystem system; return system; }
 }

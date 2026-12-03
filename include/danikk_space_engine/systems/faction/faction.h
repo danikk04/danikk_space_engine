@@ -81,4 +81,6 @@ namespace danikk_space_engine
 		void clear();
 		/** @brief Removes all factions and releases their storage. */
 	};
+
+	FactionSystem& getFactionSystem();
 }

@@ -5,7 +5,6 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/core/input.h>
 #include <danikk_framework/log.h>
@@ -47,7 +46,7 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleWorldActionInput(InputState& input)
 	{
-		input.action_consumed_scroll = world.getWorldActionSystem().handleInput(active_action_id, *this,
+		input.action_consumed_scroll = getWorldActionSystem().handleInput(active_action_id, *this,
 			input.alt_pressed, input.control_pressed, input.shift_pressed, input.mouse_scroll_delta);
 	}
 
@@ -75,7 +74,7 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleCameraInput(const InputState& input)
 	{
-		CameraSystem& camera = world.getCameraSystem();
+		CameraSystem& camera = getCameraSystem();
 		const bool has_controller = controls();
 		if(has_controller && input.control_pressed && input.mouse_scroll_delta != 0.0f)
 			camera_movement_speed = glm::clamp(
@@ -83,7 +82,7 @@ namespace danikk_space_engine
 
 		updateCameraSurfaceFrame();
 		const bool drag_rotation_mode = has_controller
-			&& world.getWorldActionSystem().ownsCameraInput(active_action_id, *this,
+			&& getWorldActionSystem().ownsCameraInput(active_action_id, *this,
 				input.left_mouse_down, input.alt_pressed);
 		if(!drag_rotation_mode)
 		{
@@ -127,9 +126,9 @@ namespace danikk_space_engine
 	/** @copydoc ControllerSystem::updateCameraSurfaceFrame */
 	void ControllerSystem::updateCameraSurfaceFrame()
 	{
-		CameraSystem& camera = world.getCameraSystem();
+		CameraSystem& camera = getCameraSystem();
 		camera.validateBinding();
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(camera.getWorldBodyId());
+		const WorldBody& body = getWorldBodySystem().getWorldBody(camera.getWorldBodyId());
 		const glm::dvec3 radial = camera.getWorldPosition() - body.position;
 		const double radial_length = glm::length(radial);
 		if(radial_length <= 0.000001)
@@ -175,11 +174,11 @@ namespace danikk_space_engine
 		const bool has_continuous_behavior = active_action.tick != nullptr;
 		RaycastHit hit;
 		if(input.left_mouse_pressed)
-			hit = world.getRaycastSystem().castFromCamera();
+			hit = getRaycastSystem().castFromCamera();
 		const bool unit_selection_click = input.left_mouse_pressed
 			&& !(mode == PlayerMode::god && has_continuous_behavior)
 			&& selectOwnHumanUnderCursor(hit, input.shift_pressed);
-		world.getWorldActionSystem().dispatchContinuousAction(active_action_id, *this, hit,
+		getWorldActionSystem().dispatchContinuousAction(active_action_id, *this, hit,
 			mode == PlayerMode::god && input.left_mouse_down, input.left_mouse_down,
 			input.left_mouse_pressed, input.left_mouse_released,
 			action_mouse_scroll_delta, input.alt_pressed, input.cursor_delta);
@@ -191,7 +190,7 @@ namespace danikk_space_engine
 					"World action used: id=% position=(%,%,%) hit=% terrain=%",
 					active_action_id, hit.position.x, hit.position.y, hit.position.z,
 					hit.hit, hit.hit_terrain);
-			world.getWorldActionSystem().apply(active_action_id, hit, build_part_size, build_part_rotation_step);
+			getWorldActionSystem().apply(active_action_id, hit, build_part_size, build_part_rotation_step);
 		}
 	}
 
@@ -206,7 +205,7 @@ namespace danikk_space_engine
 	void ControllerSystem::tick()
 	{
 		PROFILER_WATCH();
-		world.getCameraSystem().validateBinding();
+		getCameraSystem().validateBinding();
 		const bool has_controller = controls();
 		if(has_controller && world_action_catalog_open)
 		{

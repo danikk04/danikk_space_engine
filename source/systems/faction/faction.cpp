@@ -78,4 +78,6 @@ namespace danikk_space_engine
 	}
 
 	void FactionSystem::clear() { factions.clear(); }
+
+	FactionSystem& getFactionSystem() { static FactionSystem system; return system; }
 }

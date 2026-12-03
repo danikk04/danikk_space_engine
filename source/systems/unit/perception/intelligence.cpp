@@ -1,7 +1,6 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 
 #include <danikk_space_engine/systems/unit/internal/perception.h>
@@ -36,12 +35,12 @@ namespace danikk_space_engine::unit_system_internal
 			system.search_locations.push(location);
 		}
 		/** @brief Adds known dead faction members to the same post-combat inspection queue as lost contacts. */
-		void rememberFriendlyCorpseLocations(World& world, UnitGroup& system)
+		void rememberFriendlyCorpseLocations(UnitGroup& system)
 		{
-			for(const HumanData& human : world.getHumanSystem().getHumans())
+			for(const HumanData& human : getHumanSystem().getHumans())
 			{
 				if(human.faction_id != system.faction_id || human.damageable.getHealth() > 0.0f
-					|| !world.getWorldBodySystem().isWorldBodyActive(human.world_body_id)) continue;
+					|| !getWorldBodySystem().isWorldBodyActive(human.world_body_id)) continue;
 
 				UnitSighting corpse_location;
 				corpse_location.faction_id = system.faction_id;
@@ -60,35 +59,35 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Checks that a cached target still identifies a living hostile human. */
-	bool isValidEnemy(World& world, const UnitTarget& target, FactionId faction)
+	bool isValidEnemy(const UnitTarget& target, FactionId faction)
 	{
-		const HumanData* human = world.getHumanSystem().findHuman(target.human_id);
+		const HumanData* human = getHumanSystem().findHuman(target.human_id);
 		if(human == nullptr || human->generation_id != target.generation_id
-			|| !world.getWorldBodySystem().isWorldBodyActive(human->world_body_id)) return false;
-		return human->damageable.getHealth() > 0.0f && faction < world.getFactionSystem().size()
-			&& human->faction_id < world.getFactionSystem().size()
-			&& world.getFactionSystem().getRelation(faction, human->faction_id).type == FactionRelationType::hostile;
+			|| !getWorldBodySystem().isWorldBodyActive(human->world_body_id)) return false;
+		return human->damageable.getHealth() > 0.0f && faction < getFactionSystem().size()
+			&& human->faction_id < getFactionSystem().size()
+			&& getFactionSystem().getRelation(faction, human->faction_id).type == FactionRelationType::hostile;
 	}
 	/** @brief Checks that a shared contact still names a living hostile human. */
-	bool isValidSighting(World& world, const UnitSighting& sighting)
+	bool isValidSighting(const UnitSighting& sighting)
 	{
-		if(sighting.faction_id >= world.getFactionSystem().size()) return false;
-		const HumanData* target = world.getHumanSystem().findHuman(sighting.target_human_id);
+		if(sighting.faction_id >= getFactionSystem().size()) return false;
+		const HumanData* target = getHumanSystem().findHuman(sighting.target_human_id);
 		if(target == nullptr || target->generation_id != sighting.target_generation_id
-			|| !world.getWorldBodySystem().isWorldBodyActive(target->world_body_id)) return false;
-		if(target->faction_id >= world.getFactionSystem().size()
-			|| world.getFactionSystem().getRelation(sighting.faction_id, target->faction_id).type != FactionRelationType::hostile)
+			|| !getWorldBodySystem().isWorldBodyActive(target->world_body_id)) return false;
+		if(target->faction_id >= getFactionSystem().size()
+			|| getFactionSystem().getRelation(sighting.faction_id, target->faction_id).type != FactionRelationType::hostile)
 			return false;
 		return target->damageable.getHealth() > 0.0f;
 	}
 
 	/** @brief Refreshes an existing faction contact or appends a newly observed target. */
-	void rememberSighting(World& world, UnitGroup& system, FactionId faction_id,
+	void rememberSighting(UnitGroup& system, FactionId faction_id,
 		const UnitTarget& target, const glm::dvec3& position)
 	{
-		const HumanData* target_data = world.getHumanSystem().findHuman(target.human_id);
+		const HumanData* target_data = getHumanSystem().findHuman(target.human_id);
 		if(target_data == nullptr || target_data->generation_id != target.generation_id
-			|| !world.getWorldBodySystem().isWorldBodyActive(target_data->world_body_id)) return;
+			|| !getWorldBodySystem().isWorldBodyActive(target_data->world_body_id)) return;
 		const glm::dvec3 body_local_position = target_data->body_local_position;
 		for(UnitSighting& sighting : system.known_sightings)
 		{
@@ -125,7 +124,7 @@ namespace danikk_space_engine::unit_system_internal
 		sightings.resize(sightings.size() - 1);
 	}
 	/** @brief Records contacts that were lost, expires stale intelligence, and tracks visible corpses. */
-	void updateTacticalMemory(World& world, UnitGroup& system)
+	void updateTacticalMemory(UnitGroup& system)
 	{
 		PROFILER_WATCH();
 		for(size_t index = 0; index < system.known_sightings.size();)
@@ -138,18 +137,18 @@ namespace danikk_space_engine::unit_system_internal
 				sighting.visible_last_tick = false;
 			}
 
-			if(!isRecentSighting(sighting) || !isValidSighting(world, sighting))
+			if(!isRecentSighting(sighting) || !isValidSighting(sighting))
 			{
 				removeSighting(system.known_sightings, index);
 				continue;
 			}
 			++index;
 		}
-		rememberFriendlyCorpseLocations(world, system);
+		rememberFriendlyCorpseLocations(system);
 
 		for(size_t index = 0; index < system.search_locations.size();)
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(system.search_locations[index].body_id))
+			if(!getWorldBodySystem().isWorldBodyActive(system.search_locations[index].body_id))
 			{
 				for(size_t shift = index + 1; shift < system.search_locations.size(); ++shift)
 					system.search_locations[shift - 1] = static_cast<UnitSearchLocation&&>(system.search_locations[shift]);

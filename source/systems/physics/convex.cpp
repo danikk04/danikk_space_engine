@@ -100,25 +100,24 @@ namespace danikk_space_engine::collision_internal
 
 	/**
 	 * @brief Builds body-relative convex proxies from active BuildParts.
-	 * @param world World supplying BuildPart geometry and body transforms.
 	 * @param id ID of the body to prepare.
 	 * @param dragged_id Body whose proxy must be kinematic during pair resolution.
 	 * @return One proxy for each BuildPart with at least four unique valid vertices.
 	 * BuildPart faces contribute candidate SAT normals and edge directions. The
 	 * returned body radius encloses all collected vertices around the body's origin.
 	 */
-	BodyCollider createCollider(const World& world, WorldBodyId id, WorldBodyId dragged_id)
+	BodyCollider createCollider(WorldBodyId id, WorldBodyId dragged_id)
 	{
 		BodyCollider collider;
 		collider.id = id;
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(id);
-		const BuildObjectId object_id = world.getBuildObjectSystem().findBuildObjectId(id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(id);
+		const BuildObjectId object_id = getBuildObjectSystem().findBuildObjectId(id);
 		if(object_id == static_cast<BuildObjectId>(-1)) return collider;
-		const BuildObject& object = world.getBuildObjectSystem().getBuildObject(object_id);
+		const BuildObject& object = getBuildObjectSystem().getBuildObject(object_id);
 		for(BuildPartId part_id : object.build_part_ids)
 		{
-			if(!world.getBuildPartSystem().isBuildPartActive(part_id)) continue;
-			const BuildPart& part = world.getBuildPartSystem().getBuildPart(part_id);
+			if(!getBuildPartSystem().isBuildPartActive(part_id)) continue;
+			const BuildPart& part = getBuildPartSystem().getBuildPart(part_id);
 			const BuildPartGeometry& geometry = getBuildPartGeometry(part.shape);
 			BuildPartCollider part_shape;
 			part_shape.vertices.reserve(geometry.positions.size());
@@ -156,12 +155,12 @@ namespace danikk_space_engine::collision_internal
 	}
 
 	bool hasOverlappingBuildPart(
-		const World& world, WorldBodyId body_id, BuildPartShape shape,
+		WorldBodyId body_id, BuildPartShape shape,
 		const glm::dvec3& world_position, const mat4& body_local_rotation,
 		const vec3& size, double penetration_tolerance)
 	{
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
-		const BodyCollider existing = createCollider(world, body_id, static_cast<WorldBodyId>(-1));
+		const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
+		const BodyCollider existing = createCollider(body_id, static_cast<WorldBodyId>(-1));
 		const BuildPartGeometry& geometry = getBuildPartGeometry(shape);
 		BuildPartCollider candidate;
 		candidate.vertices.reserve(geometry.positions.size());
@@ -240,8 +239,8 @@ namespace danikk_space_engine
 		const vec3& size, double penetration_tolerance) const
 	{
 		PROFILER_WATCH();
-		if(!world.getWorldBodySystem().isWorldBodyActive(body_id)) return true;
+		if(!getWorldBodySystem().isWorldBodyActive(body_id)) return true;
 		return !collision_internal::hasOverlappingBuildPart(
-			world, body_id, shape, world_position, body_local_rotation, size, penetration_tolerance);
+			body_id, shape, world_position, body_local_rotation, size, penetration_tolerance);
 	}
 }

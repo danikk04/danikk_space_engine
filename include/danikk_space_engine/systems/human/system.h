@@ -8,13 +8,12 @@ namespace danikk_space_engine
 	/** @brief Owns human entities, their body-local positions, health, inventory, and lifecycle. */
 	class HumanSystem
 	{
-		World& world;
 		DynamicArray<HumanData> humans;
 		HumanId next_human_id = 0;
 		uint64 next_generation_id = 1;
 
 	public:
-		explicit HumanSystem(World& world) : world(world) {}
+		HumanSystem() = default;
 		void init();
 		void shutdown();
 		HumanData& createHuman(WorldBodyId body_id, const glm::dvec3& body_local_position,
@@ -31,4 +30,6 @@ namespace danikk_space_engine
 		void tick();
 		glm::dvec3 getWorldPosition(const HumanData& human) const;
 	};
+
+	HumanSystem& getHumanSystem();
 }

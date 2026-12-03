@@ -10,7 +10,6 @@
 #include <danikk_space_engine/systems/human/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/item/item.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/human/internal.h>
 
@@ -46,14 +45,14 @@ namespace danikk_space_engine
 	using human_internal::moveWithGround;
 
 
-	void tickHumanData(HumanData& human, World& world)
+	void tickHumanData(HumanData& human)
 	{
 		PROFILER_WATCH();
-		if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(human.world_body_id))
 			formatFatalError("Human % references an invalid WorldBody", human.id);
-		WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
-		const glm::dvec3 world_position = world.getHumanSystem().getWorldPosition(human);
-		const glm::dvec3 gravity_world = world.getEnvironmentSystem().sampleGravityAt(world_position);
+		WorldBody& body = getWorldBodySystem().getWorldBody(human.world_body_id);
+		const glm::dvec3 world_position = getHumanSystem().getWorldPosition(human);
+		const glm::dvec3 gravity_world = getEnvironmentSystem().sampleGravityAt(world_position);
 		const double gravity_magnitude = glm::length(gravity_world);
 		const float gravity = static_cast<float>(gravity_magnitude);
 		if(gravity_magnitude > 1e-8)
@@ -80,7 +79,7 @@ namespace danikk_space_engine
 			human.desired_velocity = vec3(0.0f);
 			human.walk_amplitude = 0.0f;
 			using human_internal::moveWithGround;
-			moveWithGround(world, human.world_body_id, body, human, human.body_local_position,
+			moveWithGround(human.world_body_id, body, human, human.body_local_position,
 				vec3(0.0f), gravity, dt);
 			return;
 		}
@@ -99,7 +98,7 @@ namespace danikk_space_engine
 		if(speed > max_speed && speed > 0.0f) velocity *= max_speed / speed;
 		const glm::dvec3 old_position = human.body_local_position;
 		using human_internal::moveWithGround;
-		moveWithGround(world, human.world_body_id, body, human, human.body_local_position,
+		moveWithGround(human.world_body_id, body, human, human.body_local_position,
 			velocity, gravity, dt);
 		vec3 displacement = vec3(human.body_local_position - old_position);
 		displacement -= human.up * glm::dot(displacement, human.up);

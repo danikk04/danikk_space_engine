@@ -8,7 +8,6 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -52,22 +51,18 @@ namespace danikk_space_engine
 		}
 	}
 
-	BulletRenderSystem::BulletRenderSystem(World& world) : world(world)
-	{
-	}
-
 	void BulletRenderSystem::render()
 	{
 		PROFILER_WATCH();
 		tracer_geometry.clear();
-		const auto& bullets = world.getBulletSystem().getBullets();
+		const auto& bullets = getBulletSystem().getBullets();
 		if(bullets.empty())
 		{
 			return;
 		}
-		const CameraSystem& camera = world.getCameraSystem();
+		const CameraSystem& camera = getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
-		const WorldBodySystem& bodies = world.getWorldBodySystem();
+		const WorldBodySystem& bodies = getWorldBodySystem();
 		for(const BulletData& bullet : bullets)
 		{
 			if(bodies.isWorldBodyActive(bullet.world_body_id))
@@ -99,4 +94,6 @@ namespace danikk_space_engine
 		tracer_mesh.free();
 		tracer_geometry = DynamicMesh<DefaultVertex>();
 	}
+
+	BulletRenderSystem& getBulletRenderSystem() { static BulletRenderSystem system; return system; }
 }

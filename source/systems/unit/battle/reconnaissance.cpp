@@ -3,7 +3,6 @@
 
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/profiler.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/unit/internal/battle.h>
 #include <danikk_space_engine/systems/unit/internal/orders.h>
@@ -23,7 +22,7 @@ namespace danikk_space_engine::unit_system_internal
 	}
 
 	/** @brief Spreads units and scans surroundings while the group searches for hostiles. */
-	void assignBattleReconnaissanceOrders(World& world, UnitGroup& system)
+	void assignBattleReconnaissanceOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();
 		DynamicArray<UnitPostCombatAssignment>& assignments = system.post_combat_assignments;
@@ -39,9 +38,9 @@ namespace danikk_space_engine::unit_system_internal
 		for(UnitAgentState& agent : system.agents)
 		{
 			HumanData* human = nullptr;
-			if(!getActiveUnit(world, agent, human) || human->faction_id != system.faction_id) continue;
+			if(!getActiveUnit(agent, human) || human->faction_id != system.faction_id) continue;
 			const WorldBodyId body_id = human->world_body_id;
-			const glm::dvec3 position = world.getHumanSystem().getWorldPosition(*human);
+			const glm::dvec3 position = getHumanSystem().getWorldPosition(*human);
 			candidates.push(UnitSearchCandidate{agent.human_id, human, &agent, human, body_id, position, false});
 		}
 
@@ -85,7 +84,7 @@ namespace danikk_space_engine::unit_system_internal
 					break;
 				}
 
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(candidate.body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(candidate.body_id);
 			const glm::dvec3 body_local_position = candidate.data->body_local_position;
 			if(assignment == nullptr)
 			{

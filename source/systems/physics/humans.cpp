@@ -7,7 +7,6 @@
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
@@ -47,20 +46,20 @@ namespace danikk_space_engine
 		};
 
 		/** @brief Builds one collider on the stack from an active human. */
-		bool getHumanCollider(World& world, HumanId human_id, HumanCollider& result)
+		bool getHumanCollider(HumanId human_id, HumanCollider& result)
 		{
-			HumanData* data = world.getHumanSystem().findHuman(human_id);
-			if(data == nullptr || !world.getWorldBodySystem().isWorldBodyActive(data->world_body_id)) return false;
+			HumanData* data = getHumanSystem().findHuman(human_id);
+			if(data == nullptr || !getWorldBodySystem().isWorldBodyActive(data->world_body_id)) return false;
 			HumanState& component = *data;
 			if(component.hasDeathTimestamp()) return false;
 			if(data->damageable.getHealth() <= 0.0f) return false;
 			const double height = component.getHeight();
 			if(height <= 0.0) return false;
 
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(data->world_body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(data->world_body_id);
 			const glm::dvec3 up = glm::normalize(body.rotation * glm::dvec3(glm::normalize(component.up)));
 			const double radius = height * 0.14;
-			const glm::dvec3 center = world.getHumanSystem().getWorldPosition(*data);
+			const glm::dvec3 center = getHumanSystem().getWorldPosition(*data);
 			const double half_axis = height * 0.5 - radius;
 			result = HumanCollider{
 				data->id,
@@ -140,12 +139,11 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Applies a world-space displacement to a human's point in its body's local frame.
-		 * @param world World providing the owning body, body, and point.
 		 * @param human Collider record whose center and point position are updated.
 		 * @param world_delta Requested displacement in world coordinates.
 		 * @return True if the change survived rounding to the point's local coordinates.
 		 */
-		bool moveHuman(World& world, HumanCollider& human, const glm::dvec3& world_delta)
+		bool moveHuman(HumanCollider& human, const glm::dvec3& world_delta)
 		{
 			const glm::dvec3 local_delta = glm::conjugate(human.world_to_body_rotation) * world_delta;
 			if(glm::dot(local_delta, local_delta) <= 1e-20) return false;
@@ -160,19 +158,18 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Uses a short downward raycast to lift a separated human back above nearby ground.
-		 * @param world World used for raycasting and point/body access.
 		 * @param human Human capsule to check and possibly move.
 		 * The ray only queries the human's WorldBody. The hit normal must have at least
 		 * a 0.2 dot product with the human up axis. Only upward corrections from
 		 * 0.1 mm through 1 m are applied; this helper never snaps the human downward.
 		 */
-		void restoreHumanGroundClearance(World& world, HumanCollider& human)
+		void restoreHumanGroundClearance(HumanCollider& human)
 		{
 			PROFILER_WATCH();
 			const glm::dvec3 foot_position = human.center - human.up * (human.height * 0.5);
 			constexpr double probe_height = 1.0;
 			constexpr double maximum_lift = 1.0;
-			const RaycastHit hit = world.getRaycastSystem().castBody(
+			const RaycastHit hit = getRaycastSystem().castBody(
 				human.body_id,
 				foot_position + human.up * probe_height,
 				vec3(-human.up),
@@ -183,11 +180,11 @@ namespace danikk_space_engine
 			const glm::dvec3 correction = supported_center - human.center;
 			const double lift = glm::dot(correction, human.up);
 			if(lift <= 0.0001 || lift > maximum_lift) return;
-			moveHuman(world, human, correction);
+			moveHuman(human, correction);
 		}
 
 		/** @brief Applies one capsule-pair positional correction and reports whether either human moved. */
-		bool resolveHumanPair(World& world, HumanCollider& a, HumanCollider& b)
+		bool resolveHumanPair(HumanCollider& a, HumanCollider& b)
 		{
 			const double maximum_distance = (a.height + b.height) * 0.5;
 			const glm::dvec3 center_delta = b.center - a.center;
@@ -234,21 +231,20 @@ namespace danikk_space_engine
 			const double correction_distance = penetration / total_factor;
 			bool corrected = false;
 			if(move_a_factor > 1e-9)
-				corrected |= moveHuman(world, a, glm::normalize(move_a) * correction_distance);
+				corrected |= moveHuman(a, glm::normalize(move_a) * correction_distance);
 			if(move_b_factor > 1e-9)
-				corrected |= moveHuman(world, b, glm::normalize(move_b) * correction_distance);
+				corrected |= moveHuman(b, glm::normalize(move_b) * correction_distance);
 			return corrected;
 		}
 
 		/** @brief Resolves cross-body capsule pairs using a sweep over conservative bounds. */
-		bool resolveCrossBodyHumanPairs(World& world,
-			const DynamicArray<HumanId>& human_slot_ids)
+		bool resolveCrossBodyHumanPairs(const DynamicArray<HumanId>& human_slot_ids)
 		{
 			DynamicArray<HumanColliderBounds> bounds;
 			for(HumanId slot_id : human_slot_ids)
 			{
 				HumanCollider collider;
-				if(!getHumanCollider(world, slot_id, collider)) continue;
+				if(!getHumanCollider(slot_id, collider)) continue;
 				const glm::dvec3 extent(collider.height * 0.5);
 				bounds.push(HumanColliderBounds{
 					slot_id, collider.body_id, collider.center - extent, collider.center + extent});
@@ -275,9 +271,9 @@ namespace danikk_space_engine
 
 					HumanCollider first;
 					HumanCollider second;
-					if(!getHumanCollider(world, first_bounds.slot_id, first)
-						|| !getHumanCollider(world, second_bounds.slot_id, second)) continue;
-					corrected |= resolveHumanPair(world, first, second);
+					if(!getHumanCollider(first_bounds.slot_id, first)
+						|| !getHumanCollider(second_bounds.slot_id, second)) continue;
+					corrected |= resolveHumanPair(first, second);
 				}
 			}
 			return corrected;
@@ -293,12 +289,12 @@ namespace danikk_space_engine
 		DynamicArray<WorldBodyId> human_body_ids;
 		bool has_multiple_bodies = false;
 		WorldBodyId first_human_body_id = static_cast<WorldBodyId>(-1);
-		world.getUnitSystem().collectHumanIds(human_slot_ids, human_body_ids);
+		getUnitSystem().collectHumanIds(human_slot_ids, human_body_ids);
 		for(size_t index = 0; index < human_slot_ids.size(); ++index)
 		{
 			const HumanId slot_id = human_slot_ids[index];
-			HumanData* data = world.getHumanSystem().findHuman(slot_id);
-			if(data == nullptr || !world.getWorldBodySystem().isWorldBodyActive(data->world_body_id)) continue;
+			HumanData* data = getHumanSystem().findHuman(slot_id);
+			if(data == nullptr || !getWorldBodySystem().isWorldBodyActive(data->world_body_id)) continue;
 			if(first_human_body_id == static_cast<WorldBodyId>(-1))
 				first_human_body_id = human_body_ids[index];
 			else has_multiple_bodies |= human_body_ids[index] != first_human_body_id;
@@ -315,35 +311,35 @@ namespace danikk_space_engine
 			{
 				const HumanId first_slot_id = human_slot_ids[first_index];
 				HumanCollider first;
-				if(!getHumanCollider(world, first_slot_id, first)) continue;
-				const WorldBody& first_body = world.getWorldBodySystem().getWorldBody(first.body_id);
+				if(!getHumanCollider(first_slot_id, first)) continue;
+				const WorldBody& first_body = getWorldBodySystem().getWorldBody(first.body_id);
 				const glm::dvec3 first_local_center = glm::conjugate(first_body.rotation)
 					* (first.center - first_body.position);
-				world.getUnitSystem().collectNearbyHumanIds(first.body_id, first_local_center,
+				getUnitSystem().collectNearbyHumanIds(first.body_id, first_local_center,
 					broadphase_half_extent, nearby_slot_ids);
 			for(HumanId second_slot_id : nearby_slot_ids)
 				{
 					if(second_slot_id <= first_slot_id) continue;
 					HumanCollider first_current;
 					HumanCollider second;
-					if(!getHumanCollider(world, first_slot_id, first_current)
-						|| !getHumanCollider(world, second_slot_id, second)
+					if(!getHumanCollider(first_slot_id, first_current)
+						|| !getHumanCollider(second_slot_id, second)
 						|| first_current.body_id != second.body_id) continue;
-					corrected |= resolveHumanPair(world, first_current, second);
+					corrected |= resolveHumanPair(first_current, second);
 				}
 
 			}
 			if(has_multiple_bodies)
-				corrected |= resolveCrossBodyHumanPairs(world, human_slot_ids);
+				corrected |= resolveCrossBodyHumanPairs(human_slot_ids);
 			if(!corrected) break;
 		}
 
 		for(HumanId slot_id : human_slot_ids)
 		{
-			HumanData* human = world.getHumanSystem().findHuman(slot_id);
+			HumanData* human = getHumanSystem().findHuman(slot_id);
 			if(human == nullptr || !human->displaced_by_human_collision) continue;
 			HumanCollider collider;
-			if(getHumanCollider(world, slot_id, collider)) restoreHumanGroundClearance(world, collider);
+			if(getHumanCollider(slot_id, collider)) restoreHumanGroundClearance(collider);
 			human->displaced_by_human_collision = false;
 		}
 	}

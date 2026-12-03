@@ -9,11 +9,9 @@ namespace danikk_space_engine
 	/** @brief Owns BuildPart instances and updates their BuildObject's combined mesh state. */
 	class BuildPartSystem
 	{
-		World& world;
 		WorldResourcePool<BuildPart, BuildPartId> build_parts{"BuildPart"};
 
 	public:
-		explicit BuildPartSystem(World& world) : world(world) {}
 		void init();
 		void shutdown();
 		BuildPartId createBuildPart(BuildObjectId build_object_id, BuildPartShape shape,
@@ -27,4 +25,6 @@ namespace danikk_space_engine
 		const BuildPart& getBuildPart(BuildPartId id) const;
 		const DynamicArray<BuildPartId>& getUsedBuildPartIds() const;
 	};
+
+	BuildPartSystem& getBuildPartSystem();
 }

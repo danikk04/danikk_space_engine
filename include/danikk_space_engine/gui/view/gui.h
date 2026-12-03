@@ -6,7 +6,6 @@
 namespace danikk_space_engine
 {
 	class ControllerSystem;
-	class World;
 	struct GUIData;
 	/**
 	 * @brief Manages the debug overlay, HUD panels, message list, hotbar, and world-action catalog.
@@ -28,15 +27,15 @@ namespace danikk_space_engine
 		void define(ControllerSystem& controller);
 		/** @brief Adds the GUI hierarchy to the engine GUI root. */
 		void compose();
-		/** @brief Binds GUI panels and previews to the application's World systems. */
-		void bind(World& world);
+		/** @brief Binds GUI panels and previews to their source callbacks and singleton systems. */
+		void bind();
 		/** @brief Refreshes visible actions and category highlighting in the world-action menu. */
 		void refreshWorldActionCatalog();
 		/** @brief Ages messages, removes expired entries, and refreshes the visible list. */
 		void updateMessages(float dt);
 	public:
-		/** @brief Defines, composes, and binds the GUI using the initialized World. */
-		void init(World& world);
+		/** @brief Defines, composes, and binds the GUI using initialized systems. */
+		void init();
 
 		/**
 		 * @brief Advances GUI state and refreshes debug text, hotbar selection, catalog visibility, and sampled memory.

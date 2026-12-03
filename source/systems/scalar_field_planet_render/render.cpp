@@ -10,7 +10,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -98,16 +97,16 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::render()
 	{
 		PROFILER_WATCH();
-		CameraSystem& camera = world.getCameraSystem();
+		CameraSystem& camera = getCameraSystem();
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		glDepthRange(0.0, 1.0);
-		const PlanetData* planet = world.getPlanetSystem().findPlanet(sampled_planet_id);
+		const PlanetData* planet = getPlanetSystem().findPlanet(sampled_planet_id);
 		GLint viewport[4];
 		glGetIntegerv(GL_VIEWPORT, viewport);
 		const glm::ivec2 viewport_size(viewport[2], viewport[3]);
 		if(planet != nullptr && viewport_size.x > 0 && viewport_size.y > 0)
 		{
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet->world_body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(planet->world_body_id);
 			const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
 			const glm::dvec3 camera_position = inverse_rotation * (camera.getWorldPosition() - body.position);
 			const glm::vec3 front(inverse_rotation * glm::dvec3(camera.getFront()));
@@ -117,8 +116,8 @@ namespace danikk_space_engine
 			const float vertical_scale = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 			const glm::vec3 ray_right = right * (vertical_scale * screen_ratio_gz);
 			const glm::vec3 ray_up = up * vertical_scale;
-			const PlanetSettings& planet_settings = world.getPlanetSystem().getPlanetSettings(planet->settings_id);
-			const bool camera_inside_terrain = world.getPlanetSystem().getPlanetDensity(planet->id, camera_position,
+			const PlanetSettings& planet_settings = getPlanetSystem().getPlanetSettings(planet->settings_id);
+			const bool camera_inside_terrain = getPlanetSystem().getPlanetDensity(planet->id, camera_position,
 				PlanetTerrainMode::cave_field_with_edits) > 0.0;
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
 			const int base_lod_level = glm::max(sampled_lod_base_level, 0);

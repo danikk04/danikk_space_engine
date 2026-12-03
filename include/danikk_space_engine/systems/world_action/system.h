@@ -7,42 +7,39 @@ namespace danikk_space_engine
 	/** @brief Owns world-action definitions and dispatches their input and execution callbacks. */
 	class WorldActionSystem
 	{
-		/** @brief World modified or queried by dispatched actions. */
-		World& world;
 
 		/** @brief Returns the immutable catalog table and its count, including the empty action. */
 		static const WorldActionDefinition* getDefinitions(size_t& count);
 		/** @brief Returns the immutable category table and its count. */
 		static const WorldActionCategoryDefinition* getCategories(size_t& count);
 
-		static WorldActionResult applyTerrainExtrude(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyTerrainErase(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateBody(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateSlope(World&, const RaycastHit&, const vec3&, uint8);
-		static WorldActionResult applyCreateHuman(World&, const RaycastHit&, const vec3&, uint8);
-		static void drawCubeEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawSlopeEffect(World&, const ControllerSystem&, const RaycastHit&);
-		static void drawHumanEffect(World&, const ControllerSystem&, const RaycastHit&);
+		static WorldActionResult applyTerrainExtrude(const RaycastHit&, const vec3&, uint8);
+		static WorldActionResult applyTerrainErase(const RaycastHit&, const vec3&, uint8);
+		static WorldActionResult applyCreateBody(const RaycastHit&, const vec3&, uint8);
+		static WorldActionResult applyCreateSlope(const RaycastHit&, const vec3&, uint8);
+		static WorldActionResult applyCreateHuman(const RaycastHit&, const vec3&, uint8);
+		static void drawCubeEffect(const ControllerSystem&, const RaycastHit&);
+		static void drawSlopeEffect(const ControllerSystem&, const RaycastHit&);
+		static void drawHumanEffect(const ControllerSystem&, const RaycastHit&);
 		static bool handleBuildPartInput(ControllerSystem&, bool, bool, bool, float);
-		static void tickDragAction(World&, ControllerSystem&, const RaycastHit&, bool,
+		static void tickDragAction(ControllerSystem&, const RaycastHit&, bool,
 			bool, bool, bool, float, bool, const vec2&);
 		static bool dragActionOwnsCamera(const ControllerSystem&, bool, bool);
-		static void tickWorldBodyDrag(World&, ControllerSystem&, const RaycastHit&, bool,
+		static void tickWorldBodyDrag(ControllerSystem&, const RaycastHit&, bool,
 			bool, bool, bool, float, bool, const vec2&);
-		static void tickHumanDrag(World&, ControllerSystem&, const RaycastHit&, bool,
+		static void tickHumanDrag(ControllerSystem&, const RaycastHit&, bool,
 			bool, bool, bool, float, bool);
-		static void drawHumanPlacementEffect(World&, const RaycastHit&, HumanSkinId);
+		static void drawHumanPlacementEffect(const RaycastHit&, HumanSkinId);
 		static bool handleHumanSpawnInput(ControllerSystem&, bool, bool, bool, float);
-		static bool getHumanSpawnHit(World&, const RaycastHit&, const ControllerSystem&,
+		static bool getHumanSpawnHit(const RaycastHit&, const ControllerSystem&,
 			uint8, uint8, RaycastHit&);
-		static void spawnHumanGroup(World&, const ControllerSystem&, const RaycastHit&,
+		static void spawnHumanGroup(const ControllerSystem&, const RaycastHit&,
 			HumanSkinId, FactionId);
-		static void drawHumanGroupPlacementEffect(World&, const ControllerSystem&,
+		static void drawHumanGroupPlacementEffect(const ControllerSystem&,
 			const RaycastHit&, HumanSkinId);
 
 	public:
-		/** @brief Binds action dispatch to the owning World. */
-		explicit WorldActionSystem(World& world) : world(world) {}
+		WorldActionSystem() = default;
 		void init() {}
 		void shutdown() {}
 
@@ -80,4 +77,6 @@ namespace danikk_space_engine
 		BuildPartPlacement getBuildPartPlacement(const RaycastHit& hit,
 			BuildPartShape shape, const vec3& size, uint8 rotation_step) const;
 	};
+
+	WorldActionSystem& getWorldActionSystem();
 }

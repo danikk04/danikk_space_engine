@@ -5,7 +5,7 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Runs available work assignments for one faction group. */
-	void tickWork(World&, UnitGroup&);
+	void tickWork(UnitGroup&);
 	/** @brief Assigns agents to investigate remembered corpse locations. */
-	void assignCorpseRecoveryOrders(World&, UnitGroup&);
+	void assignCorpseRecoveryOrders(UnitGroup&);
 }

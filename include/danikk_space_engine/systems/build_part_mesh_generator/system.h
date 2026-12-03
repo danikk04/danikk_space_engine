@@ -13,6 +13,6 @@ namespace danikk_space_engine
 
 	public:
 		/** @brief Rebuilds the nearest dirty BuildObject, at most one per call. */
-		static void rebuildNearestDirtyMesh(World& world);
+		static void rebuildNearestDirtyMesh();
 	};
 }

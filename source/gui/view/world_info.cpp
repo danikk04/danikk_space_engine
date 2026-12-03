@@ -16,7 +16,6 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/localization/system.h>
-#include <danikk_space_engine/world.h>
 
 namespace danikk_space_engine
 {
@@ -69,14 +68,14 @@ namespace danikk_space_engine
 		};
 
 		/** @brief Samples the selected living allied units for the summary panel. */
-		SelectedUnitsSummary getSelectedUnitsSummary(const World& world)
+		SelectedUnitsSummary getSelectedUnitsSummary()
 		{
 			SelectedUnitsSummary summary;
-			for(const SelectedUnitRef& reference : world.getControllerSystem().selected_unit_refs)
+			for(const SelectedUnitRef& reference : getControllerSystem().selected_unit_refs)
 			{
-				const HumanData* human_data = world.getHumanSystem().findHuman(reference.human_id);
+				const HumanData* human_data = getHumanSystem().findHuman(reference.human_id);
 				if(human_data == nullptr || human_data->generation_id != reference.generation_id
-					|| !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id))
+					|| !getWorldBodySystem().isWorldBodyActive(human_data->world_body_id))
 				{
 					continue;
 				}
@@ -168,7 +167,7 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
-	void writeWorldDebugInfo(const void* source, String& text)
+	void writeWorldDebugInfo(const void*, String& text)
 	{
 		appendLocalizedText(text, LocalizationTextId::debug_mesh_count_label);
 		text << ' ';
@@ -176,15 +175,8 @@ namespace danikk_space_engine
 		appendLocalizedText(text, LocalizationTextId::debug_draw_calls_label);
 		text << ' ';
 		formatAppend(text, "%\n", getLastFrameDrawCallCount());
-		if(source == nullptr)
-		{
-			appendLocalizedText(text, LocalizationTextId::debug_world_unavailable);
-			text << '\n';
-			return;
-		}
-		const World& world = *static_cast<const World*>(source);
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		const ControllerSystem& controller = world.getControllerSystem();
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
+		const ControllerSystem& controller = getControllerSystem();
 		appendLocalizedText(text, LocalizationTextId::debug_mode_label);
 		text << ' ';
 		appendLocalizedText(text, controller.mode == PlayerMode::commander
@@ -200,12 +192,12 @@ namespace danikk_space_engine
 		double nearest_sea_level_height = 0.0;
 		double nearest_terrain_height = 0.0;
 		const PlanetData* nearest_planet = nullptr;
-		for(const PlanetData& planet : world.getPlanetSystem().getPlanets())
+		for(const PlanetData& planet : getPlanetSystem().getPlanets())
 		{
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(planet.world_body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(planet.world_body_id);
 			const glm::dvec3 planet_local_camera_position = glm::conjugate(body.rotation)
 				* (camera_position - body.position);
-			const double terrain_height = world.getPlanetSystem().getPlanetHeightAboveSurface(
+			const double terrain_height = getPlanetSystem().getPlanetHeightAboveSurface(
 				planet.id, planet_local_camera_position);
 			const double distance = std::abs(terrain_height);
 			if(distance >= nearest_surface_distance)
@@ -251,14 +243,9 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Formats the selected allied-unit count and average health. */
-	void writeSelectedUnits(const void* source, String& text)
+	void writeSelectedUnits(const void*, String& text)
 	{
-		if(source == nullptr)
-		{
-			return;
-		}
-		const SelectedUnitsSummary summary = getSelectedUnitsSummary(
-			*static_cast<const World*>(source));
+		const SelectedUnitsSummary summary = getSelectedUnitsSummary();
 		if(summary.count == 0)
 		{
 			return;
@@ -279,10 +266,9 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Reports whether any selected living allied unit should show the panel. */
-	bool hasSelectedUnits(const void* source)
+	bool hasSelectedUnits(const void*)
 	{
-		return source != nullptr
-			&& getSelectedUnitsSummary(*static_cast<const World*>(source)).count > 0;
+		return getSelectedUnitsSummary().count > 0;
 	}
 
 

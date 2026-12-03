@@ -3,7 +3,6 @@
 
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/systems/world_action/system.h>
-#include <danikk_space_engine/world.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/controller/controller.h>
@@ -37,14 +36,13 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Restores the captured human's ground-follow setting and clears drag state.
-		 * @param world World used to look up the human.
 		 * @param controller Controller state whose human capture fields are reset.
 		 * If the captured slot is still active and still represents a human, its
 		 * saved follow_ground value is restored before the IDs and distance are reset.
 		 */
-		void clearHumanDrag(World& world, ControllerSystem& controller)
+		void clearHumanDrag(ControllerSystem& controller)
 		{
-			if(HumanData* human = world.getHumanSystem().findHuman(controller.dragged_human_id))
+			if(HumanData* human = getHumanSystem().findHuman(controller.dragged_human_id))
 				human->follow_ground = controller.dragged_human_followed_ground;
 			controller.dragged_human_id = no_human;
 			controller.dragged_human_distance = 0.0;
@@ -53,7 +51,7 @@ namespace danikk_space_engine
 
 		/**
 		 * @brief Creates an NPC slightly above a valid surface hit with a body-relative up axis.
-		 * @param world World receiving the NPC.
+
 		 * @param hit Raycast result used to find the owning body and spawn location.
 		 * Planet up is radial from the body center; other bodies use the hit normal.
 		 * Hits with an invalid normal or a slope facing away from the chosen up axis
@@ -61,19 +59,19 @@ namespace danikk_space_engine
 		 * human's feet are placed 0.02 m above the hit before createNpc() offsets
 		 * its center by half the configured height.
 		 */
-		void spawnHumanAtHit(World& world, const RaycastHit& hit,
+		void spawnHumanAtHit(const RaycastHit& hit,
 			HumanSkinId skin_id, FactionId faction_id)
 		{
-			if(!world.getWorldBodySystem().isWorldBodyActive(hit.body_id))
+			if(!getWorldBodySystem().isWorldBodyActive(hit.body_id))
 			{
 				return;
 			}
 			const WorldBodyId body_id = hit.body_id;
-			const WorldBody& body = world.getWorldBodySystem().getWorldBody(body_id);
+			const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
 			const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
 			const glm::dvec3 local_position = inverse_rotation * (hit.position - body.position);
 			vec3 up = vec3(inverse_rotation * glm::dvec3(hit.normal));
-			if(world.getPlanetSystem().isPlanetWorldBody(body_id))
+			if(getPlanetSystem().isPlanetWorldBody(body_id))
 			{
 				if(glm::length(local_position) < 1e-6)
 				{
@@ -92,12 +90,12 @@ namespace danikk_space_engine
 				return;
 			}
 			const glm::dvec3 forward_local = inverse_rotation
-				* (world.getCameraSystem().getWorldPosition() - hit.position);
+				* (getCameraSystem().getWorldPosition() - hit.position);
 			const vec3 forward = glm::length(forward_local) > 1e-12
 				? vec3(glm::normalize(forward_local)) : vec3(0.0f);
-			const HumanId human_id = world.getHumanSystem().createNpc(body_id,
+			const HumanId human_id = getHumanSystem().createNpc(body_id,
 				local_position + glm::dvec3(up) * 0.02, up, forward, faction_id);
-			if(HumanData* human = world.getHumanSystem().findHuman(human_id))
+			if(HumanData* human = getHumanSystem().findHuman(human_id))
 			{
 				human->appearance.skin_id = skin_id;
 			}
@@ -142,19 +140,19 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	bool WorldActionSystem::getHumanSpawnHit(World& world, const RaycastHit& center_hit,
+	bool WorldActionSystem::getHumanSpawnHit(const RaycastHit& center_hit,
 		const ControllerSystem& controller, uint8 column, uint8 row, RaycastHit& placement_hit)
 	{
-		if(!center_hit.hit || !world.getWorldBodySystem().isWorldBodyActive(center_hit.body_id)
+		if(!center_hit.hit || !getWorldBodySystem().isWorldBodyActive(center_hit.body_id)
 			|| glm::length(center_hit.normal) <= 1e-6f)
 		{
 			return false;
 		}
 		const vec3 surface_up = glm::normalize(center_hit.normal);
-		const vec3 camera_front = world.getCameraSystem().getFront();
+		const vec3 camera_front = getCameraSystem().getFront();
 		vec3 row_axis = camera_front - surface_up * glm::dot(camera_front, surface_up);
-		vec3 right_axis = world.getCameraSystem().getRight()
-			- surface_up * glm::dot(world.getCameraSystem().getRight(), surface_up);
+		vec3 right_axis = getCameraSystem().getRight()
+			- surface_up * glm::dot(getCameraSystem().getRight(), surface_up);
 		if(glm::length(right_axis) <= 1e-6f)
 		{
 			if(glm::length(row_axis) <= 1e-6f)
@@ -178,12 +176,12 @@ namespace danikk_space_engine
 		const glm::dvec3 approximate_position = center_hit.position
 			+ glm::dvec3(right_axis) * column_offset + glm::dvec3(row_axis) * row_offset;
 		constexpr float probe_height = 8.0f;
-		placement_hit = world.getRaycastSystem().castBody(center_hit.body_id,
+		placement_hit = getRaycastSystem().castBody(center_hit.body_id,
 			approximate_position + glm::dvec3(surface_up * probe_height), -surface_up, probe_height * 2.0f);
 		return placement_hit.hit && placement_hit.body_id == center_hit.body_id;
 	}
 
-	void WorldActionSystem::spawnHumanGroup(World& world, const ControllerSystem& controller,
+	void WorldActionSystem::spawnHumanGroup(const ControllerSystem& controller,
 		const RaycastHit& center_hit, HumanSkinId skin_id, FactionId faction_id)
 	{
 		for(uint8 row = 0; row < controller.human_spawn_rows; ++row)
@@ -191,15 +189,15 @@ namespace danikk_space_engine
 			for(uint8 column = 0; column < controller.human_spawn_columns; ++column)
 			{
 				RaycastHit placement_hit;
-				if(getHumanSpawnHit(world, center_hit, controller, column, row, placement_hit))
+				if(getHumanSpawnHit(center_hit, controller, column, row, placement_hit))
 				{
-					spawnHumanAtHit(world, placement_hit, skin_id, faction_id);
+					spawnHumanAtHit(placement_hit, skin_id, faction_id);
 				}
 			}
 		}
 	}
 
-	void WorldActionSystem::drawHumanGroupPlacementEffect(World& world, const ControllerSystem& controller,
+	void WorldActionSystem::drawHumanGroupPlacementEffect(const ControllerSystem& controller,
 		const RaycastHit& center_hit, HumanSkinId skin_id)
 	{
 		for(uint8 row = 0; row < controller.human_spawn_rows; ++row)
@@ -207,25 +205,24 @@ namespace danikk_space_engine
 			for(uint8 column = 0; column < controller.human_spawn_columns; ++column)
 			{
 				RaycastHit placement_hit;
-				if(getHumanSpawnHit(world, center_hit, controller, column, row, placement_hit))
+				if(getHumanSpawnHit(center_hit, controller, column, row, placement_hit))
 				{
-					drawHumanPlacementEffect(world, placement_hit, skin_id);
+					drawHumanPlacementEffect(placement_hit, skin_id);
 				}
 			}
 		}
 	}
 
-	WorldActionResult WorldActionSystem::applyCreateHuman(World& world, const RaycastHit& hit, const vec3&, uint8)
+	WorldActionResult WorldActionSystem::applyCreateHuman(const RaycastHit& hit, const vec3&, uint8)
 	{
-		const ControllerSystem& controller = world.getControllerSystem();
-		spawnHumanGroup(world, controller, hit, controller.selected_human_skin_id,
+		const ControllerSystem& controller = getControllerSystem();
+		spawnHumanGroup(controller, hit, controller.selected_human_skin_id,
 			getHumanSpawnFaction(controller.selected_human_skin_id));
 		return WorldActionResult();
 	}
 
 	/**
 	 * @brief Captures the nearest ray-hit human capsule and moves its point in front of the camera.
-	 * @param world World used for ray tests, transforms, and resource access.
 	 * @param controller Local controller storing the dragged human IDs and distance.
 	 * @param hit Nearest surface raycast hit, used to prevent selecting a human through geometry.
 	 * @param enabled Whether the unified Drag action should process a human capture.
@@ -241,30 +238,30 @@ namespace danikk_space_engine
 	 * it to 0.5–10,000 world units. Releasing the button or disabling this action
 	 * restores the ground-follow value saved when capture began.
 	 */
-	void WorldActionSystem::tickHumanDrag(World& world, ControllerSystem& controller,
+	void WorldActionSystem::tickHumanDrag(ControllerSystem& controller,
 		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed,
 		bool mouse_released, float scroll_delta, bool alt_pressed)
 	{
 		if(!enabled || mouse_released || !mouse_down)
 		{
-			clearHumanDrag(world, controller);
+			clearHumanDrag(controller);
 			return;
 		}
 
 		if(mouse_pressed)
 		{
-			clearHumanDrag(world, controller);
-			const glm::dvec3 ray_origin = world.getCameraSystem().getWorldPosition();
-			const glm::dvec3 ray_direction = glm::normalize(glm::dvec3(world.getCameraSystem().getFront()));
+			clearHumanDrag(controller);
+			const glm::dvec3 ray_origin = getCameraSystem().getWorldPosition();
+			const glm::dvec3 ray_direction = glm::normalize(glm::dvec3(getCameraSystem().getFront()));
 			double closest_distance = hit.hit ? hit.distance : 10000.0;
-			for(const HumanData& human : world.getHumanSystem().getHumans())
+			for(const HumanData& human : getHumanSystem().getHumans())
 			{
-				if(!world.getWorldBodySystem().isWorldBodyActive(human.world_body_id))
+				if(!getWorldBodySystem().isWorldBodyActive(human.world_body_id))
 				{
 					continue;
 				}
-				const WorldBody& body = world.getWorldBodySystem().getWorldBody(human.world_body_id);
-				const glm::dvec3 center = world.getHumanSystem().getWorldPosition(human);
+				const WorldBody& body = getWorldBodySystem().getWorldBody(human.world_body_id);
+				const glm::dvec3 center = getHumanSystem().getWorldPosition(human);
 				const glm::dvec3 up = glm::normalize(body.rotation * glm::dvec3(human.up));
 				double distance = 0.0;
 				const double radius = static_cast<double>(human.getHeight()) * 0.14;
@@ -277,7 +274,7 @@ namespace danikk_space_engine
 					controller.dragged_human_followed_ground = human.follow_ground;
 				}
 			}
-			if(HumanData* human = world.getHumanSystem().findHuman(controller.dragged_human_id))
+			if(HumanData* human = getHumanSystem().findHuman(controller.dragged_human_id))
 			{
 				human->follow_ground = false;
 			}
@@ -287,10 +284,10 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		HumanData* human = world.getHumanSystem().findHuman(controller.dragged_human_id);
+		HumanData* human = getHumanSystem().findHuman(controller.dragged_human_id);
 		if(human == nullptr)
 		{
-			clearHumanDrag(world, controller);
+			clearHumanDrag(controller);
 			return;
 		}
 
@@ -299,29 +296,29 @@ namespace danikk_space_engine
 			controller.dragged_human_distance *= std::pow(1.2, static_cast<double>(scroll_delta));
 			controller.dragged_human_distance = glm::clamp(controller.dragged_human_distance, 0.5, 10000.0);
 		}
-		if(!world.getWorldBodySystem().isWorldBodyActive(human->world_body_id))
+		if(!getWorldBodySystem().isWorldBodyActive(human->world_body_id))
 		{
-			clearHumanDrag(world, controller);
+			clearHumanDrag(controller);
 			return;
 		}
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(human->world_body_id);
-		const glm::dvec3 target = world.getCameraSystem().getWorldPosition()
-			+ glm::dvec3(world.getCameraSystem().getFront()) * controller.dragged_human_distance;
+		const WorldBody& body = getWorldBodySystem().getWorldBody(human->world_body_id);
+		const glm::dvec3 target = getCameraSystem().getWorldPosition()
+			+ glm::dvec3(getCameraSystem().getFront()) * controller.dragged_human_distance;
 		const glm::dvec3 body_local_target = glm::conjugate(body.rotation) * (target - body.position);
 		human->body_local_position = body_local_target;
 	}
 
-	void WorldActionSystem::drawHumanPlacementEffect(World& world, const RaycastHit& hit, HumanSkinId skin_id)
+	void WorldActionSystem::drawHumanPlacementEffect(const RaycastHit& hit, HumanSkinId skin_id)
 	{
-		if(!hit.hit || !world.getWorldBodySystem().isWorldBodyActive(hit.body_id))
+		if(!hit.hit || !getWorldBodySystem().isWorldBodyActive(hit.body_id))
 		{
 			return;
 		}
-		const WorldBody& body = world.getWorldBodySystem().getWorldBody(hit.body_id);
+		const WorldBody& body = getWorldBodySystem().getWorldBody(hit.body_id);
 		const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
 		const glm::dvec3 local_position = inverse_rotation * (hit.position - body.position);
 		vec3 up = vec3(inverse_rotation * glm::dvec3(hit.normal));
-		if(world.getPlanetSystem().isPlanetWorldBody(hit.body_id))
+		if(getPlanetSystem().isPlanetWorldBody(hit.body_id))
 		{
 			if(glm::length(local_position) <= 1e-6)
 			{
@@ -340,7 +337,7 @@ namespace danikk_space_engine
 			return;
 		}
 		const glm::dvec3 forward_local = inverse_rotation
-			* (world.getCameraSystem().getWorldPosition() - hit.position);
+			* (getCameraSystem().getWorldPosition() - hit.position);
 		const vec3 forward = glm::length(forward_local) > 1e-12
 			? vec3(glm::normalize(forward_local)) : vec3(0.0f);
 		HumanState preview_human;
@@ -365,15 +362,15 @@ namespace danikk_space_engine
 		orientation[1] = glm::vec4(world_forward, 0.0);
 		orientation[2] = glm::vec4(world_up, 0.0);
 		const mat4 body_matrix = glm::translate(mat4(1.0f),
-			vec3(center_world - world.getCameraSystem().getWorldPosition())) * orientation;
+			vec3(center_world - getCameraSystem().getWorldPosition())) * orientation;
 		const mat4 feet_matrix = body_matrix
 			* glm::translate(mat4(1.0f), vec3(0.0f, 0.0f, -0.5f))
 			* glm::scale(mat4(1.0f), vec3(height));
 		drawHumanAppearance(preview_human, feet_matrix, vec4(0.08f, 0.35f, 1.0f, 0.55f));
 	}
 
-	void WorldActionSystem::drawHumanEffect(World& world, const ControllerSystem& controller, const RaycastHit& hit)
+	void WorldActionSystem::drawHumanEffect(const ControllerSystem& controller, const RaycastHit& hit)
 	{
-		drawHumanGroupPlacementEffect(world, controller, hit, controller.selected_human_skin_id);
+		drawHumanGroupPlacementEffect(controller, hit, controller.selected_human_skin_id);
 	}
 }

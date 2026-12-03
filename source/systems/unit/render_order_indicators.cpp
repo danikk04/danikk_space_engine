@@ -5,7 +5,6 @@
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/unit/unit.h>
-#include <danikk_space_engine/world.h>
 
 #include <danikk_space_engine/render/mesh.h>
 #include <glad/glad.h>
@@ -83,30 +82,30 @@ namespace danikk_space_engine
 	/** @copydoc UnitSystem::drawOrderIndicators */
 	void UnitSystem::drawOrderIndicators() const
 	{
-		const ControllerSystem& player = world.getControllerSystem();
+		const ControllerSystem& player = getControllerSystem();
 		if(player.selected_unit_refs.size() == 0) return;
 
 		DynamicArray<DefaultVertex> arrow_vertices;
 		DynamicArray<gl_point_index_t> arrow_indices;
 		DynamicArray<DefaultVertex> marker_vertices;
 		DynamicArray<gl_point_index_t> marker_indices;
-		const glm::dvec3 camera_position = world.getCameraSystem().getWorldPosition();
-		const CameraSystem& camera = world.getCameraSystem();
+		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
+		const CameraSystem& camera = getCameraSystem();
 		const vec3 camera_up = glm::normalize(camera.getUp());
 		const vec3 camera_right = glm::normalize(glm::cross(camera.getFront(), camera_up));
 
 		for(const SelectedUnitRef& reference : player.selected_unit_refs)
 		{
-			const HumanData* human_data = world.getHumanSystem().findHuman(reference.human_id);
+			const HumanData* human_data = getHumanSystem().findHuman(reference.human_id);
 			if(human_data == nullptr || human_data->generation_id != reference.generation_id
-				|| !world.getWorldBodySystem().isWorldBodyActive(human_data->world_body_id)) continue;
+				|| !getWorldBodySystem().isWorldBodyActive(human_data->world_body_id)) continue;
 			const HumanState& human = *human_data;
 			if(human.hasDeathTimestamp()) continue;
 
 			glm::dvec3 move_target_world;
 			if(!getMoveTarget(reference.human_id, reference.generation_id, move_target_world)) continue;
 
-			const glm::dvec3 start_world = world.getHumanSystem().getWorldPosition(*human_data);
+			const glm::dvec3 start_world = getHumanSystem().getWorldPosition(*human_data);
 			const glm::dvec3 start = start_world - camera_position;
 			const glm::dvec3 target = move_target_world - camera_position;
 			appendMovementArrow(arrow_vertices, arrow_indices, vec3(start), vec3(target), camera_up);

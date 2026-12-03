@@ -8,7 +8,6 @@
 
 namespace danikk_space_engine
 {
-	class World;
 	class PlanetSystem;
 	struct PlanetData;
 
@@ -16,8 +15,7 @@ namespace danikk_space_engine
 	class ScalarFieldPlanetRenderSystem
 	{
 	public:
-		/** Keeps access to world state used to select a planet, sample terrain, and render it. */
-		explicit ScalarFieldPlanetRenderSystem(World& world);
+		ScalarFieldPlanetRenderSystem() = default;
 		/** Loads shaders and allocates the 3D atlases and fullscreen triangle. */
 		void init();
 		/** Selects the nearest planet and stages samples before replacing the visible LOD set. */
@@ -91,8 +89,6 @@ namespace danikk_space_engine
 			int density_state = 0;
 		};
 
-		/** World services from which camera, planet, and body state is read. */
-		World& world;
 		/** Raycasts the active local terrain/material/gradient atlases into hit color and ray distance. */
 		Shader local_terrain_shader;
 		/** Converts local hit color and ray distance into full-resolution scene color and depth. */
@@ -154,4 +150,6 @@ namespace danikk_space_engine
 		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);
 	};
+
+	ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();
 }

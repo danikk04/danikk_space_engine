@@ -34,7 +34,7 @@ DECLARE_MAIN
 	launchCheckRSSDiff(getMinecraftSkinCollection().load());
 	launchCheckRSSDiff(loadMaterials());
 	world.init();
-	gui.init(world);
+	gui.init();
 	getStaticAssetCollection().base2d_shader.use();
 	std::thread tick_thread(tickMainLoop, std::ref(world));
 	try

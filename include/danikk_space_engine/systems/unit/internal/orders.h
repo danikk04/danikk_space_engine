@@ -6,9 +6,9 @@
 namespace danikk_space_engine::unit_system_internal
 {
 	/** @brief Resolves a registered, living unit and its human component. */
-	bool getActiveUnit(World&, UnitAgentState&, HumanData*&);
+	bool getActiveUnit(UnitAgentState&, HumanData*&);
 	/** @brief Assigns units to the selected kind of remembered location. */
-	void assignSearchTasks(World&, UnitGroup&, UnitSearchTaskType);
+	void assignSearchTasks(UnitGroup&, UnitSearchTaskType);
 	/** @brief Executes stored orders and migrates units after component traversal. */
-	void executeUnitOrders(World&, UnitGroup&);
+	void executeUnitOrders(UnitGroup&);
 }

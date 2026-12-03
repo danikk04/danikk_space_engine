@@ -24,5 +24,5 @@ namespace danikk_space_engine
 		DamageableComponent damageable;
 	};
 
-	void tickHumanData(HumanData& human, World& world);
+	void tickHumanData(HumanData& human);
 }
