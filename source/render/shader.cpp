@@ -1,5 +1,5 @@
 #include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_framework/array.h>
 #include <filesystem>
 #include <danikk_framework/format.h>
@@ -167,11 +167,14 @@ namespace danikk_space_engine
 			String include_path = resolveShaderInclude(path, name);
 			String asset_path("shaders/");
 			asset_path << include_path;
-			if(!loadAssetToBuffer(asset_path.c_string()))
+			DataLoader& data_loader = getDataLoader();
+			data_loader.getPath() = asset_path;
+			if(!data_loader.loadData())
 			{
 				formatFatalError("Cannot load shader include % in % at line %", include_path, path, line_number);
 			}
-			String included_source(asset_load_buffer.data(), asset_load_buffer.size());
+			MemoryBuffer& data_buffer = data_loader.getDataBuffer();
+			String included_source(data_buffer.data(), data_buffer.size());
 			const uint include_id = static_cast<uint>(source_paths.size());
 			source_paths.push(include_path);
 			output.append(line.data(), token);
@@ -195,7 +198,8 @@ namespace danikk_space_engine
 		DynamicArray<String> source_paths;
 		source_paths.push(path);
 		shader_process_buffer << "#line 1 0\n";
-		const String source(asset_load_buffer.data(), asset_load_buffer.size());
+		MemoryBuffer& data_buffer = getDataLoader().getDataBuffer();
+		const String source(data_buffer.data(), data_buffer.size());
 		expandShaderSource(source, path, 0, shader_process_buffer, include_stack, source_paths);
 
     	int success;
@@ -237,16 +241,22 @@ namespace danikk_space_engine
 		}
 		formatLogInfo("Loading shader: %", name);
 
-		if(!loadDataToBuffer("shaders", name, "vert", true))
+		DataLoader& data_loader = getDataLoader();
+		String& asset_path = data_loader.getPath();
+		asset_path.clear();
+		asset_path << "shaders/" << name << ".vert";
+		if(!data_loader.loadData())
 		{
-			formatFatalError("Cant load shader file  %.%\n", name, "vert");
+			formatFatalError("Cant load shader file %\n", asset_path);
 		}
 		const uint32 vertex_shader = compileShader(name, GL_VERTEX_SHADER);
 
-		if(!loadDataToBuffer("shaders", name, "frag", true))
+		asset_path.clear();
+		asset_path << "shaders/" << name << ".frag";
+		if(!data_loader.loadData())
 		{
 			glDeleteShader(vertex_shader);
-			formatFatalError("Cant load shader file  %.%\n", name, "frag");
+			formatFatalError("Cant load shader file %\n", asset_path);
 		}
 		const uint32 fragment_shader = compileShader(name, GL_FRAGMENT_SHADER);
 

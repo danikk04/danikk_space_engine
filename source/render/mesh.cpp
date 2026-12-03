@@ -1,6 +1,6 @@
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/render/mesh.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
 #include <danikk_space_engine/render/internal/render_statistics.h>
 
@@ -73,23 +73,28 @@ namespace danikk_space_engine
 		vertex_array_object = 0;
 		indexes_count = 0;
 
-		bool can_load;
+		DataLoader& data_loader = getDataLoader();
+		String& asset_path = data_loader.getPath();
+		asset_path.clear();
 		if(model_name == NULL)
 		{
-			can_load = loadDataToBuffer("meshes", name, "obj", true);
+			asset_path << "meshes/" << name << ".obj";
 		}
 		else
 		{
-			can_load = loadDataToBuffer("models", model_name, name, "obj", true);
+			asset_path << "models/" << model_name << '/' << name << ".obj";
 		}
-		if(!can_load) return false;
+		if(!data_loader.loadData())
+		{
+			return false;
+		}
 
 		DynamicArray<DefaultVertex> vertexes;
 		DynamicArray<gl_point_index_t> indexes;
 		Assimp::Importer importer;
 		const aiScene* scene = importer.ReadFileFromMemory(
-			asset_load_buffer.data(),
-			asset_load_buffer.size(),
+			data_loader.getDataBuffer().data(),
+			data_loader.getDataBuffer().size(),
 			aiProcess_Triangulate | aiProcess_GenSmoothNormals | aiProcess_PreTransformVertices,
 			"obj");
 		if(scene == nullptr || scene->mNumMeshes == 0)

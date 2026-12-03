@@ -2,9 +2,10 @@
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/render/texture.h>
 
-#include <danikk_space_engine/assets/internal/stb.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/assets/stb.h>
+#include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
+#include <danikk_framework/log.h>
 
 namespace danikk_space_engine
 {
@@ -46,10 +47,15 @@ namespace danikk_space_engine
 		int height = 0;
 		int channels = 0;
 		int format = 0;
-		if(loadDataToBuffer("textures", name, "png", false))
+		DataLoader& data_loader = getDataLoader();
+		String& asset_path = data_loader.getPath();
+		asset_path.clear();
+		asset_path << "textures/" << name << ".png";
+		if(data_loader.loadData())
 		{
-			char* data = (char*)stb::load_from_memory((uint8*)asset_load_buffer.data(),
-				asset_load_buffer.size(), &width, &height, &channels, 0);
+			MemoryBuffer& data_buffer = data_loader.getDataBuffer();
+			char* data = (char*)stb::load_from_memory((uint8*)data_buffer.data(),
+				data_buffer.size(), &width, &height, &channels, 0);
 			if(channels >= 3 && channels <= 4)
 			{
 				if(channels == 3)

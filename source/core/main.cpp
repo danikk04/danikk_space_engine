@@ -6,7 +6,7 @@
 
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/core/window.h>
@@ -24,7 +24,6 @@ DECLARE_MAIN
 	World world;
 	Window& window = getWindow();
 	baseInit();
-	initDataManager();
 	launchCheckRSSDiff(window.init());
 	launchCheckRSSDiff(window.initGraphicsApi());
 	danikk_framework::initializeTaskPool(8);

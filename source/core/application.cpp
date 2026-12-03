@@ -3,7 +3,7 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
+#include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/gui/engine/gui.h>

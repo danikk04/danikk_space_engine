@@ -7,8 +7,8 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/color.h>
 #include <danikk_space_engine/gui/engine/style.h>
-#include <danikk_space_engine/assets/internal/data_manager.h>
-#include <danikk_space_engine/assets/internal/stb.h>
+#include <danikk_space_engine/assets/data_loader.h>
+#include <danikk_space_engine/assets/stb.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
@@ -179,11 +179,19 @@ namespace danikk_space_engine
 		releaseResources();
 		DynamicArray<RasterizedPage>& pages = rasterized_pages;
 
-		danikk_space_engine::internal::loadDataToBuffer("fonts", name, "rfmd", true);
+		DataLoader& data_loader = getDataLoader();
+		String& asset_path = data_loader.getPath();
+		asset_path.clear();
+		asset_path << "fonts/" << name << ".rfmd";
+		if(!data_loader.loadData())
+		{
+			formatFatalError("Cant load font metadata %", asset_path);
+		}
 		DynamicInlineStringDictionary<uint16> font_settings;
-		danikk_space_engine::internal::asset_load_buffer.reserve(1);
-		danikk_space_engine::internal::asset_load_buffer.write("\0", 1);
-		inlineParseConfig(font_settings, (char*)danikk_space_engine::internal::asset_load_buffer.data());
+		MemoryBuffer& data_buffer = data_loader.getDataBuffer();
+		data_buffer.reserve(1);
+		data_buffer.write("\0", 1);
+		inlineParseConfig(font_settings, data_buffer.data());
 
 		String pages_str = font_settings.get<String>("default.pages");
 		DynamicArray<String> page_names = splitStringToArray(pages_str, ';');
@@ -227,9 +235,14 @@ namespace danikk_space_engine
 			int channels = 0;
 			int width = 0;
 			int height = 0;
-			danikk_space_engine::internal::loadDataToBuffer("fonts", name, page_name.c_string(), "png", true);
+			asset_path.clear();
+			asset_path << "fonts/" << name << '/' << page_name << ".png";
+			if(!data_loader.loadData())
+			{
+				formatFatalError("Cant load font page %", asset_path);
+			}
 			char* atlas_data = (char*)stb::load_from_memory(
-				(uint8*)danikk_space_engine::internal::asset_load_buffer.data(), danikk_space_engine::internal::asset_load_buffer.size(), &width, &height, &channels, 0);
+				(uint8*)data_buffer.data(), data_buffer.size(), &width, &height, &channels, 0);
 			assert(channels == 1);
 			page.atlas = FixedRefMatrix<uint8>((uint8*)atlas_data, width, height);
 			assert(page.atlas.size() != uvec2(0, 0));
