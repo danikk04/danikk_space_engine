@@ -3,7 +3,7 @@
 #include <limits>
 
 #include <danikk_space_engine/render/render_statistics.h>
-#include <danikk_space_engine/assets/human_skin.h>
+#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/view/world_info.h>
 #include <danikk_space_engine/material.h>

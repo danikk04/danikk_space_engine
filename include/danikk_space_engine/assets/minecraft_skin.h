@@ -2,11 +2,12 @@
 
 #include <danikk_space_engine/id.h>
 #include <danikk_space_engine/render/texture.h>
+#include <danikk_framework/dynamic_array.h>
 
 namespace danikk_space_engine
 {
 	/** @brief Selects the arm geometry layout used by a Minecraft skin atlas. */
-	enum class HumanSkinModelType : uint8
+	enum class MinecraftSkinModelType : uint8
 	{
 		classic, ///< Four-pixel-wide arms.
 		slim ///< Three-pixel-wide arms.
@@ -27,29 +28,38 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Owns the name and a separately allocated texture wrapper for one skin. */
-	struct HumanSkin
+	struct MinecraftSkin
 	{
 		/** @brief Display/debug name of the skin. */
 		const char* name = "";
 		/** @brief Skin atlas texture; null for the fallback skin. */
 		Texture* texture = nullptr;
 		/** @brief Classic or slim arm geometry expected by this skin's UV layout. */
-		HumanSkinModelType model_type = HumanSkinModelType::classic;
+		MinecraftSkinModelType model_type = MinecraftSkinModelType::classic;
 
 		/** @brief Creates an empty fallback skin record. */
-		HumanSkin() = default;
-		HumanSkin(const HumanSkin&) = delete;
-		HumanSkin(HumanSkin&& other) noexcept;
-		HumanSkin& operator=(const HumanSkin&) = delete;
-		HumanSkin& operator=(HumanSkin&& other) noexcept;
-		~HumanSkin();
+		MinecraftSkin() = default;
+		MinecraftSkin(const MinecraftSkin&) = delete;
+		MinecraftSkin(MinecraftSkin&& other) noexcept;
+		MinecraftSkin& operator=(const MinecraftSkin&) = delete;
+		MinecraftSkin& operator=(MinecraftSkin&& other) noexcept;
+		~MinecraftSkin();
 		/** @brief Loads one skin atlas and records its arm model type. */
-		HumanSkin(const char* name, const char* texture_name,
-			HumanSkinModelType model_type = HumanSkinModelType::classic);
+		MinecraftSkin(const char* name, const char* texture_name,
+			MinecraftSkinModelType model_type = MinecraftSkinModelType::classic);
 	};
 
-	/** @brief Clears and loads the built-in human skin catalog, reserving ID zero for fallback. */
-	void loadHumanSkins();
-	/** @brief Returns the skin record at an index-based ID or fails for an invalid ID. */
-	HumanSkin& getHumanSkin(HumanSkinId skin_id);
+	/** @brief Owns Minecraft skin data and loads the built-in catalog with ID zero reserved for fallback. */
+	class MinecraftSkinCollection
+	{
+	public:
+		void load();
+		MinecraftSkin& getSkin(HumanSkinId skin_id);
+
+	private:
+		DynamicArray<MinecraftSkin> skins;
+	};
+
+	/** @brief Returns the process-wide Minecraft skin collection. */
+	MinecraftSkinCollection& getMinecraftSkinCollection();
 }

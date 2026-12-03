@@ -2,5 +2,5 @@ sources += files(
 	'collection.cpp',
 	'data_manager.cpp',
 	'stb.cpp',
-	'human_skin.cpp',
+	'minecraft_skin.cpp',
 )

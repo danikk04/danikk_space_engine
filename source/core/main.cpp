@@ -5,7 +5,7 @@
 #include <thread>
 
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/assets/human_skin.h>
+#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/assets/internal/data_manager.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
@@ -34,7 +34,7 @@ DECLARE_MAIN
 	profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 	initGlObjectManager();
 	launchCheckRSSDiff(getStaticAssetCollection().load());
-	launchCheckRSSDiff(loadHumanSkins());
+	launchCheckRSSDiff(getMinecraftSkinCollection().load());
 	launchCheckRSSDiff(loadMaterials());
 	world.init();
 	gui.init(world);

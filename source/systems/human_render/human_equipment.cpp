@@ -2,7 +2,7 @@
 
 #include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
-#include <danikk_space_engine/assets/human_skin.h>
+#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -38,8 +38,8 @@ namespace danikk_space_engine::human_render_internal
 				weapon_orientation[0] = vec4(0, 1, 0, 0);
 				weapon_orientation[1] = vec4(0, 0, 1, 0);
 				weapon_orientation[2] = vec4(1, 0, 0, 0);
-				const float shoulder_x = getHumanSkin(human.appearance.skin_id).model_type
-					== HumanSkinModelType::slim ? 0.125f + 1.5f / 32.0f : 0.1875f;
+				const float shoulder_x = getMinecraftSkinCollection().getSkin(human.appearance.skin_id).model_type
+					== MinecraftSkinModelType::slim ? 0.125f + 1.5f / 32.0f : 0.1875f;
 				const vec3 shoulder_position = vec3(shoulder_x, 0.0f, 0.1875f) * human.getHeight();
 				const vec3 attachment_offset = (vec3(0.11f, 0.37f, 0.22f)
 					- vec3(0.1875f, 0.0f, 0.25f)) * human.getHeight();

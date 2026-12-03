@@ -1,7 +1,7 @@
 #include <glad/glad.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_space_engine/assets/human_skin.h>
+#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/human_render/minecraft.h>
 #include <danikk_space_engine/diagnostics/profiler.h>
 
@@ -70,9 +70,9 @@ namespace danikk_space_engine
 		{
 			skin_id = human_skin_ids::none;
 		}
-		const HumanSkin& skin = getHumanSkin(skin_id);
+		const MinecraftSkin& skin = getMinecraftSkinCollection().getSkin(skin_id);
 		const bool has_skin = skin_id != human_skin_ids::none;
-		const bool slim = skin.model_type == HumanSkinModelType::slim;
+		const bool slim = skin.model_type == MinecraftSkinModelType::slim;
 		const mat4 feet_matrix = glm::scale(glm::translate(body_matrix, vec3(0, 0, -0.5f)), vec3(human.getHeight()));
 		mat4 body[6];
 		mat4 overlay[6];

@@ -48,7 +48,7 @@ namespace danikk_space_engine
 		 *
 		 * Sets the engine's default GUI shader and font, loads the shared sphere,
 		 * initializes item and human catalogs, then loads the container texture.
-		 * Human skins are loaded independently by loadHumanSkins(). Call after
+		 * Minecraft skins are loaded independently by MinecraftSkinCollection::load(). Call after
 		 * graphics initialization and before creating objects that reference assets.
 		 */
 		void load();
