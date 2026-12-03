@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/human/inventory.h>

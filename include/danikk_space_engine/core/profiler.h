@@ -5,22 +5,73 @@
 #include <cstdint>
 #include <string_view>
 
+#include <danikk_framework/dynamic_array.h>
+
 namespace danikk_space_engine
 {
-	namespace profiler
+	class Profiler
 	{
-		/** @brief Sets the average or peak frame time required to list a scope. */
+	private:
+		struct Node
+		{
+			const char* name = nullptr;
+			std::uint32_t parent_id = static_cast<std::uint32_t>(-1);
+			std::uint64_t cycle_nanoseconds = 0;
+			std::uint64_t cycle_calls = 0;
+			std::uint64_t total_nanoseconds = 0;
+			std::uint64_t maximum_cycle_nanoseconds = 0;
+			std::uint64_t total_calls = 0;
+		};
+
+		struct ScopeCacheEntry
+		{
+			const char* name = nullptr;
+			std::uint32_t parent_id = static_cast<std::uint32_t>(-1);
+			std::uint32_t node_id = static_cast<std::uint32_t>(-1);
+		};
+
+		static constexpr std::uint32_t invalid_node_id = static_cast<std::uint32_t>(-1);
+		static constexpr std::size_t no_node = static_cast<std::size_t>(-1);
+
+		danikk_framework::DynamicArray<Node> nodes;
+		danikk_framework::DynamicArray<std::uint32_t> scope_stack;
+		danikk_framework::DynamicArray<ScopeCacheEntry> scope_cache;
+		std::chrono::steady_clock::time_point cycle_start_time;
+		std::chrono::steady_clock::time_point report_start_time;
+		std::uint64_t report_cycle_count = 0;
+		bool cycle_active = false;
+		bool report_has_slow_cycle = false;
+		double minimum_scope_time_ms = 1.0;
+		const char* cycle_name = "cycle";
+
+		std::uint32_t beginScope(const char* name);
+		void endScope(std::uint32_t node_id, std::uint64_t elapsed_nanoseconds);
+		void logReportChildren(const danikk_framework::DynamicArray<std::size_t>& first_child,
+			const danikk_framework::DynamicArray<std::size_t>& next_sibling, std::size_t parent, std::size_t depth) const;
+		void logReport(double elapsed_ms) const;
+
+		friend class Watcher;
+
+	public:
+		Profiler();
+
+		/** @brief Sets the average or peak scope duration required for inclusion in this profiler's report. */
 		void setMinimumScopeTimeMilliseconds(double milliseconds);
+		/** @brief Sets the label used for cycles in this profiler's reports. */
+		void setCycleName(const char* name);
+		/** @brief Starts collecting scopes for one frame or tick on the current thread. */
+		void beginCycle();
+		/** @brief Finishes the current cycle and reports slow cycles at the configured interval. */
+		void endCycle();
+	};
 
-		/** @brief Starts collecting scopes on the engine thread for this frame. */
-		void beginFrame();
-		/** @brief Finishes the frame and logs a CPU profile when the report interval detects a stall. */
-		void endFrame();
-	}
+	/** @brief Returns the profiler instance owned by the calling thread. */
+	Profiler& getThreadProfiler();
 
-	/** @brief Measures one named CPU scope and records its elapsed duration when destroyed. */
+	/** @brief Measures one named scope in the current thread's active profiler cycle. */
 	class Watcher
 	{
+		Profiler* profiler;
 		std::uint32_t node_id;
 		/** @brief Monotonic timestamp captured when the watched scope begins. */
 		std::chrono::steady_clock::time_point start_time;
@@ -35,7 +86,7 @@ namespace danikk_space_engine
 		Watcher(const Watcher&) = delete;
 		/** @brief Disabled so a timed scope cannot be ended by multiple destructors. */
 		Watcher& operator=(const Watcher&) = delete;
-		/** @brief Stops the timer and adds its elapsed duration to the global profiler. */
+		/** @brief Stops the timer and adds its elapsed duration to the owning profiler. */
 		~Watcher();
 	};
 
@@ -91,20 +142,20 @@ namespace danikk_space_engine
 				{
 					if(prefix.ends_with(">"))
 					{
-							std::size_t depth = 0;
-							for(std::size_t index = prefix.size(); index > 0;)
+						std::size_t depth = 0;
+						for(std::size_t index = prefix.size(); index > 0;)
+						{
+							const char character = prefix[--index];
+							if(character == '>')
 							{
-								const char character = prefix[--index];
-								if(character == '>')
-								{
-									++depth;
-								}
-								if(character == '<' && --depth == 0)
-								{
-									prefix = prefix.substr(0, index);
-									break;
-								}
+								++depth;
 							}
+							if(character == '<' && --depth == 0)
+							{
+								prefix = prefix.substr(0, index);
+								break;
+							}
+						}
 					}
 					const std::size_t start = prefix.find_last_of(": \t*&");
 					return start == std::string_view::npos ? prefix : prefix.substr(start + 1);
@@ -115,8 +166,7 @@ namespace danikk_space_engine
 
 		/** @brief Builds a stable owner::function label entirely at compile time. */
 		template<std::size_t capacity>
-		consteval WatcherName<capacity> makeWatcherName(const char (&signature)[capacity],
-			std::string_view function)
+		consteval WatcherName<capacity> makeWatcherName(const char (&signature)[capacity], std::string_view function)
 		{
 			const std::string_view decorated(signature, capacity - 1);
 			const std::size_t start = findFunctionName(decorated, function);

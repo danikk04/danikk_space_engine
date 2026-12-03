@@ -8,7 +8,7 @@
 #include <danikk_space_engine/mesh_render_data.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/render/shader.h>

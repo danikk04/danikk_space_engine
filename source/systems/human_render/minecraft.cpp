@@ -3,7 +3,7 @@
 #include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/human_render/minecraft.h>
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 
 #include "internal.h"
 

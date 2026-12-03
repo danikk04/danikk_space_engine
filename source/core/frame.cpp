@@ -3,8 +3,10 @@
 #include <glad/glad.h>
 
 #include <danikk_framework/memory.h>
+#include <danikk_framework/thread.h>
 
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
+#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
@@ -38,12 +40,16 @@ namespace danikk_space_engine
 	void frameMainLoop(World& world)
 	{
 		using Clock = std::chrono::steady_clock;
+		danikk_framework::thread_label = "FRAME";
 		Window& window = getWindow();
+		Profiler& profiler = getThreadProfiler();
+		profiler.setCycleName("frame");
+		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 		auto sample_start = Clock::now();
 		uint32 completed_frames = 0;
 		while(!window.shouldClose())
 		{
-			profiler::beginFrame();
+			profiler.beginCycle();
 			getInputController().beginFrame();
 			profileFramePhase("glfwPollEvents", pollWindowEvents);
 			gui.tick();
@@ -69,7 +75,7 @@ namespace danikk_space_engine
 			}
 
 			internal::advanceRuntimeFrame();
-			profiler::endFrame();
+			profiler.endCycle();
 		}
 	}
 }

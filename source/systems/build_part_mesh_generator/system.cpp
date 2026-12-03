@@ -1,6 +1,6 @@
 #include <limits>
 
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/build_object/system.h>

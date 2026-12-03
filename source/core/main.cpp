@@ -8,7 +8,6 @@
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/config.h>
-#include <danikk_space_engine/diagnostics/profiler.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/material.h>
@@ -30,7 +29,6 @@ DECLARE_MAIN
 	getLocalizationSystem().init();
 	window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 	config.load();
-	profiler::setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 	initGlObjectManager();
 	launchCheckRSSDiff(getStaticAssetCollection().load());
 	launchCheckRSSDiff(getMinecraftSkinCollection().load());

@@ -6,7 +6,7 @@
 
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/diagnostics/error.h>
+#include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/window.h>
 
 using namespace danikk_framework;

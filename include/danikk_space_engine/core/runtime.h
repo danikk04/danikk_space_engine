@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/diagnostics/error.h>
+#include <danikk_space_engine/core/error.h>
 
 namespace danikk_space_engine
 {

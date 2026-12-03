@@ -5,7 +5,7 @@
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/config.h>
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/gui/engine/gui.h>
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/view/world_info.h>

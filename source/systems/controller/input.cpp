@@ -1,7 +1,7 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <cmath>
 
-#include <danikk_space_engine/diagnostics/profiler.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/camera/camera.h>

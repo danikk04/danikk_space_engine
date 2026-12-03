@@ -7,7 +7,7 @@
 #include <danikk_framework/static_string.h>
 #include <danikk_framework/string.h>
 
-#include <danikk_space_engine/diagnostics/error.h>
+#include <danikk_space_engine/core/error.h>
 
 namespace danikk_space_engine
 {

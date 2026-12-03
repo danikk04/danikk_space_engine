@@ -7,7 +7,6 @@ sources = files(
 )
 
 subdir('core')
-subdir('diagnostics')
 subdir('render')
 subdir('effects')
 subdir('assets')

@@ -2,7 +2,11 @@
 #include <exception>
 #include <mutex>
 
+#include <danikk_framework/thread.h>
+
 #include <danikk_space_engine/world.h>
+#include <danikk_space_engine/config.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/window.h>
 #include "internal.h"
 
@@ -22,6 +26,10 @@ namespace danikk_space_engine
 
 	void tickMainLoop(World& world)
 	{
+		danikk_framework::thread_label = "TICK";
+		Profiler& profiler = getThreadProfiler();
+		profiler.setCycleName("tick");
+		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 		std::unique_lock lock(tick_worker_mutex);
 		while(true)
 		{
@@ -37,6 +45,7 @@ namespace danikk_space_engine
 			const uint64 current_tick = requested_tick;
 			lock.unlock();
 			getWindow().makeContextCurrent();
+			profiler.beginCycle();
 			std::exception_ptr failure;
 			try
 			{
@@ -48,6 +57,7 @@ namespace danikk_space_engine
 				failure = std::current_exception();
 			}
 			getWindow().releaseContext();
+			profiler.endCycle();
 			lock.lock();
 			tick_exception = failure;
 			completed_tick = current_tick;
