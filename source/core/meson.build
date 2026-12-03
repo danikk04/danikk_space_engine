@@ -1,10 +1,9 @@
 sources += files(
 	'error.cpp',
+	'engine_loop_scheduler.cpp',
 	'input.cpp',
 	'main.cpp',
-	'frame.cpp',
 	'profiler.cpp',
 	'runtime.cpp',
-	'tick.cpp',
 	'window/window.cpp',
 )

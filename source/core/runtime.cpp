@@ -45,14 +45,57 @@
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 
-#include "internal.h"
-
 using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
-	Runtime::Runtime() : target_fps(60.0f), target_frame_delay(1.0f / target_fps), measured_fps(0), game_time(0.0f),
-		tick_timestamp_seconds(0.0), frame_timestamp_ms(0), tick_timestamp_ms(0), frame_count(0)
+	namespace
+	{
+		constexpr float target_loop_frequency_hz = 60.0f;
+
+		void executeTickCycle(void* context)
+		{
+			Runtime& runtime = *static_cast<Runtime*>(context);
+			Window& window = getWindow();
+			window.makeContextCurrent();
+			try
+			{
+				runtime.tick();
+				runtime.advanceTick();
+			}
+			catch(...)
+			{
+				window.releaseContext();
+				throw;
+			}
+			window.releaseContext();
+		}
+
+		void executeFrameCycle(void* context)
+		{
+			Runtime& runtime = *static_cast<Runtime*>(context);
+			Window& window = getWindow();
+			window.makeContextCurrent();
+			try
+			{
+				const ivec2 framebuffer_size = window.getFramebufferSize();
+				glViewport(0, 0, framebuffer_size.x, framebuffer_size.y);
+				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+				runtime.render();
+				getInputController().endFrame();
+				window.swapBuffers();
+				runtime.updateFrameTimestamp();
+			}
+			catch(...)
+			{
+				window.releaseContext();
+				throw;
+			}
+			window.releaseContext();
+		}
+	}
+
+	Runtime::Runtime() : game_time(0.0f), tick_timestamp_seconds(0.0), frame_timestamp_ms(0), tick_timestamp_ms(0)
 	{
 		traceSegfault();
 		log_config.log_to_dir = false;
@@ -101,11 +144,10 @@ namespace danikk_space_engine
 
 	Runtime::~Runtime()
 	{
-		internal::stopTickMainLoop();
-		if(tick_thread.joinable())
-		{
-			tick_thread.join();
-		}
+		frame_loop.requestStop();
+		tick_loop.requestStop();
+		frame_loop.join();
+		tick_loop.join();
 		getWindow().makeContextCurrent();
 		config.save();
 		danikk_framework::shutdownTaskPool();
@@ -139,8 +181,30 @@ namespace danikk_space_engine
 
 	void Runtime::start()
 	{
-		tick_thread = std::thread(tickMainLoop);
-		frameMainLoop();
+		Window& window = getWindow();
+		window.releaseContext();
+		tick_loop.start("TICK", target_loop_frequency_hz, executeTickCycle, this);
+		frame_loop.start("FRAME", target_loop_frequency_hz, executeFrameCycle, this);
+		Profiler& profiler = getThreadProfiler();
+		profiler.setCycleName("runtime controller");
+		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
+		while(!window.shouldClose())
+		{
+			profiler.beginCycle();
+			getInputController().beginFrame();
+			{
+				const auto scope = Watcher::create("glfwPollEvents");
+				window.pollEvents();
+			}
+			gui.tick();
+			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
+			{
+				window.requestClose();
+			}
+			tick_loop.executeAndWait();
+			frame_loop.executeAndWait();
+			profiler.endCycle();
+		}
 	}
 
 	void Runtime::tick()
@@ -195,41 +259,40 @@ namespace danikk_space_engine
 
 	uint32 Runtime::getFPS() const
 	{
-		return measured_fps;
+		return static_cast<uint32>(frame_loop.getMeasuredFrequencyHz() + 0.5f);
+	}
+
+	uint32 Runtime::getTPS() const
+	{
+		return static_cast<uint32>(tick_loop.getMeasuredFrequencyHz() + 0.5f);
 	}
 
 	float Runtime::getTargetFPS() const
 	{
-		return target_fps;
+		return frame_loop.getTargetFrequencyHz();
 	}
 
 	float Runtime::getTargetFrameDelay() const
 	{
-		return target_frame_delay;
+		return 1.0f / tick_loop.getTargetFrequencyHz();
 	}
 
 	uint64 Runtime::frameCount() const
 	{
-		return frame_count.load();
+		return frame_loop.getExecutionCount();
 	}
 
-	void Runtime::setMeasuredFPS(uint32 fps)
-	{
-		measured_fps = fps;
-	}
-
-	void Runtime::advanceFrame()
+	void Runtime::updateFrameTimestamp()
 	{
 		using Clock = std::chrono::steady_clock;
 		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch());
 		frame_timestamp_ms.store(static_cast<uint32>(elapsed.count()));
-		frame_count.fetch_add(1);
 	}
 
 	void Runtime::advanceTick()
 	{
-		game_time.store(game_time.load() + target_frame_delay);
-		tick_timestamp_seconds += static_cast<double>(target_frame_delay);
+		game_time.store(game_time.load() + getTargetFrameDelay());
+		tick_timestamp_seconds += static_cast<double>(getTargetFrameDelay());
 		tick_timestamp_ms.store(static_cast<uint32>(static_cast<uint64>(tick_timestamp_seconds * 1000.0)));
 	}
 }

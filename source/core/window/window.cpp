@@ -180,7 +180,6 @@ namespace danikk_space_engine
 		Window& window = getWindow();
 		window.framebuffer_size = ivec2(width, height);
 		window.ratio = static_cast<float>(width) / static_cast<float>(height);
-		glViewport(0, 0, width, height);
 	}
 
 	void Window::windowSizeCallback(GLFWwindow* callback_handle, int width, int height)

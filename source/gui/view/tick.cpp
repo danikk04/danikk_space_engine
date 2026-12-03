@@ -17,7 +17,7 @@ namespace danikk_space_engine
 	 * A zero memory reading is formatted as unavailable. The camera coordinates
 	 * are truncated to two decimal places before formatting. The completed
 	 * framework String replaces the label text once after all fields are appended. Values are
-	 * ordered as FPS and RAM, followed by the game-provided debug values.
+	 * ordered as FPS/TPS and RAM, followed by the game-provided debug values.
 	 */
 	void GUI::tick()
 	{
@@ -44,6 +44,7 @@ namespace danikk_space_engine
 		{
 			const bool debug_open = data->debug_overlay.label.flags.get(GUIElementFlags::visible);
 			data->debug_overlay.label.flags.set(GUIElementFlags::visible, !debug_open);
+			data->debug_overlay.label.flags.set(GUIElementFlags::absolute_recalc, true);
 		}
 		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::f1))
 		{
@@ -85,8 +86,11 @@ namespace danikk_space_engine
 		}
 		String text;
 		text.append(getLocalizationSystem().getText(LocalizationTextId::debug_fps_label));
-		text << ' ';
-		formatAppend(text, "%\n", getRuntime().getFPS());
+		text << ':';
+		formatAppend(text, "% ", getRuntime().getFPS());
+		text.append(getLocalizationSystem().getText(LocalizationTextId::debug_tps_label));
+		text << ':';
+		formatAppend(text, "%\n", getRuntime().getTPS());
 		String world_text;
 		if(data->debug_overlay.source.writer != nullptr)
 			data->debug_overlay.source.writer(data->debug_overlay.source.source, world_text);

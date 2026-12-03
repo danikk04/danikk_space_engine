@@ -88,6 +88,7 @@ namespace danikk_space_engine
 			"Alt+mouse movement — Rotate body\n"
 			"Esc — Exit game");
 		setText(LocalizationTextId::debug_fps_label, "FPS");
+		setText(LocalizationTextId::debug_tps_label, "TPS");
 		setText(LocalizationTextId::debug_ram_label, "RAM");
 		setText(LocalizationTextId::debug_ram_unavailable, "unavailable");
 		setText(LocalizationTextId::debug_mesh_count_label, "Mesh count");
@@ -172,6 +173,7 @@ namespace danikk_space_engine
 			"Alt+движение мыши — вращать объект\n"
 			"Esc — выйти из игры");
 		setText(LocalizationTextId::debug_fps_label, "FPS");
+		setText(LocalizationTextId::debug_tps_label, "TPS");
 		setText(LocalizationTextId::debug_ram_label, "ОЗУ");
 		setText(LocalizationTextId::debug_ram_unavailable, "недоступно");
 		setText(LocalizationTextId::debug_mesh_count_label, "Количество мешей");

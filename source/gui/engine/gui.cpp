@@ -105,10 +105,18 @@ namespace danikk_space_engine
 
 	static void recalculateGuiLayout(GUIElement& element)
 	{
+		const bool should_log_recalc = element.flags.get(GUIElementFlags::absolute_recalc);
 		if(element.parent != nullptr)
 		{
 			element.absolute_size = element.parent->absolute_size * element.relative_size + getWindow().getPixelSize() * element.pixel_size;
 			element.absolute_pos = element.parent->absolute_pos + applyAnchor(element.pos, element.absolute_size, element.parent->absolute_size, element.anchor);
+			if(should_log_recalc)
+			{
+				formatLogDebug("gui recalc name:% pos:% % size:% % visible:%",
+					element.name, element.absolute_pos.x, element.absolute_pos.y,
+					element.absolute_size.x, element.absolute_size.y,
+					static_cast<uint32>(element.flags.get(GUIElementFlags::visible)));
+			}
 		}
 		element.flags.set(GUIElementFlags::absolute_recalc, false);
 		for(GUIElement* child : element.childs)

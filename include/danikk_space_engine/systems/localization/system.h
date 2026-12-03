@@ -10,6 +10,7 @@ namespace danikk_space_engine
 		window_title,
 		help_controls,
 		debug_fps_label,
+		debug_tps_label,
 		debug_ram_label,
 		debug_ram_unavailable,
 		debug_mesh_count_label,
