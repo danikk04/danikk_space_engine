@@ -22,7 +22,7 @@ using namespace danikk_space_engine;
 DECLARE_MAIN
 {
 	World world;
-	Window& window = Window::getWindow();
+	Window& window = getWindow();
 	baseInit();
 	initDataManager();
 	launchCheckRSSDiff(window.init());

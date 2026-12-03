@@ -6,11 +6,12 @@ struct GLFWwindow;
 
 namespace danikk_space_engine
 {
+	class Window;
+	Window& getWindow();
+
 	class Window
 	{
 	public:
-		static Window& getWindow();
-
 		void init();
 		void initGraphicsApi();
 		void shutdown();
@@ -29,6 +30,8 @@ namespace danikk_space_engine
 		vec2 getPixelSize() const;
 
 	private:
+		friend Window& getWindow();
+
 		Window();
 		Window(const Window&) = delete;
 		Window& operator=(const Window&) = delete;

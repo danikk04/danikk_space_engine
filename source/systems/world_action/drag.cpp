@@ -57,7 +57,9 @@ namespace danikk_space_engine
 	 * @param controller Local controller storing the captured body and local hit offset.
 	 * @param hit Current raycast hit used to begin capture on a mouse press.
 	 * @param enabled Whether the unified Drag action should process a WorldBody capture.
-	 * @param mouse_state Current left mouse button state; release or disable clears capture.
+	 * @param mouse_down Whether the left mouse button is down.
+	 * @param mouse_pressed Whether the left mouse button was pressed this frame.
+	 * @param mouse_released Whether the left mouse button was released this frame.
 	 * @param scroll_delta Wheel movement supplied while the mouse button is held.
 	 * @param alt_pressed Changes wheel input from rotation to grab-distance adjustment.
 	 * @param cursor_delta Mouse displacement used to rotate around camera-relative axes.
@@ -74,19 +76,20 @@ namespace danikk_space_engine
 		ControllerSystem& controller,
 		const RaycastHit& hit,
 		bool enabled,
-		int mouse_state,
+		bool mouse_down,
+		bool mouse_pressed,
+		bool mouse_released,
 		float scroll_delta,
 		bool alt_pressed,
 		const vec2& cursor_delta)
 	{
-		const bool mouse_down = mouse_state == button_states::press || mouse_state == button_states::hold;
-		if(!enabled || !mouse_down)
+		if(!enabled || mouse_released || !mouse_down)
 		{
 			clearDrag(controller);
 			return;
 		}
 
-		if(mouse_state == button_states::press)
+		if(mouse_pressed)
 		{
 			clearDrag(controller);
 			if(hit.hit && world.getWorldBodySystem().isWorldBodyActive(hit.body_id))
@@ -154,14 +157,15 @@ namespace danikk_space_engine
 	}
 
 	void WorldActionSystem::tickDragAction(World& world, ControllerSystem& controller,
-		const RaycastHit& hit, bool enabled, int mouse_state, float scroll_delta,
+		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed, bool mouse_released,
+		float scroll_delta,
 		bool alt_pressed, const vec2& cursor_delta)
 	{
-		tickHumanDrag(world, controller, hit, enabled, mouse_state,
+		tickHumanDrag(world, controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
 			alt_pressed ? scroll_delta : 0.0f, alt_pressed);
 		const bool dragging_human = controller.dragged_human_id != static_cast<HumanId>(-1);
 		tickWorldBodyDrag(world, controller, hit, enabled && !dragging_human,
-			mouse_state, scroll_delta, alt_pressed, cursor_delta);
+			mouse_down, mouse_pressed, mouse_released, scroll_delta, alt_pressed, cursor_delta);
 	}
 
 	bool WorldActionSystem::dragActionOwnsCamera(const ControllerSystem&, bool left_mouse_down, bool alt_pressed)

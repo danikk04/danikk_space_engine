@@ -20,7 +20,7 @@ namespace danikk_space_engine
 	using WorldActionEffectHandler = void(*)(World&, const ControllerSystem&, const RaycastHit&);
 	using WorldActionInputHandler = bool(*)(ControllerSystem&, bool, bool, bool, float);
 	using WorldActionTickHandler = void(*)(World&, ControllerSystem&, const RaycastHit&, bool,
-		int, float, bool, const vec2&);
+		bool, bool, bool, float, bool, const vec2&);
 	using WorldActionCameraHandler = bool(*)(const ControllerSystem&, bool, bool);
 
 	/** @brief Display metadata for one category in the world-action menu. */

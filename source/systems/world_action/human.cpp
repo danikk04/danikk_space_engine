@@ -229,7 +229,9 @@ namespace danikk_space_engine
 	 * @param controller Local controller storing the dragged human IDs and distance.
 	 * @param hit Nearest surface raycast hit, used to prevent selecting a human through geometry.
 	 * @param enabled Whether the unified Drag action should process a human capture.
-	 * @param mouse_state Current left-button state; release or disable restores ground following.
+	 * @param mouse_down Whether the left mouse button is down.
+	 * @param mouse_pressed Whether the left mouse button was pressed this frame.
+	 * @param mouse_released Whether the left mouse button was released this frame.
 	 * @param scroll_delta Wheel movement changes distance only while Alt is held.
 	 * @param alt_pressed Enables wheel distance adjustment.
 	 * On press, capsule intersections are considered only when closer than the
@@ -240,16 +242,16 @@ namespace danikk_space_engine
 	 * restores the ground-follow value saved when capture began.
 	 */
 	void WorldActionSystem::tickHumanDrag(World& world, ControllerSystem& controller,
-		const RaycastHit& hit, bool enabled, int mouse_state, float scroll_delta, bool alt_pressed)
+		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed,
+		bool mouse_released, float scroll_delta, bool alt_pressed)
 	{
-		const bool mouse_down = mouse_state == button_states::press || mouse_state == button_states::hold;
-		if(!enabled || !mouse_down)
+		if(!enabled || mouse_released || !mouse_down)
 		{
 			clearHumanDrag(world, controller);
 			return;
 		}
 
-		if(mouse_state == button_states::press)
+		if(mouse_pressed)
 		{
 			clearHumanDrag(world, controller);
 			const glm::dvec3 ray_origin = world.getCameraSystem().getWorldPosition();

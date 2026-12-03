@@ -40,12 +40,12 @@ namespace danikk_space_engine
 		data->selected_units.panel.flags.set(GUIElementFlags::visible, has_selection);
 		bool catalog_open = data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source;
 		bool help_open = data->help_overlay.panel.flags.get(GUIElementFlags::visible);
-		if(getKeyboardState(keyboard_buttons::f3) == button_states::press)
+		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::f3))
 		{
 			const bool debug_open = data->debug_overlay.label.flags.get(GUIElementFlags::visible);
 			data->debug_overlay.label.flags.set(GUIElementFlags::visible, !debug_open);
 		}
-		if(getKeyboardState(keyboard_buttons::f1) == button_states::press)
+		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::f1))
 		{
 			help_open = !help_open;
 			data->help_overlay.panel.flags.set(GUIElementFlags::visible, help_open);
@@ -58,7 +58,7 @@ namespace danikk_space_engine
 				}
 			}
 		}
-		if(!help_open && getKeyboardState(keyboard_buttons::g) == button_states::press)
+		if(!help_open && getInputController().wasKeyboardButtonPressed(keyboard_buttons::g))
 		{
 			catalog_open = !catalog_open;
 			if(data->hotbar.catalog_open_source != nullptr)
@@ -66,12 +66,12 @@ namespace danikk_space_engine
 				*data->hotbar.catalog_open_source = catalog_open;
 			}
 			data->world_action_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
-			setCursorCaptured(!catalog_open);
+			getInputController().setCursorCaptured(!catalog_open);
 			refreshWorldActionCatalog();
 		}
 		else
 		{
-			setCursorCaptured(!catalog_open);
+			getInputController().setCursorCaptured(!catalog_open);
 			data->world_action_catalog.panel.flags.set(GUIElementFlags::visible, catalog_open);
 		}
 		refreshWorldActionCatalog();

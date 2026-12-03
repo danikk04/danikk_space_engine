@@ -27,34 +27,34 @@ namespace danikk_space_engine
 
 	static void pollWindowEvents()
 	{
-		Window::getWindow().pollEvents();
+		getWindow().pollEvents();
 	}
 
 	static void swapWindowBuffers()
 	{
-		Window::getWindow().swapBuffers();
+		getWindow().swapBuffers();
 	}
 
 	void frameMainLoop(World& world)
 	{
 		using Clock = std::chrono::steady_clock;
-		Window& window = Window::getWindow();
+		Window& window = getWindow();
 		auto sample_start = Clock::now();
 		uint32 completed_frames = 0;
 		while(!window.shouldClose())
 		{
 			profiler::beginFrame();
-			internal::beginInputFrame();
+			getInputController().beginFrame();
 			profileFramePhase("glfwPollEvents", pollWindowEvents);
 			gui.tick();
-			if(getKeyboardState(keyboard_buttons::escape) == button_states::press)
+			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
 			{
 				window.requestClose();
 			}
 			internal::requestTick();
 			profileFramePhase("glClear", clearFrameBuffers);
 			frame(world);
-			internal::endInputFrame();
+			getInputController().endFrame();
 			profileFramePhase("glfwSwapBuffers", swapWindowBuffers);
 
 			++completed_frames;

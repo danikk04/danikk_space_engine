@@ -23,36 +23,25 @@ namespace danikk_space_engine
 
 	void ControllerSystem::handleModeInput()
 	{
-		if(getKeyboardState(keyboard_buttons::slash) == button_states::press)
+		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::slash))
 			mode = mode == PlayerMode::god ? PlayerMode::commander : PlayerMode::god;
 	}
 
 	ControllerSystem::InputState ControllerSystem::readInputState() const
 	{
 		InputState input;
-		const int left_alt_state = getKeyboardState(keyboard_buttons::left_alt);
-		const int right_alt_state = getKeyboardState(keyboard_buttons::right_alt);
-		const int left_control_state = getKeyboardState(keyboard_buttons::left_control);
-		const int right_control_state = getKeyboardState(keyboard_buttons::right_control);
-		const int left_shift_state = getKeyboardState(keyboard_buttons::left_shift);
-		const int right_shift_state = getKeyboardState(keyboard_buttons::right_shift);
-		input.left_mouse_state = getMouseState(mouse_buttons::left);
-		input.left_mouse_down = input.left_mouse_state == button_states::press
-			|| input.left_mouse_state == button_states::hold;
-		input.mouse_scroll_delta = getMouseScrollDelta();
-		input.cursor_delta = getCursorDelta() * getMouseSensivity();
-		input.alt_pressed = left_alt_state == button_states::press
-			|| left_alt_state == button_states::hold
-			|| right_alt_state == button_states::press
-			|| right_alt_state == button_states::hold;
-		input.control_pressed = left_control_state == button_states::press
-			|| left_control_state == button_states::hold
-			|| right_control_state == button_states::press
-			|| right_control_state == button_states::hold;
-		input.shift_pressed = left_shift_state == button_states::press
-			|| left_shift_state == button_states::hold
-			|| right_shift_state == button_states::press
-			|| right_shift_state == button_states::hold;
+		InputController& input_controller = getInputController();
+		input.left_mouse_down = input_controller.isMouseButtonDown(mouse_buttons::left);
+		input.left_mouse_pressed = input_controller.wasMouseButtonPressed(mouse_buttons::left);
+		input.left_mouse_released = input_controller.wasMouseButtonReleased(mouse_buttons::left);
+		input.mouse_scroll_delta = getInputController().getMouseScrollDelta();
+		input.cursor_delta = getInputController().getCursorDelta() * getInputController().getMouseSensivity();
+		input.alt_pressed = input_controller.isKeyboardButtonDown(keyboard_buttons::left_alt)
+			|| input_controller.isKeyboardButtonDown(keyboard_buttons::right_alt);
+		input.control_pressed = input_controller.isKeyboardButtonDown(keyboard_buttons::left_control)
+			|| input_controller.isKeyboardButtonDown(keyboard_buttons::right_control);
+		input.shift_pressed = input_controller.isKeyboardButtonDown(keyboard_buttons::left_shift)
+			|| input_controller.isKeyboardButtonDown(keyboard_buttons::right_shift);
 		return input;
 	}
 
@@ -77,7 +66,7 @@ namespace danikk_space_engine
 		};
 		const uint32 row_offset = input.control_pressed ? 24 : (input.shift_pressed ? 12 : 0);
 		for(uint32 index = 0; index < 12; ++index)
-			if(getKeyboardState(hotbar_key_codes[index]) == button_states::press)
+			if(getInputController().wasKeyboardButtonPressed(hotbar_key_codes[index]))
 			{
 				selectHotbarSlot(row_offset + index);
 				break;
@@ -108,28 +97,26 @@ namespace danikk_space_engine
 
 		const float frame_delay = getTargetFrameDelay();
 		const float roll_delta = 1.5f * frame_delay;
-		const int q_state = getKeyboardState(keyboard_buttons::q);
-		if(q_state == button_states::press || q_state == button_states::hold)
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::q))
 			camera.rotation.z -= roll_delta;
-		const int e_state = getKeyboardState(keyboard_buttons::e);
-		if(e_state == button_states::press || e_state == button_states::hold)
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::e))
 			camera.rotation.z += roll_delta;
 
 		const float speed = (has_controller ? camera_movement_speed : 1.0f) * frame_delay;
 		vec3 direction(0.0f);
-		if(getKeyboardState(keyboard_buttons::w))
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::w))
 		{
 			direction += camera.getFront();
 		}
-		if(getKeyboardState(keyboard_buttons::s))
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::s))
 		{
 			direction -= camera.getFront();
 		}
-		if(getKeyboardState(keyboard_buttons::a))
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::a))
 		{
 			direction -= camera.getRight();
 		}
-		if(getKeyboardState(keyboard_buttons::d))
+		if(getInputController().isKeyboardButtonDown(keyboard_buttons::d))
 		{
 			direction += camera.getRight();
 		}
@@ -187,16 +174,17 @@ namespace danikk_space_engine
 		const WorldActionDefinition& active_action = getActiveAction();
 		const bool has_continuous_behavior = active_action.tick != nullptr;
 		RaycastHit hit;
-		if(input.left_mouse_state == button_states::press)
+		if(input.left_mouse_pressed)
 			hit = world.getRaycastSystem().castFromCamera();
-		const bool unit_selection_click = input.left_mouse_state == button_states::press
+		const bool unit_selection_click = input.left_mouse_pressed
 			&& !(mode == PlayerMode::god && has_continuous_behavior)
 			&& selectOwnHumanUnderCursor(hit, input.shift_pressed);
 		world.getWorldActionSystem().dispatchContinuousAction(active_action_id, *this, hit,
-			mode == PlayerMode::god && input.left_mouse_down, input.left_mouse_state,
+			mode == PlayerMode::god && input.left_mouse_down, input.left_mouse_down,
+			input.left_mouse_pressed, input.left_mouse_released,
 			action_mouse_scroll_delta, input.alt_pressed, input.cursor_delta);
 		if(mode == PlayerMode::god && !unit_selection_click
-			&& active_action.handler != nullptr && input.left_mouse_state == button_states::press)
+			&& active_action.handler != nullptr && input.left_mouse_pressed)
 		{
 			if constexpr(enable_world_action_logs)
 				danikk_framework::formatLogInfo(

@@ -26,15 +26,15 @@ namespace danikk_space_engine
 	{
 		if(!alt_pressed && !control_pressed && !shift_pressed)
 		{
-			if(getKeyboardState(keyboard_buttons::x) == button_states::press)
+			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::x))
 			{
 				controller.build_part_size_axis = 0;
 			}
-			if(getKeyboardState(keyboard_buttons::y) == button_states::press)
+			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::y))
 			{
 				controller.build_part_size_axis = 1;
 			}
-			if(getKeyboardState(keyboard_buttons::z) == button_states::press)
+			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::z))
 			{
 				controller.build_part_size_axis = 2;
 			}

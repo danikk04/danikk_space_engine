@@ -17,7 +17,7 @@ namespace danikk_space_engine
 
 	struct BorderDrawStyle : DrawStyle
 	{
-		vec2 width = Window::getWindow().getPixelSize() * 2.0f;
+		vec2 width = getWindow().getPixelSize() * 2.0f;
 
 		BorderDrawStyle();
 

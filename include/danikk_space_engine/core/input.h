@@ -1,28 +1,9 @@
 #pragma once
 
-#include <danikk_framework/glm.h>
+#include <danikk_space_engine/default.h>
 
 namespace danikk_space_engine
 {
-	namespace internal
-	{
-		void beginInputFrame();
-		void endInputFrame();
-		void handleKeyEvent(int key, int action);
-		void handleMouseButtonEvent(int button, int action);
-		void handleMouseScrollEvent(float delta);
-		void handleCursorPositionEvent(float x, float y, float width, float height);
-		void handleWindowSizeEvent(float x, float y, float width, float height);
-	}
-
-	namespace button_states
-	{
-		constexpr int free = 0;
-		constexpr int release = 1;
-		constexpr int press = 2;
-		constexpr int hold = 3;
-	}
-
 	namespace mouse_buttons
 	{
 		constexpr int left = 0;
@@ -38,7 +19,7 @@ namespace danikk_space_engine
 		comma = 44,
 		minus = 45,
 		period = 46,
-	slash = 47,
+		slash = 47,
 		number0 = 48,
 		number1 = 49,
 		number2 = 50,
@@ -155,11 +136,58 @@ namespace danikk_space_engine
 		menu = 348
 	};
 
-	int getKeyboardState(int button);
-	int getMouseState(int button);
-	float getMouseScrollDelta();
-	float getMouseSensivity();
-	void setCursorCaptured(bool captured);
-	glm::vec2 getCursorPos();
-	glm::vec2 getCursorDelta();
+	class InputController;
+	InputController& getInputController();
+
+	class InputController
+	{
+	public:
+		bool isKeyboardButtonDown(int button) const;
+		bool wasKeyboardButtonPressed(int button) const;
+		bool wasKeyboardButtonReleased(int button) const;
+		bool isMouseButtonDown(int button) const;
+		bool wasMouseButtonPressed(int button) const;
+		bool wasMouseButtonReleased(int button) const;
+		float getMouseScrollDelta() const;
+		float getMouseSensivity() const;
+		void setCursorCaptured(bool captured);
+		vec2 getCursorPos() const;
+		vec2 getCursorDelta() const;
+		void beginFrame();
+		void endFrame();
+
+	private:
+		friend InputController& getInputController();
+		friend class Window;
+
+		struct ButtonState
+		{
+			uint32 change_frame;
+			uint32 state;
+
+			int getState() const;
+		};
+
+		InputController();
+		InputController(const InputController&) = delete;
+		InputController& operator=(const InputController&) = delete;
+
+		void handleKeyEvent(int key, int action);
+		void handleMouseButtonEvent(int button, int action);
+		void handleMouseScrollEvent(float delta);
+		void handleCursorPositionEvent(float x, float y, float width, float height);
+		void handleWindowSizeEvent(float x, float y, float width, float height);
+		void updateButtonState(ButtonState& button, int action);
+		int getKeyboardState(int button) const;
+		int getMouseState(int button) const;
+
+		vec2 cursor_pos;
+		vec2 last_cursor_pos;
+		vec2 cursor_delta;
+		float mouse_sensivity;
+		float mouse_scroll_delta;
+		bool cursor_captured;
+		ButtonState mouse_button_states[8];
+		ButtonState keyboard_button_states[349];
+	};
 }

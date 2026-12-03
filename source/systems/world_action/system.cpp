@@ -158,18 +158,20 @@ namespace danikk_space_engine
 	}
 
 	void WorldActionSystem::dispatchContinuousAction(WorldActionId id, ControllerSystem& controller,
-		const RaycastHit& hit, bool enabled, int mouse_state, float scroll_delta,
+		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed, bool mouse_released,
+		float scroll_delta,
 		bool alt_pressed, const vec2& cursor_delta) const
 	{
 		const WorldActionTickHandler tick_handler = getAction(id).tick;
 		if(tick_handler != nullptr)
 		{
-			tick_handler(world, controller, hit, enabled, mouse_state,
+			tick_handler(world, controller, hit, enabled, mouse_down, mouse_pressed, mouse_released,
 				scroll_delta, alt_pressed, cursor_delta);
 		}
 		else
 		{
-			tickDragAction(world, controller, hit, false, mouse_state, 0.0f, false, vec2(0.0f));
+			tickDragAction(world, controller, hit, false, false, false, false,
+				0.0f, false, vec2(0.0f));
 		}
 	}
 

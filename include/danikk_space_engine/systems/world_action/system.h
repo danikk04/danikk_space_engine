@@ -25,12 +25,12 @@ namespace danikk_space_engine
 		static void drawHumanEffect(World&, const ControllerSystem&, const RaycastHit&);
 		static bool handleBuildPartInput(ControllerSystem&, bool, bool, bool, float);
 		static void tickDragAction(World&, ControllerSystem&, const RaycastHit&, bool,
-			int, float, bool, const vec2&);
+			bool, bool, bool, float, bool, const vec2&);
 		static bool dragActionOwnsCamera(const ControllerSystem&, bool, bool);
 		static void tickWorldBodyDrag(World&, ControllerSystem&, const RaycastHit&, bool,
-			int, float, bool, const vec2&);
+			bool, bool, bool, float, bool, const vec2&);
 		static void tickHumanDrag(World&, ControllerSystem&, const RaycastHit&, bool,
-			int, float, bool);
+			bool, bool, bool, float, bool);
 		static void drawHumanPlacementEffect(World&, const RaycastHit&, HumanSkinId);
 		static bool handleHumanSpawnInput(ControllerSystem&, bool, bool, bool, float);
 		static bool getHumanSpawnHit(World&, const RaycastHit&, const ControllerSystem&,
@@ -70,7 +70,8 @@ namespace danikk_space_engine
 			bool alt_pressed, bool control_pressed, bool shift_pressed, float scroll_delta) const;
 		/** @brief Advances continuous behavior or releases drag captures when no action owns the tick. */
 		void dispatchContinuousAction(WorldActionId id, ControllerSystem& controller, const RaycastHit& hit,
-			bool enabled, int mouse_state, float scroll_delta, bool alt_pressed,
+			bool enabled, bool mouse_down, bool mouse_pressed, bool mouse_released,
+			float scroll_delta, bool alt_pressed,
 			const vec2& cursor_delta) const;
 		/** @brief Tests whether the selected action currently owns camera rotation input. */
 		bool ownsCameraInput(WorldActionId id, const ControllerSystem& controller,

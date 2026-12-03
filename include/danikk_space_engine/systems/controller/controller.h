@@ -31,7 +31,8 @@ namespace danikk_space_engine
 		/** @brief Input values sampled once and shared by the controller's tick stages. */
 		struct InputState
 		{
-			int left_mouse_state = 0;
+			bool left_mouse_pressed = false;
+			bool left_mouse_released = false;
 			bool alt_pressed = false;
 			bool control_pressed = false;
 			bool shift_pressed = false;

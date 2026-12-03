@@ -29,7 +29,7 @@ namespace danikk_space_engine
 	{
 	}
 
-	Window& Window::getWindow()
+	Window& getWindow()
 	{
 		static Window window;
 		return window;
@@ -140,7 +140,7 @@ namespace danikk_space_engine
 		double cursor_x = 0.0;
 		double cursor_y = 0.0;
 		glfwGetCursorPos(handle, &cursor_x, &cursor_y);
-		internal::handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
+		getInputController().handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
 			static_cast<float>(window_size.x), static_cast<float>(window_size.y));
 	}
 
@@ -194,7 +194,7 @@ namespace danikk_space_engine
 		double cursor_x = 0.0;
 		double cursor_y = 0.0;
 		glfwGetCursorPos(callback_handle, &cursor_x, &cursor_y);
-		internal::handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
+		getInputController().handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
 			static_cast<float>(width), static_cast<float>(height));
 	}
 
@@ -202,7 +202,7 @@ namespace danikk_space_engine
 	{
 		(void)callback_handle;
 		const ivec2 size = getWindow().getWindowSize();
-		internal::handleCursorPositionEvent(static_cast<float>(x), static_cast<float>(y),
+		getInputController().handleCursorPositionEvent(static_cast<float>(x), static_cast<float>(y),
 			static_cast<float>(size.x), static_cast<float>(size.y));
 	}
 
@@ -213,16 +213,16 @@ namespace danikk_space_engine
 		double cursor_y = 0.0;
 		glfwGetCursorPos(callback_handle, &cursor_x, &cursor_y);
 		const ivec2 size = getWindow().getWindowSize();
-		internal::handleCursorPositionEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
+		getInputController().handleCursorPositionEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
 			static_cast<float>(size.x), static_cast<float>(size.y));
-		internal::handleMouseButtonEvent(button, action);
+		getInputController().handleMouseButtonEvent(button, action);
 	}
 
 	void Window::scrollCallback(GLFWwindow* callback_handle, double x_offset, double y_offset)
 	{
 		(void)callback_handle;
 		(void)x_offset;
-		internal::handleMouseScrollEvent(static_cast<float>(y_offset));
+		getInputController().handleMouseScrollEvent(static_cast<float>(y_offset));
 	}
 
 	void Window::keyCallback(GLFWwindow* callback_handle, int key, int scan_code, int action, int modifiers)
@@ -230,7 +230,7 @@ namespace danikk_space_engine
 		(void)callback_handle;
 		(void)scan_code;
 		(void)modifiers;
-		internal::handleKeyEvent(key, action);
+		getInputController().handleKeyEvent(key, action);
 	}
 
 	static void glDebugMessageCallbackFunc(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,

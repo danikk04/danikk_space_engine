@@ -26,7 +26,7 @@ namespace danikk_space_engine
 		if(flags.get(GUIElementFlags::absolute_recalc))
 		{
 			flags.set(GUIElementFlags::absolute_recalc, false);
-			absolute_size = parent->absolute_size * relative_size + Window::getWindow().getPixelSize() * pixel_size;
+			absolute_size = parent->absolute_size * relative_size + getWindow().getPixelSize() * pixel_size;
 			absolute_pos = parent->absolute_pos + applyAnchor(pos, absolute_size, parent->absolute_size, anchor);
 			danikk_framework::formatLogDebug("%% gui recalc pos:% % size:% %",
 					danikk_framework::n_chars(' ', rec_watcher.get() - 1), name, absolute_pos.x, absolute_pos.y, absolute_size.x, absolute_size.y);
@@ -79,7 +79,7 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		vec2 cursor_pos = getCursorPos();
+		vec2 cursor_pos = getInputController().getCursorPos();
 		if(	on_click != NULL &&
 			cursor_pos.x > absolute_pos.x &&
 			cursor_pos.y > absolute_pos.y &&
@@ -107,7 +107,7 @@ namespace danikk_space_engine
 	{
 		if(element.parent != nullptr)
 		{
-			element.absolute_size = element.parent->absolute_size * element.relative_size + Window::getWindow().getPixelSize() * element.pixel_size;
+			element.absolute_size = element.parent->absolute_size * element.relative_size + getWindow().getPixelSize() * element.pixel_size;
 			element.absolute_pos = element.parent->absolute_pos + applyAnchor(element.pos, element.absolute_size, element.parent->absolute_size, element.anchor);
 		}
 		element.flags.set(GUIElementFlags::absolute_recalc, false);
@@ -121,7 +121,7 @@ namespace danikk_space_engine
 	{
 		gui_root.absolute_size = vec2(1.0f);
 		recalculateGuiLayout(gui_root);
-		if(getMouseState(mouse_buttons::left) != button_states::release)
+		if(!getInputController().wasMouseButtonReleased(mouse_buttons::left))
 		{
 			return;
 		}

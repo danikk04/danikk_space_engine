@@ -36,7 +36,7 @@ namespace danikk_space_engine
 
 			const uint64 current_tick = requested_tick;
 			lock.unlock();
-			Window::getWindow().makeContextCurrent();
+			getWindow().makeContextCurrent();
 			std::exception_ptr failure;
 			try
 			{
@@ -47,7 +47,7 @@ namespace danikk_space_engine
 			{
 				failure = std::current_exception();
 			}
-			Window::getWindow().releaseContext();
+			getWindow().releaseContext();
 			lock.lock();
 			tick_exception = failure;
 			completed_tick = current_tick;
@@ -63,7 +63,7 @@ namespace danikk_space_engine
 	{
 		void requestTick()
 		{
-			Window::getWindow().releaseContext();
+			getWindow().releaseContext();
 			std::unique_lock lock(tick_worker_mutex);
 			const uint64 current_tick = ++requested_tick;
 			tick_requested.notify_one();
@@ -74,7 +74,7 @@ namespace danikk_space_engine
 			std::exception_ptr failure = tick_exception;
 			tick_exception = nullptr;
 			lock.unlock();
-			Window::getWindow().makeContextCurrent();
+			getWindow().makeContextCurrent();
 			if(failure != nullptr)
 			{
 				std::rethrow_exception(failure);
