@@ -8,6 +8,7 @@ project(
 
 framework = subproject('danikk_framework').get_variable('dep')
 glfw = dependency('glfw3')
+vulkan = dependency('vulkan')
 assimp = dependency('assimp')
 libzip = dependency('libzip')
 threads = dependency('threads')
@@ -19,7 +20,7 @@ subdir('source')
 executable(
     'dse', 
     sources,
-    dependencies : [framework, glfw, assimp, libzip, threads],
+    dependencies : [framework, glfw, vulkan, assimp, libzip, threads],
     include_directories : include,
     link_args : ['-rdynamic'],
 )

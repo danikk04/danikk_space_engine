@@ -73,7 +73,6 @@ namespace danikk_space_engine
 		}
 		else
 		{
-			getInputController().setCursorCaptured(!catalog_open);
 			getGUISystem().getElement(data->world_action_catalog.panel).flags.set(GUIElementFlags::visible, catalog_open);
 		}
 		refreshWorldActionCatalog();

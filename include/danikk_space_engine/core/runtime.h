@@ -6,9 +6,6 @@
 
 namespace danikk_space_engine
 {
-	static constexpr size_t gl_version_major = 4;
-	static constexpr size_t gl_version_minor = 3;
-
 	class Runtime
 	{
 	public:

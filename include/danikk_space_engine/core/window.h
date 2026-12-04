@@ -1,6 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
+#include <vulkan/vulkan.h>
 
 struct GLFWwindow;
 
@@ -13,19 +14,14 @@ namespace danikk_space_engine
 	{
 	public:
 		void init();
-		void initGraphicsApi();
 		void shutdown();
+		VkSurfaceKHR createVulkanSurface(VkInstance instance) const;
 
 		bool shouldClose() const;
 		void requestClose();
 		void waitEventsTimeout(float timeout_seconds);
-		void swapBuffers();
 		void setTitle(const String& title);
 		void setCursorCaptured(bool captured);
-		void makeContextCurrent();
-		/** Applies the swap interval while this window's OpenGL context is current. */
-		void setVsync(bool enabled);
-		void releaseContext();
 
 		ivec2 getWindowSize() const;
 		ivec2 getFramebufferSize() const;

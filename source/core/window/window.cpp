@@ -1,6 +1,6 @@
-#include <glad/glad.h>
+#include <vulkan/vulkan.h>
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-#include <GL/gl.h>
 
 #include <danikk_framework/log.h>
 
@@ -18,9 +18,6 @@ namespace danikk_space_engine
 		(void)error;
 		log("GLFW  ", description);
 	}
-
-	static void glDebugMessageCallbackFunc(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
-		const GLchar* message, const void* userParam);
 
 	Window::Window() : handle(nullptr), window_size(ivec2(1440, 900)), framebuffer_size(ivec2(1440, 900)), ratio(0.0f)
 	{
@@ -40,10 +37,7 @@ namespace danikk_space_engine
 			fatalError("Cannot initialize GLFW");
 		}
 
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, gl_version_major);
-		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, gl_version_minor);
-		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
+		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 		glfwWindowHint(GLFW_DECORATED, true);
 		glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
 
@@ -60,39 +54,12 @@ namespace danikk_space_engine
 		glfwGetWindowSize(handle, &window_size.x, &window_size.y);
 		glfwGetFramebufferSize(handle, &framebuffer_size.x, &framebuffer_size.y);
 		ratio = static_cast<float>(framebuffer_size.x) / static_cast<float>(framebuffer_size.y);
-		glfwMakeContextCurrent(handle);
 		glfwSetFramebufferSizeCallback(handle, framebufferSizeCallback);
 		glfwSetWindowSizeCallback(handle, windowSizeCallback);
 		glfwSetKeyCallback(handle, keyCallback);
 		glfwSetCursorPosCallback(handle, cursorPositionCallback);
 		glfwSetMouseButtonCallback(handle, mouseButtonCallback);
 		glfwSetScrollCallback(handle, scrollCallback);
-		setCursorCaptured(true);
-	}
-
-	void Window::initGraphicsApi()
-	{
-		if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-		{
-			fatalError("Cant initialize glad");
-		}
-
-		#define display_gl_thing(name) formatLogInfo("% : %", #name, (char*)glGetString(name));
-		display_gl_thing(GL_VENDOR)
-		display_gl_thing(GL_VERSION)
-		display_gl_thing(GL_RENDERER)
-		#undef display_gl_thing
-
-		glDebugMessageCallback(glDebugMessageCallbackFunc, nullptr);
-		glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
-		glEnable(GL_BLEND);
-		glEnable(GL_DEPTH_TEST);
-		glEnable(GL_CULL_FACE);
-		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-		glfwSwapBuffers(handle);
-		glfwSetWindowSize(handle, window_size.x + 1, window_size.y);
-		glViewport(0, 0, framebuffer_size.x, framebuffer_size.y);
 	}
 
 	void Window::shutdown()
@@ -120,9 +87,15 @@ namespace danikk_space_engine
 		glfwWaitEventsTimeout(timeout_seconds);
 	}
 
-	void Window::swapBuffers()
+	VkSurfaceKHR Window::createVulkanSurface(VkInstance instance) const
 	{
-		glfwSwapBuffers(handle);
+		VkSurfaceKHR surface = VK_NULL_HANDLE;
+		const VkResult result = glfwCreateWindowSurface(instance, handle, nullptr, &surface);
+		if(result != VK_SUCCESS)
+		{
+			formatFatalError("Cannot create Vulkan window surface: %", static_cast<int32>(result));
+		}
+		return surface;
 	}
 
 	void Window::setTitle(const String& title)
@@ -138,21 +111,6 @@ namespace danikk_space_engine
 		glfwGetCursorPos(handle, &cursor_x, &cursor_y);
 		getInputController().handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
 			static_cast<float>(window_size.x), static_cast<float>(window_size.y));
-	}
-
-	void Window::makeContextCurrent()
-	{
-		glfwMakeContextCurrent(handle);
-	}
-
-	void Window::setVsync(bool enabled)
-	{
-		glfwSwapInterval(enabled ? 1 : 0);
-	}
-
-	void Window::releaseContext()
-	{
-		glfwMakeContextCurrent(nullptr);
 	}
 
 	ivec2 Window::getWindowSize() const
@@ -178,13 +136,16 @@ namespace danikk_space_engine
 	void Window::framebufferSizeCallback(GLFWwindow* callback_handle, int width, int height)
 	{
 		(void)callback_handle;
-		if(width <= 0 || height <= 0)
+		if(width < 0 || height < 0)
 		{
 			return;
 		}
 		Window& window = getWindow();
 		window.framebuffer_size = ivec2(width, height);
-		window.ratio = static_cast<float>(width) / static_cast<float>(height);
+		if(width > 0 && height > 0)
+		{
+			window.ratio = static_cast<float>(width) / static_cast<float>(height);
+		}
 	}
 
 	void Window::windowSizeCallback(GLFWwindow* callback_handle, int width, int height)
@@ -237,15 +198,4 @@ namespace danikk_space_engine
 		getInputController().handleKeyEvent(key, action);
 	}
 
-	static void glDebugMessageCallbackFunc(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
-		const GLchar* message, const void* userParam)
-	{
-		(void)source;
-		(void)type;
-		(void)id;
-		(void)severity;
-		(void)length;
-		(void)userParam;
-		log("GL", message);
-	}
 }

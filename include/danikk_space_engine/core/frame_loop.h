@@ -34,7 +34,7 @@ namespace danikk_space_engine
 	private:
 		void workerLoop(Runtime* runtime);
 
-		std::thread worker_thread;			/** Worker that executes Runtime::render() with the OpenGL context current. */
+		std::thread worker_thread;			/** Worker that executes Runtime::render() and presents Vulkan frames. */
 		std::mutex mutex;					/** Protects shutdown state and worker exceptions. */
 		std::condition_variable condition;		/** Wakes the worker when shutdown is requested. */
 		bool stop_requested;				/** Requests the worker to stop after its current frame. */

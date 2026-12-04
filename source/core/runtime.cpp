@@ -11,6 +11,7 @@
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/registry/registry.h>
@@ -57,8 +58,7 @@ namespace danikk_space_engine
 		max_fps = settings.max_fps;
 		Window& window = getWindow();
 		launchCheckRSSDiff(window.init());
-		window.setVsync(settings.vsync);
-		launchCheckRSSDiff(window.initGraphicsApi());
+		getVulkanContext().init(window);
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -90,7 +90,6 @@ namespace danikk_space_engine
 		tick_loop.requestStop();
 		frame_loop.join();
 		tick_loop.join();
-		getWindow().makeContextCurrent();
 		config.save();
 		danikk_framework::shutdownTaskPool();
 		getCameraSystem().shutdown();
@@ -110,6 +109,7 @@ namespace danikk_space_engine
 		getHumanSystem().shutdown();
 		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
+		getVulkanContext().shutdown();
 		getWindow().shutdown();
 	}
 
@@ -122,7 +122,6 @@ namespace danikk_space_engine
 	void Runtime::start()
 	{
 		Window& window = getWindow();
-		window.releaseContext();
 		tick_loop.start(*this);
 		frame_loop.start(*this);
 		Profiler& profiler = getThreadProfiler();
@@ -174,7 +173,7 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
-		// Vulkan frame rendering will be assembled here from the simulation state.
+		getVulkanContext().render(getWindow());
 	}
 
 	float Runtime::gameTime() const

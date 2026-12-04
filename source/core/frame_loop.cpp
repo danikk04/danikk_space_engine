@@ -1,7 +1,5 @@
 #include <chrono>
 
-#include <glad/glad.h>
-
 #include <danikk_framework/thread.h>
 
 #include <danikk_space_engine/config.h>
@@ -10,7 +8,6 @@
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/core/window.h>
 
 namespace danikk_space_engine
 {
@@ -103,37 +100,23 @@ namespace danikk_space_engine
 		const uint32 max_fps = runtime->getTargetFPS();
 		const auto cycle_duration = max_fps == 0 ? Clock::duration::zero()
 			: std::chrono::ceil<Clock::duration>(std::chrono::duration<double>(1.0 / max_fps));
-		bool swap_interval_configured = false;
 		std::unique_lock lock(mutex);
 		while(!stop_requested)
 		{
 			lock.unlock();
 			const auto frame_start = Clock::now();
 			std::exception_ptr failure;
-			Window& window = getWindow();
 			profiler.beginCycle();
 			try
 			{
-				window.makeContextCurrent();
-				if(!swap_interval_configured)
-				{
-					window.setVsync(settings.vsync);
-					swap_interval_configured = true;
-				}
-				const ivec2 framebuffer_size = window.getFramebufferSize();
-				glViewport(0, 0, framebuffer_size.x, framebuffer_size.y);
-				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 				runtime->render();
 				getInputController().endFrame();
-				window.swapBuffers();
 				const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch());
 				timestamp_ms.store(static_cast<uint32>(elapsed_ms.count()));
-				window.releaseContext();
 			}
 			catch(...)
 			{
 				failure = std::current_exception();
-				window.releaseContext();
 			}
 			profiler.endCycle();
 			const auto now = Clock::now();

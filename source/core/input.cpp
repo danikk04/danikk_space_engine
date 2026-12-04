@@ -13,7 +13,7 @@ namespace danikk_space_engine
 	}
 
 	InputController::InputController() : cursor_pos(vec2(0.0f)), last_cursor_pos(vec2(0.0f)), cursor_delta(vec2(0.0f)),
-		mouse_sensivity(10.0f), mouse_scroll_delta(0.0f), cursor_captured(true),
+		mouse_sensivity(10.0f), mouse_scroll_delta(0.0f), cursor_captured(false),
 		mouse_button_states{ button_state_free }, keyboard_button_states{ button_state_free }
 	{
 	}

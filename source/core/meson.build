@@ -6,5 +6,6 @@ sources += files(
 	'profiler.cpp',
 	'runtime.cpp',
 	'tick_loop.cpp',
+	'vulkan_context.cpp',
 	'window/window.cpp',
 )

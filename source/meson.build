@@ -4,7 +4,6 @@ sources = files(
 )
 
 subdir('core')
-subdir('render')
 subdir('assets')
 subdir('item')
 subdir('gui')
