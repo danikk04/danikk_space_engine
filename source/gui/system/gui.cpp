@@ -3,6 +3,7 @@
 #include <danikk_space_engine/core/window.h>
 
 #include <danikk_space_engine/gui/system/gui.h>
+#include <danikk_space_engine/gui/system/renderer.h>
 #include <new>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_framework/assert.h>
@@ -135,24 +136,12 @@ namespace danikk_space_engine
 
 	void GUISystem::drawRectangle(const GUIRectangleData& rectangle, const vec2& position, const vec2& size)
 	{
-		(void)rectangle;
-		(void)position;
-		(void)size;
-		// Vulkan GUI rectangle and border batches will be emitted here.
+		getGUIRenderer().appendRectangle(rectangle, position, size);
 	}
 
 	void GUISystem::drawText(const String& text, vec2 position_px, vec2 size_px, const TextStyle& style)
 	{
-		(void)text;
-		(void)position_px;
-		(void)size_px;
-		(void)style;
-		// Vulkan GUI text geometry will be emitted here.
-	}
-
-	void GUISystem::flushDrawCommands()
-	{
-		// Vulkan GUI draw batches will be submitted here.
+		getGUIRenderer().appendText(text, position_px, size_px, style);
 	}
 
 	void GUISystem::addChild(GUIElementId parent_id, GUIElementId child_id)
@@ -247,10 +236,5 @@ namespace danikk_space_engine
 		{
 			handleClick(child_id, false);
 		}
-	}
-
-	void GUISystem::render()
-	{
-		// Vulkan GUI rendering will draw the laid-out GUIElementData tree here.
 	}
 }

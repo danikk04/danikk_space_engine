@@ -125,6 +125,8 @@ namespace danikk_space_engine
 		GUIGridData& hotbar_grid = gui_system.getGrid(data->hotbar.grid);
 		hotbar_grid.column_count = gui_detail::Hotbar::column_count;
 		hotbar_grid.item_count = gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count;
+		hotbar_grid.draw_cell = std::bind(&GUIRegistry::drawHotbarCell, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		hotbar_grid.on_cell_click = std::bind(&GUIRegistry::selectHotbarCell, this, std::placeholders::_1);
 
 		gui_system.getRectangle(data->selected_units.panel).draw_style = &data->shared_styles.panel_fill;
@@ -143,6 +145,8 @@ namespace danikk_space_engine
 		GUIGridData& category_grid = gui_system.getGrid(data->world_action_catalog.category_grid);
 		category_grid.column_count = WorldActionSystem::getCategoryCount();
 		category_grid.item_count = WorldActionSystem::getCategoryCount();
+		category_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionCategoryCell, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		category_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionCategory, this, std::placeholders::_1);
 
 		GUIElementData& item_element = gui_system.getElement(data->world_action_catalog.item_grid);
@@ -151,6 +155,8 @@ namespace danikk_space_engine
 		GUIGridData& item_grid = gui_system.getGrid(data->world_action_catalog.item_grid);
 		item_grid.column_count = gui_detail::Hotbar::column_count;
 		item_grid.item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
+		item_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionItemCell, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		item_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionItem, this, std::placeholders::_1);
 
 		gui_system.getElement(data->world_action_catalog.close_button).anchor = GUIAnchor::down;

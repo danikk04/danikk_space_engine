@@ -7,15 +7,14 @@
 #include <danikk_framework/trace.h>
 
 #include <danikk_space_engine/assets/data_loader.h>
-#include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/render/triangle_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
+#include <danikk_space_engine/gui/system/renderer.h>
 #include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
 #include <danikk_space_engine/material.h>
@@ -44,6 +43,26 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
+	namespace
+	{
+		void recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
+		{
+			getGUIRenderer().render(command_buffer, extent);
+		}
+
+		void updateFramePipelines(bool is_rebuilding)
+		{
+			if(is_rebuilding)
+			{
+				getGUIRenderer().rebuildPipeline();
+			}
+			else
+			{
+				getGUIRenderer().releasePipeline();
+			}
+		}
+	}
+
 	Runtime::Runtime()
 	{
 		traceSegfault();
@@ -61,8 +80,7 @@ namespace danikk_space_engine
 		Window& window = getWindow();
 		launchCheckRSSDiff(window.init());
 		getVulkanContext().init(window);
-		getStaticAssetCollection().init();
-		render::getTriangleRenderer().init();
+		getGUIRenderer().init();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -114,8 +132,7 @@ namespace danikk_space_engine
 		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
 		getVulkanContext().waitIdle();
-		render::getTriangleRenderer().shutdown();
-		getStaticAssetCollection().shutdown();
+		getGUIRenderer().shutdown();
 		getVulkanContext().shutdown();
 		getWindow().shutdown();
 	}
@@ -180,7 +197,7 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
-		getVulkanContext().render(getWindow(), render::getTriangleRenderer());
+		getVulkanContext().render(getWindow(), recordFrameRenderers, updateFramePipelines);
 	}
 
 	float Runtime::gameTime() const

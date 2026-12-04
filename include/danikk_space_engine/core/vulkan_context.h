@@ -5,14 +5,11 @@
 
 namespace danikk_space_engine
 {
-	namespace render
-	{
-		class TriangleRenderer;
-	}
-
 	class Window;
 	class VulkanContext;
 	VulkanContext& getVulkanContext();
+	using FrameRenderCallback = void (*)(VkCommandBuffer command_buffer, const VkExtent2D& extent);
+	using SwapchainRebuildCallback = void (*)(bool is_rebuilding);
 
 	/** @brief Owns the Vulkan device and the window's clear-and-present path. */
 	class VulkanContext
@@ -21,10 +18,13 @@ namespace danikk_space_engine
 		void init(Window& window);
 		void shutdown();
 		void waitIdle() const;
-		void render(Window& window, render::TriangleRenderer& triangle_renderer);
+		void render(Window& window, FrameRenderCallback frame_render_callback,
+			SwapchainRebuildCallback swapchain_rebuild_callback);
+		void executeImmediateCommands(void (*record_commands)(VkCommandBuffer, void*), void* user_data);
 		VkPhysicalDevice getPhysicalDevice() const;
 		VkDevice getDevice() const;
 		VkRenderPass getClearRenderPass() const;
+		uint32 getCurrentFrameIndex() const;
 
 	private:
 		friend VulkanContext& getVulkanContext();
@@ -39,12 +39,12 @@ namespace danikk_space_engine
 		void createDevice();
 		void createCommandResources();
 		void createSynchronization();
-		void recreateSwapchain(Window& window, render::TriangleRenderer* triangle_renderer = nullptr);
+		void recreateSwapchain(Window& window, SwapchainRebuildCallback swapchain_rebuild_callback = nullptr);
 		void destroySwapchain();
 		void createRenderPass();
 		void createFramebuffers();
 		void recordClearCommandBuffer(VkCommandBuffer command_buffer, uint32 image_index,
-			render::TriangleRenderer& triangle_renderer);
+			FrameRenderCallback frame_render_callback);
 		void checkResult(VkResult result, const char* operation) const;
 
 		VkInstance instance;						/** Vulkan instance used by the context. */

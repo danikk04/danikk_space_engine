@@ -15,7 +15,8 @@ namespace danikk_space_engine::render
 
 	void GraphicsPipeline::init(const Shader& vertex_shader, const Shader& fragment_shader,
 		const VkVertexInputBindingDescription& vertex_binding,
-		const VkVertexInputAttributeDescription* vertex_attributes, uint32 vertex_attribute_count)
+		const VkVertexInputAttributeDescription* vertex_attributes, uint32 vertex_attribute_count,
+		const VkDescriptorSetLayout* descriptor_set_layouts, uint32 descriptor_set_layout_count, bool alpha_blending_enabled)
 	{
 		shutdown();
 		VkDevice device = getVulkanContext().getDevice();
@@ -24,6 +25,8 @@ namespace danikk_space_engine::render
 
 		VkPipelineLayoutCreateInfo layout_info{};
 		layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+		layout_info.setLayoutCount = descriptor_set_layout_count;
+		layout_info.pSetLayouts = descriptor_set_layouts;
 		VkResult result = vkCreatePipelineLayout(device, &layout_info, nullptr, &layout);
 		if(result != VK_SUCCESS)
 		{
@@ -72,7 +75,13 @@ namespace danikk_space_engine::render
 		multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
 
 		VkPipelineColorBlendAttachmentState color_attachment{};
-		color_attachment.blendEnable = VK_FALSE;
+		color_attachment.blendEnable = alpha_blending_enabled ? VK_TRUE : VK_FALSE;
+		color_attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+		color_attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		color_attachment.colorBlendOp = VK_BLEND_OP_ADD;
+		color_attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		color_attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		color_attachment.alphaBlendOp = VK_BLEND_OP_ADD;
 		color_attachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
 			| VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 		VkPipelineColorBlendStateCreateInfo color_blending{};
@@ -129,6 +138,12 @@ namespace danikk_space_engine::render
 	void GraphicsPipeline::bind(VkCommandBuffer command_buffer) const
 	{
 		vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+	}
+
+	void GraphicsPipeline::bind(VkCommandBuffer command_buffer, VkDescriptorSet descriptor_set) const
+	{
+		bind(command_buffer);
+		vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &descriptor_set, 0, nullptr);
 	}
 
 	bool GraphicsPipeline::isInitialized() const

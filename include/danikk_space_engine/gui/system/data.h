@@ -46,6 +46,7 @@ namespace danikk_space_engine
 		vec2 cell_size_px = vec2(0.0f);
 		vec2 cell_gap_px = vec2(0.0f);
 		uint32 selected_index = UINT32_MAX;
+		std::function<void(uint32, vec2, vec2)> draw_cell;
 		std::function<void(uint32)> on_cell_click;
 	};
 

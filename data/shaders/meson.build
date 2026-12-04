@@ -1,15 +1,15 @@
 custom_target(
-	'triangle_vertex_spirv',
-	input: 'triangle.vert',
-	output: 'triangle.vert.spv',
+	'gui_vertex_spirv',
+	input: 'gui.vert',
+	output: 'gui.vert.spv',
 	command: [glslc, '@INPUT@', '-o', '@OUTPUT@'],
 	build_by_default: true,
 )
 
 custom_target(
-	'triangle_fragment_spirv',
-	input: 'triangle.frag',
-	output: 'triangle.frag.spv',
+	'gui_fragment_spirv',
+	input: 'gui.frag',
+	output: 'gui.frag.spv',
 	command: [glslc, '@INPUT@', '-o', '@OUTPUT@'],
 	build_by_default: true,
 )
