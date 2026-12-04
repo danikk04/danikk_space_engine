@@ -5,6 +5,11 @@
 
 namespace danikk_space_engine
 {
+	namespace render
+	{
+		class TriangleRenderer;
+	}
+
 	class Window;
 	class VulkanContext;
 	VulkanContext& getVulkanContext();
@@ -15,7 +20,9 @@ namespace danikk_space_engine
 	public:
 		void init(Window& window);
 		void shutdown();
-		void render(Window& window);
+		void render(Window& window, render::TriangleRenderer& triangle_renderer);
+		VkDevice getDevice() const;
+		VkRenderPass getClearRenderPass() const;
 
 	private:
 		friend VulkanContext& getVulkanContext();
@@ -30,11 +37,12 @@ namespace danikk_space_engine
 		void createDevice();
 		void createCommandResources();
 		void createSynchronization();
-		void recreateSwapchain(Window& window);
+		void recreateSwapchain(Window& window, render::TriangleRenderer* triangle_renderer = nullptr);
 		void destroySwapchain();
 		void createRenderPass();
 		void createFramebuffers();
-		void recordClearCommandBuffer();
+		void recordClearCommandBuffer(VkCommandBuffer command_buffer, uint32 image_index,
+			render::TriangleRenderer& triangle_renderer);
 		void checkResult(VkResult result, const char* operation) const;
 
 		VkInstance instance;						/** Vulkan instance used by the context. */
@@ -52,11 +60,11 @@ namespace danikk_space_engine
 		DynamicArray<VkFramebuffer> framebuffers;				/** One clear framebuffer for each swapchain image. */
 		VkRenderPass clear_render_pass;					/** Render pass that clears an image before presentation. */
 		VkCommandPool command_pool;					/** Pool owning the single frame command buffer. */
-		VkCommandBuffer command_buffer;					/** Command buffer that clears the acquired image. */
-		VkSemaphore image_available_semaphore;				/** Signals that the acquired image can be rendered. */
-		VkSemaphore render_finished_semaphore;				/** Signals that rendering finished before presentation. */
-		VkFence frame_fence;						/** Ensures the single command buffer is no longer in use. */
-		uint32 current_image_index;					/** Index acquired for the current frame. */
+		DynamicArray<VkCommandBuffer> command_buffers;			/** One command buffer for each frame in flight. */
+		DynamicArray<VkSemaphore> image_available_semaphores;		/** Signals that the acquired image can be rendered per frame. */
+		DynamicArray<VkSemaphore> render_finished_semaphores;		/** Signals rendering completion per swapchain image. */
+		DynamicArray<VkFence> frame_fences;				/** Tracks completion of each frame slot's command buffer. */
+		uint32 current_frame_index;					/** Frame slot used for the next submission. */
 		bool initialized;						/** True after Vulkan device and swapchain resources exist. */
 	};
 }

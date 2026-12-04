@@ -13,6 +13,7 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
+#include <danikk_space_engine/render/triangle_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
@@ -59,6 +60,7 @@ namespace danikk_space_engine
 		Window& window = getWindow();
 		launchCheckRSSDiff(window.init());
 		getVulkanContext().init(window);
+		render::getTriangleRenderer().init(getVulkanContext().getDevice(), getVulkanContext().getClearRenderPass());
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -109,6 +111,7 @@ namespace danikk_space_engine
 		getHumanSystem().shutdown();
 		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
+		render::getTriangleRenderer().shutdown();
 		getVulkanContext().shutdown();
 		getWindow().shutdown();
 	}
@@ -173,7 +176,7 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
-		getVulkanContext().render(getWindow());
+		getVulkanContext().render(getWindow(), render::getTriangleRenderer());
 	}
 
 	float Runtime::gameTime() const

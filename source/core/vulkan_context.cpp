@@ -10,18 +10,22 @@
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
+#include <danikk_space_engine/render/triangle_renderer.h>
 
 using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
+	namespace
+	{
+		constexpr uint32 frames_in_flight = 2;
+	}
+
 	VulkanContext::VulkanContext() : instance(VK_NULL_HANDLE), surface(VK_NULL_HANDLE),
 		physical_device(VK_NULL_HANDLE), device(VK_NULL_HANDLE), graphics_queue_family_index(0),
 		present_queue_family_index(0), graphics_queue(VK_NULL_HANDLE), present_queue(VK_NULL_HANDLE),
 		swapchain(VK_NULL_HANDLE), swapchain_format(VK_FORMAT_UNDEFINED), swapchain_extent{},
-		clear_render_pass(VK_NULL_HANDLE), command_pool(VK_NULL_HANDLE), command_buffer(VK_NULL_HANDLE),
-		image_available_semaphore(VK_NULL_HANDLE), render_finished_semaphore(VK_NULL_HANDLE),
-		frame_fence(VK_NULL_HANDLE), current_image_index(0), initialized(false)
+		clear_render_pass(VK_NULL_HANDLE), command_pool(VK_NULL_HANDLE), current_frame_index(0), initialized(false)
 	{
 	}
 
@@ -57,27 +61,30 @@ namespace danikk_space_engine
 		if(device != VK_NULL_HANDLE)
 		{
 			vkDeviceWaitIdle(device);
-			if(frame_fence != VK_NULL_HANDLE)
+			for(VkFence& frame_fence : frame_fences)
 			{
-				vkDestroyFence(device, frame_fence, nullptr);
-				frame_fence = VK_NULL_HANDLE;
+				if(frame_fence != VK_NULL_HANDLE)
+				{
+					vkDestroyFence(device, frame_fence, nullptr);
+					frame_fence = VK_NULL_HANDLE;
+				}
 			}
-			if(image_available_semaphore != VK_NULL_HANDLE)
+			for(VkSemaphore& image_available_semaphore : image_available_semaphores)
 			{
-				vkDestroySemaphore(device, image_available_semaphore, nullptr);
-				image_available_semaphore = VK_NULL_HANDLE;
+				if(image_available_semaphore != VK_NULL_HANDLE)
+				{
+					vkDestroySemaphore(device, image_available_semaphore, nullptr);
+					image_available_semaphore = VK_NULL_HANDLE;
+				}
 			}
-			if(render_finished_semaphore != VK_NULL_HANDLE)
-			{
-				vkDestroySemaphore(device, render_finished_semaphore, nullptr);
-				render_finished_semaphore = VK_NULL_HANDLE;
-			}
+			frame_fences.clear();
+			image_available_semaphores.clear();
 			destroySwapchain();
 			if(command_pool != VK_NULL_HANDLE)
 			{
 				vkDestroyCommandPool(device, command_pool, nullptr);
 				command_pool = VK_NULL_HANDLE;
-				command_buffer = VK_NULL_HANDLE;
+				command_buffers.clear();
 			}
 			vkDestroyDevice(device, nullptr);
 			device = VK_NULL_HANDLE;
@@ -98,7 +105,7 @@ namespace danikk_space_engine
 		initialized = false;
 	}
 
-	void VulkanContext::render(Window& window)
+	void VulkanContext::render(Window& window, render::TriangleRenderer& triangle_renderer)
 	{
 		if(!initialized)
 		{
@@ -113,15 +120,19 @@ namespace danikk_space_engine
 		if(swapchain_extent.width != static_cast<uint32>(framebuffer_size.x)
 			|| swapchain_extent.height != static_cast<uint32>(framebuffer_size.y))
 		{
-			recreateSwapchain(window);
+			recreateSwapchain(window, &triangle_renderer);
 		}
 
+		VkFence& frame_fence = frame_fences[current_frame_index];
+		VkSemaphore& image_available_semaphore = image_available_semaphores[current_frame_index];
+		VkCommandBuffer& command_buffer = command_buffers[current_frame_index];
 		checkResult(vkWaitForFences(device, 1, &frame_fence, VK_TRUE, UINT64_MAX), "vkWaitForFences");
+		uint32 image_index = 0;
 		const VkResult acquire_result = vkAcquireNextImageKHR(device, swapchain, UINT64_MAX,
-			image_available_semaphore, VK_NULL_HANDLE, &current_image_index);
+			image_available_semaphore, VK_NULL_HANDLE, &image_index);
 		if(acquire_result == VK_ERROR_OUT_OF_DATE_KHR)
 		{
-			recreateSwapchain(window);
+			recreateSwapchain(window, &triangle_renderer);
 			return;
 		}
 		if(acquire_result != VK_SUCCESS && acquire_result != VK_SUBOPTIMAL_KHR)
@@ -130,7 +141,7 @@ namespace danikk_space_engine
 		}
 
 		checkResult(vkResetCommandBuffer(command_buffer, 0), "vkResetCommandBuffer");
-		recordClearCommandBuffer();
+		recordClearCommandBuffer(command_buffer, image_index, triangle_renderer);
 		checkResult(vkResetFences(device, 1, &frame_fence), "vkResetFences");
 
 		const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -142,6 +153,7 @@ namespace danikk_space_engine
 		submit_info.commandBufferCount = 1;
 		submit_info.pCommandBuffers = &command_buffer;
 		submit_info.signalSemaphoreCount = 1;
+		VkSemaphore& render_finished_semaphore = render_finished_semaphores[image_index];
 		submit_info.pSignalSemaphores = &render_finished_semaphore;
 		checkResult(vkQueueSubmit(graphics_queue, 1, &submit_info, frame_fence), "vkQueueSubmit");
 
@@ -151,16 +163,26 @@ namespace danikk_space_engine
 		present_info.pWaitSemaphores = &render_finished_semaphore;
 		present_info.swapchainCount = 1;
 		present_info.pSwapchains = &swapchain;
-		present_info.pImageIndices = &current_image_index;
+		present_info.pImageIndices = &image_index;
 		const VkResult present_result = vkQueuePresentKHR(present_queue, &present_info);
-		checkResult(vkQueueWaitIdle(present_queue), "vkQueueWaitIdle");
+		current_frame_index = (current_frame_index + 1) % frames_in_flight;
 		if(present_result == VK_ERROR_OUT_OF_DATE_KHR || present_result == VK_SUBOPTIMAL_KHR
 			|| acquire_result == VK_SUBOPTIMAL_KHR)
 		{
-			recreateSwapchain(window);
+			recreateSwapchain(window, &triangle_renderer);
 			return;
 		}
 		checkResult(present_result, "vkQueuePresentKHR");
+	}
+
+	VkDevice VulkanContext::getDevice() const
+	{
+		return device;
+	}
+
+	VkRenderPass VulkanContext::getClearRenderPass() const
+	{
+		return clear_render_pass;
 	}
 
 	bool VulkanContext::isDeviceSuitable(VkPhysicalDevice candidate, uint32& graphics_family, uint32& present_family) const
@@ -336,24 +358,29 @@ namespace danikk_space_engine
 		allocation_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
 		allocation_info.commandPool = command_pool;
 		allocation_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-		allocation_info.commandBufferCount = 1;
-		checkResult(vkAllocateCommandBuffers(device, &allocation_info, &command_buffer), "vkAllocateCommandBuffers");
+		allocation_info.commandBufferCount = frames_in_flight;
+		command_buffers.resize(frames_in_flight);
+		checkResult(vkAllocateCommandBuffers(device, &allocation_info, command_buffers.begin()), "vkAllocateCommandBuffers");
 	}
 
 	void VulkanContext::createSynchronization()
 	{
 		VkSemaphoreCreateInfo semaphore_info{};
 		semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-		checkResult(vkCreateSemaphore(device, &semaphore_info, nullptr, &image_available_semaphore), "vkCreateSemaphore");
-		checkResult(vkCreateSemaphore(device, &semaphore_info, nullptr, &render_finished_semaphore), "vkCreateSemaphore");
-
 		VkFenceCreateInfo fence_info{};
 		fence_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 		fence_info.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-		checkResult(vkCreateFence(device, &fence_info, nullptr, &frame_fence), "vkCreateFence");
+		image_available_semaphores.resize(frames_in_flight);
+		frame_fences.resize(frames_in_flight);
+		for(uint32 index = 0; index < frames_in_flight; ++index)
+		{
+			checkResult(vkCreateSemaphore(device, &semaphore_info, nullptr, &image_available_semaphores[index]),
+				"vkCreateSemaphore");
+			checkResult(vkCreateFence(device, &fence_info, nullptr, &frame_fences[index]), "vkCreateFence");
+		}
 	}
 
-	void VulkanContext::recreateSwapchain(Window& window)
+	void VulkanContext::recreateSwapchain(Window& window, render::TriangleRenderer* triangle_renderer)
 	{
 		const ivec2 framebuffer_size = window.getFramebufferSize();
 		if(framebuffer_size.x <= 0 || framebuffer_size.y <= 0)
@@ -361,6 +388,10 @@ namespace danikk_space_engine
 			return;
 		}
 		checkResult(vkDeviceWaitIdle(device), "vkDeviceWaitIdle");
+		if(triangle_renderer != nullptr)
+		{
+			triangle_renderer->releasePipeline();
+		}
 		destroySwapchain();
 
 		VkSurfaceCapabilitiesKHR capabilities{};
@@ -497,8 +528,13 @@ namespace danikk_space_engine
 		images.resize(swapchain_image_count);
 		checkResult(vkGetSwapchainImagesKHR(device, swapchain, &swapchain_image_count, images.begin()), "vkGetSwapchainImagesKHR");
 		image_views.resize(swapchain_image_count);
+		render_finished_semaphores.resize(swapchain_image_count);
+		VkSemaphoreCreateInfo semaphore_info{};
+		semaphore_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 		for(uint32 index = 0; index < swapchain_image_count; ++index)
 		{
+			checkResult(vkCreateSemaphore(device, &semaphore_info, nullptr, &render_finished_semaphores[index]),
+				"vkCreateSemaphore");
 			VkImageViewCreateInfo view_info{};
 			view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			view_info.image = images[index];
@@ -517,6 +553,10 @@ namespace danikk_space_engine
 		}
 		createRenderPass();
 		createFramebuffers();
+		if(triangle_renderer != nullptr)
+		{
+			triangle_renderer->rebuildPipeline(device, clear_render_pass);
+		}
 	}
 
 	void VulkanContext::destroySwapchain()
@@ -530,6 +570,11 @@ namespace danikk_space_engine
 			vkDestroyFramebuffer(device, framebuffer, nullptr);
 		}
 		framebuffers.clear();
+		for(VkSemaphore render_finished_semaphore : render_finished_semaphores)
+		{
+			vkDestroySemaphore(device, render_finished_semaphore, nullptr);
+		}
+		render_finished_semaphores.clear();
 		for(VkImageView image_view : image_views)
 		{
 			vkDestroyImageView(device, image_view, nullptr);
@@ -605,7 +650,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	void VulkanContext::recordClearCommandBuffer()
+	void VulkanContext::recordClearCommandBuffer(VkCommandBuffer command_buffer, uint32 image_index,
+		render::TriangleRenderer& triangle_renderer)
 	{
 		VkCommandBufferBeginInfo begin_info{};
 		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -619,12 +665,13 @@ namespace danikk_space_engine
 		VkRenderPassBeginInfo render_pass_info{};
 		render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
 		render_pass_info.renderPass = clear_render_pass;
-		render_pass_info.framebuffer = framebuffers[current_image_index];
+		render_pass_info.framebuffer = framebuffers[image_index];
 		render_pass_info.renderArea.offset = {0, 0};
 		render_pass_info.renderArea.extent = swapchain_extent;
 		render_pass_info.clearValueCount = 1;
 		render_pass_info.pClearValues = &clear_value;
 		vkCmdBeginRenderPass(command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
+		triangle_renderer.render(command_buffer, swapchain_extent);
 		vkCmdEndRenderPass(command_buffer);
 		checkResult(vkEndCommandBuffer(command_buffer), "vkEndCommandBuffer");
 	}
