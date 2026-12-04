@@ -4,21 +4,14 @@
 
 namespace danikk_space_engine
 {
-	class SubWindow : public GUIElement
+	struct SubWindow
 	{
-	public:
-		GUIElement header;
-		GUIElement title;
-		GUIElement close_button;
-
-		GUIElement body;
+		GUIElementId root = no_gui_element;
+		GUIElementId header = no_gui_element;
+		GUIElementId title = no_gui_element;
+		GUIElementId close_button = no_gui_element;
+		GUIElementId body = no_gui_element;
 
 		SubWindow();
-
-		GUIElement& operator=(const GUIElement&) = delete;
-
-		GUIElement& operator=(const GUIElement&&) = delete;
-
-		~SubWindow() = default;
 	};
 }

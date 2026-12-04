@@ -7,6 +7,7 @@ namespace danikk_space_engine
 {
 	void GUI::init()
 	{
+		getGUISystem().init();
 		define(getControllerSystem());
 		compose();
 		bind();

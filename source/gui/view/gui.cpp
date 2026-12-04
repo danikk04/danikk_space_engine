@@ -27,10 +27,10 @@ namespace danikk_space_engine
 
 	void GUI::setWorldActionInfo(String text)
 	{
-		const bool in_modal = data->help_overlay.panel.flags.get(GUIElementFlags::visible)
+		const bool in_modal = guiElement(data->help_overlay.panel).flags.get(GUIElementFlags::visible)
 			|| (data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source);
 		const bool is_visible = !text.empty() && !in_modal;
-		data->world_action_info_panel.flags.set(GUIElementFlags::visible, is_visible);
+		guiElement(data->world_action_info_panel).flags.set(GUIElementFlags::visible, is_visible);
 		if(!is_visible)
 		{
 			return;
@@ -41,17 +41,17 @@ namespace danikk_space_engine
 		{
 			line_count += character == '\n';
 		}
-		const float text_height = line_count * data->world_action_info_label.text_style->absolute_char_height;
+		const float text_height = line_count * guiText(data->world_action_info_label).style->absolute_char_height;
 		const float panel_height = text_height + 2.0f * world_action_info_padding;
-		if(data->world_action_info_panel.relative_size.y != panel_height)
+		if(guiElement(data->world_action_info_panel).relative_size.y != panel_height)
 		{
-			data->world_action_info_panel.relative_size.y = panel_height;
-			data->world_action_info_panel.flags.set(GUIElementFlags::absolute_recalc, true);
-			const float panel_width = data->world_action_info_panel.relative_size.x;
-			data->world_action_info_label.relative_size = vec2(1.0f - 2.0f * world_action_info_padding / panel_width, text_height / panel_height);
-			data->world_action_info_label.flags.set(GUIElementFlags::absolute_recalc, true);
+			guiElement(data->world_action_info_panel).relative_size.y = panel_height;
+			guiElement(data->world_action_info_panel).flags.set(GUIElementFlags::absolute_recalc, true);
+			const float panel_width = guiElement(data->world_action_info_panel).relative_size.x;
+			guiElement(data->world_action_info_label).relative_size = vec2(1.0f - 2.0f * world_action_info_padding / panel_width, text_height / panel_height);
+			guiElement(data->world_action_info_label).flags.set(GUIElementFlags::absolute_recalc, true);
 		}
-		data->world_action_info_label.text = std::move(text);
+		guiText(data->world_action_info_label).text = std::move(text);
 	}
 
 }

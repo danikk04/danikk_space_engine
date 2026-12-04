@@ -40,7 +40,7 @@ namespace danikk_space_engine
 		{
 			text << message.text << '\n';
 		}
-		data->message_log.label.text = static_cast<String&&>(text);
-		data->message_log.label.flags.set(GUIElementFlags::visible, data->message_log.messages.size() > 0);
+		guiText(data->message_log.label).text = static_cast<String&&>(text);
+		guiElement(data->message_log.label).flags.set(GUIElementFlags::visible, data->message_log.messages.size() > 0);
 	}
 }

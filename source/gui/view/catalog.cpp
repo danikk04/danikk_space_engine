@@ -129,7 +129,7 @@ namespace danikk_space_engine
 	{
 		for(uint32 index = 0; index < data->world_action_catalog.category_buttons.size(); ++index)
 		{
-			data->world_action_catalog.category_buttons[index].draw_style =
+			guiRectangle(data->world_action_catalog.category_buttons[index]).draw_style =
 				index == data->world_action_catalog.selected_category
 					? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
 		}
@@ -142,15 +142,15 @@ namespace danikk_space_engine
 		for(uint32 index = 0; index < data->world_action_catalog.item_buttons.size(); ++index)
 		{
 			const bool has_item = index < item_count;
-			data->world_action_catalog.item_buttons[index].flags.set(GUIElementFlags::visible, has_item);
+			guiElement(data->world_action_catalog.item_buttons[index]).flags.set(GUIElementFlags::visible, has_item);
 			if(!has_item)
 			{
 				continue;
 			}
 			const WorldActionId entry_id = WorldActionSystem::getActionId(data->world_action_catalog.selected_category, index);
-			data->world_action_catalog.item_labels[index].text = getLocalizationSystem().getText(
+			guiText(data->world_action_catalog.item_labels[index]).text = getLocalizationSystem().getText(
 				WorldActionSystem::getAction(entry_id).text_id);
-			data->world_action_catalog.item_buttons[index].draw_style = entry_id == selected_entry_id
+			guiRectangle(data->world_action_catalog.item_buttons[index]).draw_style = entry_id == selected_entry_id
 				? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
 		}
 	}

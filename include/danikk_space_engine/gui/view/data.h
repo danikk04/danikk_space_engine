@@ -11,7 +11,7 @@ namespace danikk_space_engine::gui_detail
 	struct TextSource
 	{
 		const void* source = nullptr;
-		GUIElement::TextWriter writer = nullptr;
+		GUIElementData::TextWriter writer = nullptr;
 	};
 
 	/** @brief On-screen player message list and its text presentation. */
@@ -27,7 +27,7 @@ namespace danikk_space_engine::gui_detail
 		/** @brief Messages shown newest-first in the screen's top-right corner. */
 		DynamicArray<Message> messages;
 		/** @brief Multiline widget displaying the active message list. */
-		GUIElement label;
+		GUIElementId label = no_gui_element;
 		/** @brief Shared bitmap text style for player-facing messages. */
 		TextStyle text_style;
 	};
@@ -35,7 +35,7 @@ namespace danikk_space_engine::gui_detail
 	/** @brief Debug overlay label, data binding, and memory sampling state. */
 	struct DebugOverlay
 	{
-		GUIElement label;
+		GUIElementId label = no_gui_element;
 		TextStyle text_style;
 		TextSource source;
 		size_t memory_sample_bytes = 0;
@@ -48,11 +48,11 @@ namespace danikk_space_engine::gui_detail
 		static constexpr uint32 column_count = 12;
 		static constexpr uint32 row_count = 3;
 		/** @brief Slot backgrounds indexed in row-major order. */
-		GUIElement slots[column_count * row_count];
+		GUIElementId slots[column_count * row_count];
 		/** @brief Keyboard shortcut labels layered over the slot backgrounds. */
-		GUIElement slot_labels[column_count * row_count];
+		GUIElementId slot_labels[column_count * row_count];
 		/** @brief Bound action names layered inside the slots. */
-		GUIElement item_labels[column_count * row_count];
+		GUIElementId item_labels[column_count * row_count];
 		/** @brief Background fill shared by all slots. */
 		DrawStyle slot_fill_style;
 		/** @brief Default outline for unselected slots. */
@@ -74,8 +74,8 @@ namespace danikk_space_engine::gui_detail
 	/** @brief Selected-unit summary panel and its visibility binding. */
 	struct SelectedUnitsPanel
 	{
-		GUIElement panel;
-		GUIElement label;
+		GUIElementId panel = no_gui_element;
+		GUIElementId label = no_gui_element;
 		TextStyle text_style;
 		bool (*has_units)(const void*) = nullptr;
 		const void* visibility_source = nullptr;
@@ -87,16 +87,16 @@ namespace danikk_space_engine::gui_detail
 		static constexpr uint32 category_capacity = 16;
 		static constexpr uint32 item_capacity = 64;
 		/** @brief Full-screen modal background for the catalog. */
-		GUIElement panel;
+		GUIElementId panel = no_gui_element;
 		/** @brief Catalog close button and its text child. */
-		GUIElement close_button;
-		GUIElement close_label;
+		GUIElementId close_button = no_gui_element;
+		GUIElementId close_label = no_gui_element;
 		/** @brief Category selector widgets. */
-		Array<GUIElement, category_capacity> category_buttons;
-		Array<GUIElement, category_capacity> category_labels;
+		Array<GUIElementId, category_capacity> category_buttons;
+		Array<GUIElementId, category_capacity> category_labels;
 		/** @brief World-action entry cells and their labels/previews. */
-		Array<GUIElement, item_capacity> item_buttons;
-		Array<GUIElement, item_capacity> item_labels;
+		Array<GUIElementId, item_capacity> item_buttons;
+		Array<GUIElementId, item_capacity> item_labels;
 		/** @brief Typography shared by category and close labels. */
 		TextStyle text_style;
 		/** @brief Category currently shown by the catalog. */
@@ -110,11 +110,11 @@ namespace danikk_space_engine::gui_detail
 		float preview_vertical_fov_degrees = 90.0f;
 	};
 
-	/** @brief Full-screen help panel rendered as one multiline GUI element. */
+	/** @brief Full-screen help background and its multiline text child. */
 	struct HelpOverlay
 	{
-		/** @brief Panel background and its single multiline controls listing. */
-		GUIElement panel;
+		/** @brief Parent panel; the controls listing is a text child in GUISystem. */
+		GUIElementId panel = no_gui_element;
 		/** @brief Text presentation shared by the help text and its full-screen background widget. */
 		TextStyle text_style;
 	};

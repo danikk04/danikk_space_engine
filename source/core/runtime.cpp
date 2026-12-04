@@ -119,6 +119,7 @@ namespace danikk_space_engine
 		getHumanSystem().shutdown();
 		getHumanRenderSystem().shutdown();
 		getBulletRenderSystem().shutdown();
+		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
 		getWindow().shutdown();
 	}
@@ -197,7 +198,7 @@ namespace danikk_space_engine
 		getControllerSystem().render();
 		getUnitSystem().render();
 		glDepthRange(0.0, 1.0);
-		renderGUI();
+		getGUISystem().render();
 	}
 
 	float Runtime::gameTime() const

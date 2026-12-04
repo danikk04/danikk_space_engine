@@ -23,6 +23,50 @@ namespace danikk_space_engine
 	/** @copydoc GUI::define */
 	void GUI::define(ControllerSystem& controller)
 	{
+		GUISystem& gui_system = getGUISystem();
+		if(WorldActionSystem::getCategoryCount() > gui_detail::WorldActionCatalogWindow::category_capacity
+			|| WorldActionSystem::getActionCount() > gui_detail::WorldActionCatalogWindow::item_capacity)
+		{
+			danikk_space_engine::formatFatalError("World-action catalog exceeds GUI widget capacity");
+		}
+		data->world_action_catalog.category_buttons.resize(WorldActionSystem::getCategoryCount());
+		data->world_action_catalog.category_labels.resize(WorldActionSystem::getCategoryCount());
+		data->world_action_catalog.item_buttons.resize(WorldActionSystem::getActionCount());
+		data->world_action_catalog.item_labels.resize(WorldActionSystem::getActionCount());
+		data->message_log.label = gui_system.createElement(GUIElementType::text);
+		data->debug_overlay.label = gui_system.createElement(GUIElementType::text);
+		data->selected_units.panel = gui_system.createElement(GUIElementType::rectangle);
+		data->selected_units.label = gui_system.createElement(GUIElementType::text);
+		data->world_action_info_panel = gui_system.createElement(GUIElementType::rectangle);
+		data->world_action_info_label = gui_system.createElement(GUIElementType::text);
+		data->help_overlay.panel = gui_system.createElement(GUIElementType::rectangle);
+		const GUIElementId help_text_id = gui_system.createElement(GUIElementType::text);
+		data->world_action_catalog.panel = gui_system.createElement();
+		data->world_action_catalog.close_button = gui_system.createElement(GUIElementType::rectangle);
+		data->world_action_catalog.close_label = gui_system.createElement(GUIElementType::text);
+		for(GUIElementId& id : data->hotbar.slots)
+		{
+			id = gui_system.createElement(GUIElementType::rectangle);
+		}
+		for(GUIElementId& id : data->hotbar.slot_labels)
+		{
+			id = gui_system.createElement(GUIElementType::text);
+		}
+		for(GUIElementId& id : data->hotbar.item_labels)
+		{
+			id = gui_system.createElement(GUIElementType::text);
+		}
+		for(uint32 index = 0; index < data->world_action_catalog.category_buttons.size(); ++index)
+		{
+			data->world_action_catalog.category_buttons[index] = gui_system.createElement(GUIElementType::rectangle);
+			data->world_action_catalog.category_labels[index] = gui_system.createElement(GUIElementType::text);
+		}
+		for(uint32 index = 0; index < data->world_action_catalog.item_buttons.size(); ++index)
+		{
+			data->world_action_catalog.item_buttons[index] = gui_system.createElement(GUIElementType::rectangle);
+			data->world_action_catalog.item_labels[index] = gui_system.createElement(GUIElementType::text);
+		}
+
 		data->message_log.text_style.shader = &getStaticAssetCollection().base2d_shader;
 		data->message_log.text_style.font = &getStaticAssetCollection().base_font;
 		data->message_log.text_style.anchor = TextAnchor::multiline;
@@ -30,12 +74,12 @@ namespace danikk_space_engine
 		data->message_log.text_style.absolute_char_width = 0.009f;
 		data->message_log.text_style.color = vec4(0.92f, 0.93f, 0.94f, 1.0f);
 		data->message_log.text_style.max_char_count = 512;
-		data->message_log.label.anchor = GUIAnchor::top_right;
-		data->message_log.label.pos = vec2(0.025f, 0.025f);
-		data->message_log.label.relative_size = vec2(0.36f, 0.60f);
-		data->message_log.label.text_style = &data->message_log.text_style;
-		data->message_log.label.name = "player_messages";
-		data->message_log.label.flags.set(GUIElementFlags::visible, false);
+		guiElement(data->message_log.label).anchor = GUIAnchor::top_right;
+		guiElement(data->message_log.label).pos = vec2(0.025f, 0.025f);
+		guiElement(data->message_log.label).relative_size = vec2(0.36f, 0.60f);
+		guiText(data->message_log.label).style = &data->message_log.text_style;
+		guiElement(data->message_log.label).name = "player_messages";
+		guiElement(data->message_log.label).flags.set(GUIElementFlags::visible, false);
 
 		data->debug_overlay.text_style.anchor = TextAnchor::multiline;
 		data->debug_overlay.text_style.absolute_char_height = 0.014f;
@@ -43,12 +87,12 @@ namespace danikk_space_engine
 		data->debug_overlay.text_style.shader = &getStaticAssetCollection().base2d_shader;
 		data->debug_overlay.text_style.font = &getStaticAssetCollection().base_font;
 
-		data->debug_overlay.label.anchor = GUIAnchor::top_left;
-		data->debug_overlay.label.text_style = &data->debug_overlay.text_style;
-		data->debug_overlay.label.pos = vec2(0, 0);
-		data->debug_overlay.label.relative_size = vec2(0.4f, 0.3f);
-		data->debug_overlay.label.name = "debug_info_label";
-		data->debug_overlay.label.flags.set(GUIElementFlags::visible, false);
+		guiElement(data->debug_overlay.label).anchor = GUIAnchor::top_left;
+		guiText(data->debug_overlay.label).style = &data->debug_overlay.text_style;
+		guiElement(data->debug_overlay.label).pos = vec2(0, 0);
+		guiElement(data->debug_overlay.label).relative_size = vec2(0.4f, 0.3f);
+		guiElement(data->debug_overlay.label).name = "debug_info_label";
+		guiElement(data->debug_overlay.label).flags.set(GUIElementFlags::visible, false);
 
 		data->hotbar.slot_fill_style.shader = &getStaticAssetCollection().base2d_shader;
 		data->hotbar.slot_fill_style.color = vec4(0.20f, 0.21f, 0.22f, 1.0f);
@@ -86,16 +130,16 @@ namespace danikk_space_engine
 		data->shared_styles.border.shader = &getStaticAssetCollection().base2d_shader;
 		data->shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		data->shared_styles.border.width = getWindow().getPixelSize() * 2.0f;
-		data->world_action_info_panel.anchor = GUIAnchor::center;
-		data->world_action_info_panel.pos = vec2(0.0f, 0.09f);
-		data->world_action_info_panel.relative_size = vec2(0.36f, 0.0f);
-		data->world_action_info_panel.draw_style = &data->shared_styles.panel_fill;
-		data->world_action_info_panel.border_draw_style = &data->shared_styles.border;
-		data->world_action_info_panel.name = "data->world_action_info_panel";
-		data->world_action_info_panel.flags.set(GUIElementFlags::visible, false);
-		data->world_action_info_label.anchor = GUIAnchor::center;
-		data->world_action_info_label.text_style = &data->selected_units.text_style;
-		data->world_action_info_label.name = "data->world_action_info_label";
+		guiElement(data->world_action_info_panel).anchor = GUIAnchor::center;
+		guiElement(data->world_action_info_panel).pos = vec2(0.0f, 0.09f);
+		guiElement(data->world_action_info_panel).relative_size = vec2(0.36f, 0.0f);
+		guiRectangle(data->world_action_info_panel).draw_style = &data->shared_styles.panel_fill;
+		guiRectangle(data->world_action_info_panel).border_draw_style = &data->shared_styles.border;
+		guiElement(data->world_action_info_panel).name = "data->world_action_info_panel";
+		guiElement(data->world_action_info_panel).flags.set(GUIElementFlags::visible, false);
+		guiElement(data->world_action_info_label).anchor = GUIAnchor::center;
+		guiText(data->world_action_info_label).style = &data->selected_units.text_style;
+		guiElement(data->world_action_info_label).name = "data->world_action_info_label";
 		data->help_overlay.text_style.shader = &getStaticAssetCollection().base2d_shader;
 		data->help_overlay.text_style.font = &getStaticAssetCollection().base_font;
 		data->help_overlay.text_style.anchor = TextAnchor::multiline;
@@ -103,96 +147,93 @@ namespace danikk_space_engine
 		data->help_overlay.text_style.absolute_char_height = 0.020f;
 		data->help_overlay.text_style.color = vec4(0.92f, 0.93f, 0.94f, 1.0f);
 		data->help_overlay.text_style.max_char_count = 2048;
-		data->help_overlay.panel.anchor = GUIAnchor::top_left;
-		data->help_overlay.panel.pos = vec2(0.0f);
-		data->help_overlay.panel.relative_size = vec2(1.0f);
-		data->help_overlay.panel.text = getLocalizationSystem().getText(LocalizationTextId::help_controls);
-		data->help_overlay.panel.text_style = &data->help_overlay.text_style;
-		data->help_overlay.panel.draw_style = &data->shared_styles.panel_fill;
-		data->help_overlay.panel.border_draw_style = &data->shared_styles.border;
-		data->help_overlay.panel.name = "help_controls_overlay";
-		data->help_overlay.panel.flags.set(GUIElementFlags::visible, false);
+		guiElement(data->help_overlay.panel).anchor = GUIAnchor::top_left;
+		guiElement(data->help_overlay.panel).pos = vec2(0.0f);
+		guiElement(data->help_overlay.panel).relative_size = vec2(1.0f);
+		guiElement(help_text_id).anchor = GUIAnchor::top_left;
+		guiElement(help_text_id).pos = vec2(0.0f);
+		guiElement(help_text_id).relative_size = vec2(1.0f);
+		guiText(help_text_id).text = getLocalizationSystem().getText(LocalizationTextId::help_controls);
+		guiText(help_text_id).style = &data->help_overlay.text_style;
+		guiElement(help_text_id).name = "help_controls_text";
+		guiRectangle(data->help_overlay.panel).draw_style = &data->shared_styles.panel_fill;
+		guiRectangle(data->help_overlay.panel).border_draw_style = &data->shared_styles.border;
+		guiElement(data->help_overlay.panel).name = "help_controls_overlay";
+		guiElement(data->help_overlay.panel).flags.set(GUIElementFlags::visible, false);
+		gui_system.addChild(data->help_overlay.panel, help_text_id);
 		data->world_action_catalog.text_style.shader = &getStaticAssetCollection().base2d_shader;
 		data->world_action_catalog.text_style.font = &getStaticAssetCollection().base_font;
 		data->world_action_catalog.text_style.anchor = TextAnchor::center;
 		data->world_action_catalog.text_style.absolute_char_width = 0.009f;
 		data->world_action_catalog.text_style.absolute_char_height = 0.016f;
 		data->world_action_catalog.text_style.color = vec4(0.84f, 0.85f, 0.86f, 1.0f);
-		data->world_action_catalog.panel.anchor = GUIAnchor::down_left;
-		data->world_action_catalog.panel.pos = vec2(0.0f);
-		data->world_action_catalog.panel.relative_size = vec2(1.0f);
-		data->world_action_catalog.panel.name = "world_action_catalog_panel";
-		data->world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
-		if(WorldActionSystem::getCategoryCount() > gui_detail::WorldActionCatalogWindow::category_capacity
-			|| WorldActionSystem::getActionCount() > gui_detail::WorldActionCatalogWindow::item_capacity)
-		{
-			danikk_space_engine::formatFatalError("World-action catalog exceeds GUI widget capacity");
-		}
-		data->world_action_catalog.category_buttons.resize(WorldActionSystem::getCategoryCount());
-		data->world_action_catalog.category_labels.resize(WorldActionSystem::getCategoryCount());
-		data->world_action_catalog.item_buttons.resize(WorldActionSystem::getActionCount());
-		data->world_action_catalog.item_labels.resize(WorldActionSystem::getActionCount());
+		guiElement(data->world_action_catalog.panel).anchor = GUIAnchor::down_left;
+		guiElement(data->world_action_catalog.panel).pos = vec2(0.0f);
+		guiElement(data->world_action_catalog.panel).relative_size = vec2(1.0f);
+		guiElement(data->world_action_catalog.panel).name = "world_action_catalog_panel";
+		guiElement(data->world_action_catalog.panel).flags.set(GUIElementFlags::visible, false);
 		const vec2 pixel_size = getWindow().getPixelSize();
 		const float hotbar_slot_width = hotbar_slot_height * pixel_size.x / pixel_size.y;
 		const float horizontal_step = hotbar_slot_width + hotbar_slot_gap;
 		constexpr float vertical_step = hotbar_slot_height + hotbar_slot_gap;
 		const float leftmost_hotbar_cell_left = 0.5f
 			- (gui_detail::Hotbar::column_count - 1) * 0.5f * horizontal_step - hotbar_slot_width * 0.5f;
-		data->selected_units.panel.anchor = GUIAnchor::down_left;
-		data->selected_units.panel.pos = vec2(hotbar_bottom_margin, hotbar_bottom_margin);
-		data->selected_units.panel.relative_size = vec2(
+		guiElement(data->selected_units.panel).anchor = GUIAnchor::down_left;
+		guiElement(data->selected_units.panel).pos = vec2(hotbar_bottom_margin, hotbar_bottom_margin);
+		guiElement(data->selected_units.panel).relative_size = vec2(
 			leftmost_hotbar_cell_left - hotbar_slot_gap - hotbar_bottom_margin,
 			gui_detail::Hotbar::row_count * hotbar_slot_height + (gui_detail::Hotbar::row_count - 1) * hotbar_slot_gap);
-		data->selected_units.panel.draw_style = &data->shared_styles.panel_fill;
-		data->selected_units.panel.border_draw_style = &data->shared_styles.border;
-		data->selected_units.panel.name = "selected_units_panel";
-		data->selected_units.panel.flags.set(GUIElementFlags::visible, false);
-		data->selected_units.label.anchor = GUIAnchor::center;
-		data->selected_units.label.relative_size = vec2(0.90f, 0.90f);
-		data->selected_units.label.text_style = &data->selected_units.text_style;
-		data->selected_units.label.name = "selected_units_summary";
-		data->selected_units.panel.addChild(data->selected_units.label);
+		guiRectangle(data->selected_units.panel).draw_style = &data->shared_styles.panel_fill;
+		guiRectangle(data->selected_units.panel).border_draw_style = &data->shared_styles.border;
+		guiElement(data->selected_units.panel).name = "selected_units_panel";
+		guiElement(data->selected_units.panel).flags.set(GUIElementFlags::visible, false);
+		guiElement(data->selected_units.label).anchor = GUIAnchor::center;
+		guiElement(data->selected_units.label).relative_size = vec2(0.90f, 0.90f);
+		guiText(data->selected_units.label).style = &data->selected_units.text_style;
+		guiElement(data->selected_units.label).name = "selected_units_summary";
+		gui_system.addChild(data->selected_units.panel, data->selected_units.label);
 		const uint32 catalog_rows = (WorldActionSystem::getActionCount() + gui_detail::Hotbar::column_count - 1)
 			/ gui_detail::Hotbar::column_count;
 		const float catalog_bottom = hotbar_bottom_margin + gui_detail::Hotbar::row_count * vertical_step;
 		const float tabs_bottom = catalog_bottom + catalog_rows * vertical_step;
 
-		data->world_action_catalog.close_button.anchor = GUIAnchor::down;
-		data->world_action_catalog.close_button.pos = vec2((gui_detail::Hotbar::column_count - 1) * 0.5f * horizontal_step, tabs_bottom);
-		data->world_action_catalog.close_button.relative_size = vec2(hotbar_slot_width, hotbar_slot_height * 0.5f);
-		data->world_action_catalog.close_button.draw_style = &data->shared_styles.button_fill;
-		data->world_action_catalog.close_button.border_draw_style = &data->shared_styles.border;
-		data->world_action_catalog.close_button.name = "world_action_catalog_close";
-		data->world_action_catalog.close_label.anchor = GUIAnchor::center;
-		data->world_action_catalog.close_label.relative_size = vec2(1.0f);
-		data->world_action_catalog.close_label.text = getLocalizationSystem().getText(LocalizationTextId::catalog_close_button);
-		data->world_action_catalog.close_label.text_style = &data->world_action_catalog.text_style;
-		data->world_action_catalog.close_button.on_click = [this]()
+		guiElement(data->world_action_catalog.close_button).anchor = GUIAnchor::down;
+		guiElement(data->world_action_catalog.close_button).pos = vec2((gui_detail::Hotbar::column_count - 1) * 0.5f * horizontal_step, tabs_bottom);
+		guiElement(data->world_action_catalog.close_button).relative_size = vec2(hotbar_slot_width, hotbar_slot_height * 0.5f);
+		guiRectangle(data->world_action_catalog.close_button).draw_style = &data->shared_styles.button_fill;
+		guiRectangle(data->world_action_catalog.close_button).border_draw_style = &data->shared_styles.border;
+		guiElement(data->world_action_catalog.close_button).name = "world_action_catalog_close";
+		guiElement(data->world_action_catalog.close_label).anchor = GUIAnchor::center;
+		guiElement(data->world_action_catalog.close_label).relative_size = vec2(1.0f);
+		guiText(data->world_action_catalog.close_label).text = getLocalizationSystem().getText(LocalizationTextId::catalog_close_button);
+		guiText(data->world_action_catalog.close_label).style = &data->world_action_catalog.text_style;
+		guiElement(data->world_action_catalog.close_button).on_click = [this]()
 		{
 			if(data->hotbar.catalog_open_source != nullptr)
 			{
 				*data->hotbar.catalog_open_source = false;
 			}
-			data->world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
+			guiElement(data->world_action_catalog.panel).flags.set(GUIElementFlags::visible, false);
 			getInputController().setCursorCaptured(true);
 		};
 
 		for(uint32 index = 0; index < WorldActionSystem::getCategoryCount(); ++index)
 		{
-			GUIElement& button = data->world_action_catalog.category_buttons[index];
-			GUIElement& label = data->world_action_catalog.category_labels[index];
+			GUIElementData& button = guiElement(data->world_action_catalog.category_buttons[index]);
+			GUIElementData& label = guiElement(data->world_action_catalog.category_labels[index]);
+			GUITextData& label_text = guiText(data->world_action_catalog.category_labels[index]);
 			button.anchor = GUIAnchor::down;
 			const float tab_width = hotbar_slot_width * 2.0f + hotbar_slot_gap;
 			button.pos = vec2((static_cast<float>(index) * 2.0f
 				- (gui_detail::Hotbar::column_count - 2) * 0.5f) * horizontal_step, tabs_bottom);
 			button.relative_size = vec2(tab_width, hotbar_slot_height * 0.5f);
-			button.draw_style = &data->shared_styles.button_fill;
-			button.border_draw_style = &data->shared_styles.border;
+			guiRectangle(data->world_action_catalog.category_buttons[index]).draw_style = &data->shared_styles.button_fill;
+			guiRectangle(data->world_action_catalog.category_buttons[index]).border_draw_style = &data->shared_styles.border;
 			button.name = "world_action_catalog_category";
 			label.anchor = GUIAnchor::center;
 			label.relative_size = vec2(1.0f);
-			label.text = getLocalizationSystem().getText(WorldActionSystem::getCategory(index).text_id);
-			label.text_style = &data->world_action_catalog.text_style;
+			label_text.text = getLocalizationSystem().getText(WorldActionSystem::getCategory(index).text_id);
+			label_text.style = &data->world_action_catalog.text_style;
 			label.name = "world_action_catalog_category_label";
 			button.on_click = [this, index]()
 			{
@@ -203,21 +244,22 @@ namespace danikk_space_engine
 
 		for(uint32 index = 0; index < data->world_action_catalog.item_buttons.size(); ++index)
 		{
-			GUIElement& button = data->world_action_catalog.item_buttons[index];
-			GUIElement& label = data->world_action_catalog.item_labels[index];
+			GUIElementData& button = guiElement(data->world_action_catalog.item_buttons[index]);
+			GUIElementData& label = guiElement(data->world_action_catalog.item_labels[index]);
+			GUITextData& label_text = guiText(data->world_action_catalog.item_labels[index]);
 			button.anchor = GUIAnchor::down;
 			button.pos = vec2(
 				(static_cast<float>(index % gui_detail::Hotbar::column_count) - (gui_detail::Hotbar::column_count - 1) * 0.5f)
 					* horizontal_step,
 				catalog_bottom + (index / gui_detail::Hotbar::column_count) * vertical_step);
 			button.relative_size = vec2(hotbar_slot_width, hotbar_slot_height);
-			button.draw_style = &data->shared_styles.button_fill;
-			button.border_draw_style = &data->shared_styles.border;
+			guiRectangle(data->world_action_catalog.item_buttons[index]).draw_style = &data->shared_styles.button_fill;
+			guiRectangle(data->world_action_catalog.item_buttons[index]).border_draw_style = &data->shared_styles.border;
 			button.name = "world_action_catalog_item";
 			label.anchor = GUIAnchor::down;
 			label.pos = vec2(0.0f, 0.04f);
 			label.relative_size = vec2(1.0f, 0.36f);
-			label.text_style = &data->hotbar.item_text_style;
+			label_text.style = &data->hotbar.item_text_style;
 			label.name = "world_action_catalog_item_label";
 			button.on_click = [this, index, &controller]()
 			{
@@ -228,7 +270,7 @@ namespace danikk_space_engine
 				{
 					*data->hotbar.catalog_open_source = false;
 				}
-				data->world_action_catalog.panel.flags.set(GUIElementFlags::visible, false);
+				guiElement(data->world_action_catalog.panel).flags.set(GUIElementFlags::visible, false);
 				getInputController().setCursorCaptured(true);
 				refreshWorldActionCatalog();
 			};
@@ -246,38 +288,40 @@ namespace danikk_space_engine
 			for(uint32 column = 0; column < gui_detail::Hotbar::column_count; ++column)
 			{
 				const uint32 index = row * gui_detail::Hotbar::column_count + column;
-				GUIElement& slot = data->hotbar.slots[index];
-				GUIElement& label = data->hotbar.slot_labels[index];
+				GUIElementData& slot = guiElement(data->hotbar.slots[index]);
+				GUIElementData& label = guiElement(data->hotbar.slot_labels[index]);
+				GUITextData& label_text = guiText(data->hotbar.slot_labels[index]);
 				slot.anchor = GUIAnchor::down;
 				slot.pos = vec2(
 					(static_cast<float>(column) - (gui_detail::Hotbar::column_count - 1) * 0.5f) * horizontal_step,
 					hotbar_bottom_margin + row * vertical_step);
 				slot.relative_size = vec2(hotbar_slot_width, hotbar_slot_height);
-				slot.draw_style = &data->hotbar.slot_fill_style;
-				slot.border_draw_style = &data->hotbar.slot_border_style;
+				guiRectangle(data->hotbar.slots[index]).draw_style = &data->hotbar.slot_fill_style;
+				guiRectangle(data->hotbar.slots[index]).border_draw_style = &data->hotbar.slot_border_style;
 				slot.name = "hotbar_slot";
 
 				label.anchor = GUIAnchor::top_left;
 				label.pos = vec2(0.08f, 0.08f);
 				label.relative_size = vec2(1.0f);
-				label.text_style = &data->hotbar.slot_text_style;
+				label_text.style = &data->hotbar.slot_text_style;
 				label.name = "hotbar_slot_label";
 				switch(row)
 				{
 					case 1:
-						label.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_shift_modifier) << '\n';
+						label_text.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_shift_modifier) << '\n';
 						break;
 					case 2:
-						label.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_control_modifier) << '\n';
+						label_text.text << getLocalizationSystem().getText(LocalizationTextId::hotbar_control_modifier) << '\n';
 						break;
 				}
-				label.text << "1234567890-+"[column];
+				label_text.text << "1234567890-+"[column];
 
-				GUIElement& item_label = data->hotbar.item_labels[index];
+				GUIElementData& item_label = guiElement(data->hotbar.item_labels[index]);
+				GUITextData& item_label_text = guiText(data->hotbar.item_labels[index]);
 				item_label.anchor = GUIAnchor::down;
 				item_label.pos = vec2(0.0f, 0.04f);
 				item_label.relative_size = vec2(1.0f, 0.36f);
-				item_label.text_style = &data->hotbar.item_text_style;
+				item_label_text.style = &data->hotbar.item_text_style;
 				item_label.name = "hotbar_item_label";
 
 				slot.on_click = [this, index, &controller]()
@@ -290,9 +334,9 @@ namespace danikk_space_engine
 				};
 			}
 		}
-		for(GUIElement& slot : data->hotbar.slots)
+		for(GUIElementId slot_id : data->hotbar.slots)
 		{
-			slot.border_draw_style = &data->hotbar.slot_border_style;
+			guiRectangle(slot_id).border_draw_style = &data->hotbar.slot_border_style;
 		}
 	}
 

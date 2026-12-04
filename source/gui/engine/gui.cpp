@@ -15,101 +15,133 @@
 
 namespace danikk_space_engine
 {
-
 	using namespace danikk_framework;
 	using namespace internal;
 
-	void GUIElement::recursiveDraw()
+	GUIElementData::GUIElementData() : GUIElementData(GUIElementType::container)
 	{
-		static RecursionWatcher rec_watcher;
-		RecursionWatcher::Watch watch(rec_watcher);
-		if(flags.get(GUIElementFlags::absolute_recalc))
+	}
+
+	GUIElementData::GUIElementData(GUIElementType element_type) : type(element_type)
+	{
+		if(type == GUIElementType::text)
 		{
-			flags.set(GUIElementFlags::absolute_recalc, false);
-			absolute_size = parent->absolute_size * relative_size + getWindow().getPixelSize() * pixel_size;
-			absolute_pos = parent->absolute_pos + applyAnchor(pos, absolute_size, parent->absolute_size, anchor);
-			danikk_framework::formatLogDebug("%% gui recalc pos:% % size:% %",
-					danikk_framework::n_chars(' ', rec_watcher.get() - 1), name, absolute_pos.x, absolute_pos.y, absolute_size.x, absolute_size.y);
+			new (&payload.text) GUITextData();
 		}
-		if(!flags.get(GUIElementFlags::visible))
+		else if(type == GUIElementType::rectangle)
 		{
-			return;
-		}
-		draw(absolute_pos, absolute_size);
-		for(GUIElement* ch : childs)
-		{
-			ch->recursiveDraw();
+			new (&payload.rectangle) GUIRectangleData();
 		}
 	}
 
-	void GUIElement::draw(vec2 offset, vec2 scale)
+	GUIElementData::GUIElementData(GUIElementData&& other) noexcept
+		: child_ids(move(other.child_ids)), parent_id(other.parent_id), type(other.type), payload(), flags(other.flags),
+		  anchor(other.anchor), pos(other.pos), absolute_pos(other.absolute_pos), relative_size(other.relative_size),
+		  pixel_size(other.pixel_size), absolute_size(other.absolute_size), name(other.name), text_source(other.text_source),
+		  text_writer(other.text_writer), on_click(move(other.on_click)), draw_callback(move(other.draw_callback))
 	{
-		if(text_writer != nullptr)
+		if(type == GUIElementType::text)
 		{
-			text.clear();
-			text_writer(text_source, text);
+			new (&payload.text) GUITextData(move(other.payload.text));
 		}
-		if(text.size() > 0 && text_style != NULL)
+		else if(type == GUIElementType::rectangle)
 		{
-			text_style->draw(text, offset, scale);
-		}
-		if(draw_style != NULL)
-		{
-			draw_style->shader->use();
-			getStaticAssetCollection().white_texture.bind();
-			const mat4 world_matrix = create_pos_matrix(offset, scale, 0);
-			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
-			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
-			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&draw_style->color);
-			getStaticAssetCollection().quad_mesh.draw();
-		}
-		if(border_draw_style != NULL)
-		{
-			border_draw_style->draw(offset, scale);
-		}
-		if(draw_callback != nullptr)
-		{
-			draw_callback(offset, scale);
+			new (&payload.rectangle) GUIRectangleData(move(other.payload.rectangle));
 		}
 	}
 
-	void GUIElement::handleClick(int32 is_pushed)
+	GUIElementData::~GUIElementData()
 	{
-		if(!flags.get(GUIElementFlags::visible))
+		if(type == GUIElementType::text)
 		{
-			return;
+			payload.text.~GUITextData();
 		}
-		vec2 cursor_pos = getInputController().getCursorPos();
-		if(	on_click != NULL &&
-			cursor_pos.x > absolute_pos.x &&
-			cursor_pos.y > absolute_pos.y &&
-			cursor_pos.x < absolute_pos.x + absolute_size.x &&
-			cursor_pos.y < absolute_pos.y + absolute_size.y &&
-			!is_pushed)
+		else if(type == GUIElementType::rectangle)
 		{
-			on_click();
-		}
-		for(GUIElement* ch : childs)
-		{
-			ch->handleClick(is_pushed);
+			payload.rectangle.~GUIRectangleData();
 		}
 	}
 
-	void GUIElement::addChild(GUIElement& child)
+	void GUIElementData::bind(const void* source, TextWriter writer)
 	{
-		childs.push(&child);
-		child.parent = this;
+		text_source = source;
+		text_writer = writer;
 	}
 
-	GUIElement gui_root;
-
-	static void recalculateGuiLayout(GUIElement& element)
+	void GUIElementData::unbind()
 	{
+		text_source = nullptr;
+		text_writer = nullptr;
+	}
+
+	GUISystem::GUISystem()
+	{
+		init();
+	}
+
+	GUISystem& getGUISystem()
+	{
+		static GUISystem system;
+		return system;
+	}
+
+	void GUISystem::init()
+	{
+		shutdown();
+		elements.pushCtor(GUIElementType::container);
+	}
+
+	void GUISystem::shutdown()
+	{
+		elements.clear();
+	}
+
+	GUIElementId GUISystem::createElement(GUIElementType type)
+	{
+		const GUIElementId id = static_cast<GUIElementId>(elements.size());
+		elements.pushCtor(type);
+		return id;
+	}
+
+	GUIElementData& GUISystem::getElement(GUIElementId id)
+	{
+		assert(id < elements.size());
+		return elements[id];
+	}
+
+	GUITextData& GUISystem::getText(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		assert(element.type == GUIElementType::text);
+		return element.payload.text;
+	}
+
+	GUIRectangleData& GUISystem::getRectangle(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		assert(element.type == GUIElementType::rectangle);
+		return element.payload.rectangle;
+	}
+
+	void GUISystem::addChild(GUIElementId parent_id, GUIElementId child_id)
+	{
+		assert(parent_id < elements.size());
+		assert(child_id < elements.size());
+		GUIElementData& parent = elements[parent_id];
+		GUIElementData& child = elements[child_id];
+		parent.child_ids.push(child_id);
+		child.parent_id = parent_id;
+	}
+
+	void GUISystem::recalculateLayout(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
 		const bool should_log_recalc = element.flags.get(GUIElementFlags::absolute_recalc);
-		if(element.parent != nullptr)
+		if(element.parent_id != no_gui_element)
 		{
-			element.absolute_size = element.parent->absolute_size * element.relative_size + getWindow().getPixelSize() * element.pixel_size;
-			element.absolute_pos = element.parent->absolute_pos + applyAnchor(element.pos, element.absolute_size, element.parent->absolute_size, element.anchor);
+			GUIElementData& parent = getElement(element.parent_id);
+			element.absolute_size = parent.absolute_size * element.relative_size + getWindow().getPixelSize() * element.pixel_size;
+			element.absolute_pos = parent.absolute_pos + applyAnchor(element.pos, element.absolute_size, parent.absolute_size, element.anchor);
 			if(should_log_recalc)
 			{
 				formatLogDebug("gui recalc name:% pos:% % size:% % visible:%",
@@ -119,34 +151,119 @@ namespace danikk_space_engine
 			}
 		}
 		element.flags.set(GUIElementFlags::absolute_recalc, false);
-		for(GUIElement* child : element.childs)
+		for(GUIElementId child_id : element.child_ids)
 		{
-			recalculateGuiLayout(*child);
+			recalculateLayout(child_id);
 		}
 	}
 
-	void processGUIInput()
+	void GUISystem::renderElement(GUIElementId id)
 	{
-		gui_root.absolute_size = vec2(1.0f);
-		recalculateGuiLayout(gui_root);
+		GUIElementData& element = getElement(id);
+		if(!element.flags.get(GUIElementFlags::visible))
+		{
+			return;
+		}
+		switch(element.type)
+		{
+			case GUIElementType::container:
+				break;
+			case GUIElementType::text:
+				renderText(id);
+				break;
+			case GUIElementType::rectangle:
+				renderRectangle(id);
+				break;
+		}
+		if(element.draw_callback != nullptr)
+		{
+			element.draw_callback(element.absolute_pos, element.absolute_size);
+		}
+		for(GUIElementId child_id : element.child_ids)
+		{
+			renderElement(child_id);
+		}
+	}
+
+	void GUISystem::renderText(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		GUITextData& text_data = getText(id);
+		if(element.text_writer != nullptr)
+		{
+			text_data.text.clear();
+			element.text_writer(element.text_source, text_data.text);
+		}
+		if(text_data.text.size() > 0 && text_data.style != nullptr)
+		{
+			text_data.style->draw(text_data.text, element.absolute_pos, element.absolute_size);
+		}
+	}
+
+	void GUISystem::renderRectangle(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		GUIRectangleData& rectangle = getRectangle(id);
+		if(rectangle.draw_style != nullptr)
+		{
+			rectangle.draw_style->shader->use();
+			getStaticAssetCollection().white_texture.bind();
+			const mat4 world_matrix = create_pos_matrix(element.absolute_pos, element.absolute_size, 0);
+			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
+			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&rectangle.draw_style->color);
+			getStaticAssetCollection().quad_mesh.draw();
+		}
+		if(rectangle.border_draw_style != nullptr)
+		{
+			rectangle.border_draw_style->draw(element.absolute_pos, element.absolute_size);
+		}
+	}
+
+	void GUISystem::handleClick(GUIElementId id, bool is_pushed)
+	{
+		GUIElementData& element = getElement(id);
+		if(!element.flags.get(GUIElementFlags::visible))
+		{
+			return;
+		}
+		const vec2 cursor_pos = getInputController().getCursorPos();
+		if(element.on_click != nullptr && cursor_pos.x > element.absolute_pos.x && cursor_pos.y > element.absolute_pos.y
+			&& cursor_pos.x < element.absolute_pos.x + element.absolute_size.x
+			&& cursor_pos.y < element.absolute_pos.y + element.absolute_size.y && !is_pushed)
+		{
+			element.on_click();
+		}
+		for(GUIElementId child_id : element.child_ids)
+		{
+			handleClick(child_id, is_pushed);
+		}
+	}
+
+	void GUISystem::processInput()
+	{
+		GUIElementData& root = getElement(gui_root_id);
+		root.absolute_size = vec2(1.0f);
+		recalculateLayout(gui_root_id);
 		if(!getInputController().wasMouseButtonReleased(mouse_buttons::left))
 		{
 			return;
 		}
-		for(GUIElement* child : gui_root.childs)
+		for(GUIElementId child_id : root.child_ids)
 		{
-			child->handleClick(0);
+			handleClick(child_id, false);
 		}
 	}
 
-	void renderGUI()
+	void GUISystem::render()
 	{
-		gui_root.absolute_size = vec2(1.0f);
-		recalculateGuiLayout(gui_root);
+		GUIElementData& root = getElement(gui_root_id);
+		root.absolute_size = vec2(1.0f);
+		recalculateLayout(gui_root_id);
 		glDisable(GL_DEPTH_TEST);
-		for(GUIElement* child : gui_root.childs)
+		for(GUIElementId child_id : root.child_ids)
 		{
-			child->recursiveDraw();
+			renderElement(child_id);
 		}
 		glEnable(GL_DEPTH_TEST);
 	}

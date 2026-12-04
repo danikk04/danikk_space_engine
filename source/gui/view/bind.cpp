@@ -24,13 +24,15 @@ namespace danikk_space_engine
 		data->debug_overlay.source = gui_detail::TextSource{nullptr, writeWorldDebugInfo};
 		data->selected_units.has_units = hasSelectedUnits;
 		data->selected_units.visibility_source = nullptr;
-		data->selected_units.label.bind(nullptr, writeSelectedUnits);
+		guiElement(data->selected_units.label).bind(nullptr, writeSelectedUnits);
 		data->hotbar.entry_ids_source = getControllerSystem().hotbar_action_ids;
 		data->hotbar.selected_slot_source = &getControllerSystem().selected_hotbar_slot;
 		data->hotbar.catalog_open_source = &getControllerSystem().world_action_catalog_open;
 		for(uint32 index = 0; index < gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count; ++index)
-			data->hotbar.item_labels[index].bind(data->hotbar.entry_ids_source == nullptr ? nullptr : data->hotbar.entry_ids_source + index,
-				writeHotbarEntryName);
+		{
+			guiElement(data->hotbar.item_labels[index]).bind(
+				data->hotbar.entry_ids_source == nullptr ? nullptr : data->hotbar.entry_ids_source + index, writeHotbarEntryName);
+		}
 		data->world_action_catalog.preview_camera_source = &getCameraSystem();
 		data->world_action_catalog.read_preview_camera = readPreviewCamera;
 		if(data->world_action_catalog.read_preview_camera != nullptr)

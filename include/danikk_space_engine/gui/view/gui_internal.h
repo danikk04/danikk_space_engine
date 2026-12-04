@@ -5,7 +5,22 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Private GUI widget tree, styling, and live bindings hidden behind GUI's pimpl. */
+	inline GUIElementData& guiElement(GUIElementId id)
+	{
+		return getGUISystem().getElement(id);
+	}
+
+	inline GUITextData& guiText(GUIElementId id)
+	{
+		return getGUISystem().getText(id);
+	}
+
+	inline GUIRectangleData& guiRectangle(GUIElementId id)
+	{
+		return getGUISystem().getRectangle(id);
+	}
+
+	/** @brief View-specific GUI state, styling, and live bindings hidden behind GUI's pimpl. */
 	struct GUIData
 	{
 		gui_detail::MessageLog message_log;
@@ -15,8 +30,8 @@ namespace danikk_space_engine
 		gui_detail::WorldActionCatalogWindow world_action_catalog;
 		gui_detail::HelpOverlay help_overlay;
 		gui_detail::SharedStyles shared_styles;
-		GUIElement world_action_info_panel;
-		GUIElement world_action_info_label;
+		GUIElementId world_action_info_panel = no_gui_element;
+		GUIElementId world_action_info_label = no_gui_element;
 	};
 
 	/** @brief Draws the miniature associated with one world-action catalog entry. */
