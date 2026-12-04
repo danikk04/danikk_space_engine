@@ -46,7 +46,7 @@ namespace danikk_space_engine
 	RaycastHit RaycastSystem::cast(const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
 		PROFILER_WATCH();
-		return castBodies(0, UINT32_MAX, origin, direction, max_distance);
+		return castBodies(0, UINT32_MAX, origin, direction, max_distance, SurfaceCrossing::any);
 	}
 
 	RaycastHit RaycastSystem::castBody(WorldBodyId body_id, const glm::dvec3& origin,
@@ -54,13 +54,13 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		if(!getWorldBodySystem().isWorldBodyActive(body_id)) return RaycastHit{};
-		return castBodies(body_id, body_id + 1, origin, direction, max_distance);
+		return castBodies(body_id, body_id + 1, origin, direction, max_distance, SurfaceCrossing::any);
 	}
 
-	/** @brief Finds a sign change in the planet density field and estimates its surface normal. */
+	/** @brief Finds a density crossing allowed by the query and estimates its surface normal. */
 	bool RaycastSystem::raycastPlanetScalarField(PlanetId planet_id,
 		const glm::dvec3& origin, const glm::dvec3& direction, double max_distance,
-		PlanetTerrainMode mode, double& distance, glm::dvec3& normal) const
+		PlanetTerrainMode mode, SurfaceCrossing crossing, double& distance, glm::dvec3& normal) const
 	{
 		PROFILER_WATCH();
 		const double direction_length = glm::length(direction);
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 		constexpr double step = 0.5;
 		double previous_distance = 0.0;
 		double previous_density = densityAt(0.0);
-		if(previous_density > 0.0)
+		if(previous_density > 0.0 && crossing == SurfaceCrossing::any)
 		{
 			distance = 0.0;
 			return normalAt(origin, normal);
@@ -102,7 +102,7 @@ namespace danikk_space_engine
 			const double next_distance = std::min(previous_distance + step, max_distance);
 			const double next_density = densityAt(next_distance);
 			if((previous_density <= 0.0 && next_density > 0.0)
-				|| (previous_density > 0.0 && next_density <= 0.0))
+				|| (crossing == SurfaceCrossing::any && previous_density > 0.0 && next_density <= 0.0))
 			{
 				double lower = previous_distance;
 				double upper = next_distance;
@@ -135,10 +135,11 @@ namespace danikk_space_engine
 	 * @param origin Ray origin in world coordinates.
 	 * @param direction Ray direction, normalized internally.
 	 * @param max_distance Maximum accepted distance in world units.
+	 * @param crossing Whether to accept exits as well as entries.
 	 * @return Nearest hit or a default miss result.
 	 */
 	RaycastHit RaycastSystem::castBodies(WorldBodyId first_body_id, WorldBodyId end_body_id,
-		const glm::dvec3& origin, const vec3& direction, float max_distance) const
+		const glm::dvec3& origin, const vec3& direction, float max_distance, SurfaceCrossing crossing) const
 	{
 		const WorldBodySystem& world_body = getWorldBodySystem();
 		const PlanetSystem& planets = getPlanetSystem();
@@ -185,7 +186,7 @@ namespace danikk_space_engine
 					if(raycastPlanetScalarField(planet->id,
 						inverse_rotation * (terrain_ray_origin - body_position),
 						glm::dvec3(local_direction), terrain_interval_end - terrain_interval_start,
-						PlanetTerrainMode::cave_field_with_edits, field_distance, field_normal))
+						PlanetTerrainMode::cave_field_with_edits, crossing, field_distance, field_normal))
 					{
 						const double hit_distance = terrain_interval_start + field_distance;
 						nearest_distance = static_cast<float>(hit_distance);
@@ -220,6 +221,10 @@ namespace danikk_space_engine
 						* vec4(geometry.positions[triangle.points[2]] * part.size, 0.0f));
 					const RayTriangleIntersection intersection = intersectRayTriangle(part_local_ray, a, b, c);
 					if(!intersection.hit || intersection.distance > nearest_distance) continue;
+					if(crossing == SurfaceCrossing::entry_only && glm::dot(local_direction, intersection.normal) >= 0.0f)
+					{
+						continue;
+					}
 					nearest_distance = intersection.distance;
 					result.hit = true;
 					result.hit_build_part = true;
@@ -240,11 +245,13 @@ namespace danikk_space_engine
 	/**
 	 * @brief Uses the active camera position and forward vector as the ray origin and direction.
 	 * @param max_distance Maximum accepted ray length.
-	 * @return Nearest hit, or a miss if no geometry is hit.
+	 * @return Nearest entry hit, or a miss if the ray never enters a surface.
 	 */
 	RaycastHit RaycastSystem::castFromCamera(float max_distance) const
 	{
-		return cast(getCameraSystem().getWorldPosition(), getCameraSystem().getFront(), max_distance);
+		PROFILER_WATCH();
+		const CameraSystem& camera = getCameraSystem();
+		return castBodies(0, UINT32_MAX, camera.getWorldPosition(), camera.getFront(), max_distance, SurfaceCrossing::entry_only);
 	}
 
 	RaycastSystem& getRaycastSystem() { static RaycastSystem system; return system; }

@@ -40,12 +40,17 @@ namespace danikk_space_engine
 	/** @brief Performs ray queries against planet terrain and BuildPart geometry. */
 	class RaycastSystem
 	{
+		enum class SurfaceCrossing : uint8
+		{
+			any,
+			entry_only
+		};
+
 		RaycastHit castBodies(WorldBodyId first_body_id, WorldBodyId end_body_id,
-			const glm::dvec3& origin, const vec3& direction, float max_distance) const;
-		/** @brief Finds a ray crossing of a planet's scalar-density surface. */
+			const glm::dvec3& origin, const vec3& direction, float max_distance, SurfaceCrossing crossing) const;
 		bool raycastPlanetScalarField(PlanetId planet_id,
 			const glm::dvec3& origin, const glm::dvec3& direction, double max_distance,
-			PlanetTerrainMode mode,
+			PlanetTerrainMode mode, SurfaceCrossing crossing,
 			double& distance, glm::dvec3& normal) const;
 
 	public:
@@ -61,7 +66,7 @@ namespace danikk_space_engine
 		/** @brief Casts against one WorldBody. */
 		RaycastHit castBody(WorldBodyId body_id, const glm::dvec3& origin,
 			const vec3& direction, float max_distance) const;
-		/** @brief Casts from the active camera along its forward axis. */
+		/** @brief Casts from the active camera and accepts only surfaces the ray enters. */
 		RaycastHit castFromCamera(float max_distance = 10000.0f) const;
 	};
 

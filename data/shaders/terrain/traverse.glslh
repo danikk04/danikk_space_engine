@@ -1,12 +1,13 @@
 bool findSurface(int lod, int parent, vec3 direction, float start, float end, float ray_step, int step_count, out float hit_distance)
 {
 	float previous_distance = start;
-	bool previous_solid = traceDensity(lod, parent, direction * start) >= 0.0;
+	bool previous_solid = traceDensity(lod, parent, direction * start) > 0.0;
 	for(int step_index = 1; step_index <= step_count; ++step_index)
 	{
 		float distance = min(start + float(step_index) * ray_step, end);
-		bool solid = traceDensity(lod, parent, direction * distance) >= 0.0;
-		if(previous_solid != solid)
+		bool solid = traceDensity(lod, parent, direction * distance) > 0.0;
+		// Skip exits from solid terrain and keep looking for an entry.
+		if(!previous_solid && solid)
 		{
 			float low = previous_distance;
 			float high = distance;
@@ -18,8 +19,8 @@ bool findSurface(int lod, int parent, vec3 direction, float start, float end, fl
 				{
 					break;
 				}
-				bool middle_solid = traceDensity(lod, parent, direction * middle) >= 0.0;
-				if(middle_solid == previous_solid)
+				bool middle_solid = traceDensity(lod, parent, direction * middle) > 0.0;
+				if(!middle_solid)
 				{
 					low = middle;
 				}
