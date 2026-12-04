@@ -25,14 +25,13 @@
 namespace danikk_space_engine
 {
 
-	using namespace internal;
 	using namespace danikk_framework;
 
 	static constexpr bool draw_atlas = false;
 
 	static void releaseAtlasTexture(uint32 texture_handle)
 	{
-		danikk_space_engine::internal::glDeletetexture(texture_handle);
+		getGlObjectManager().releaseTexture(texture_handle);
 	}
 
 	void Font::releaseResources()
@@ -135,7 +134,7 @@ namespace danikk_space_engine
 			}
 		}
 
-		char_atlas.gl_handle = danikk_space_engine::internal::glGenTexture();
+		char_atlas.gl_handle = getGlObjectManager().acquireTexture();
 		glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

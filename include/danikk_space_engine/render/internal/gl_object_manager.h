@@ -1,24 +1,31 @@
 #pragma once
 
-#include<danikk_space_engine/default.h>
+#include <danikk_space_engine/default.h>
 
 namespace danikk_space_engine
 {
-	void initGlObjectManager();
-
-	namespace internal
+	/** @brief Reuses GL object names by type; release returns a name to its pool without deleting it. */
+	class GLObjectManager
 	{
-		uint32 glGenBuffer();
+	public:
+		uint32 acquireBuffer();
+		void releaseBuffer(uint32 buffer);
+		uint32 acquireTexture();
+		void releaseTexture(uint32 texture);
+		uint32 acquireVertexArray();
+		void releaseVertexArray(uint32 vertex_array);
 
-		void glDeleteBuffer(uint32 buffer);
+	private:
+		friend GLObjectManager& getGlObjectManager();
 
-		uint32 glGenTexture();
+		GLObjectManager() = default;
+		GLObjectManager(const GLObjectManager&) = delete;
+		GLObjectManager& operator=(const GLObjectManager&) = delete;
 
-		void glDeletetexture(uint32 texture);
+		DynamicArray<uint32> free_buffers;
+		DynamicArray<uint32> free_textures;
+		DynamicArray<uint32> free_vertex_arrays;
+	};
 
-		uint32 glGenVertexArray();
-
-		void  glDeleteVertexArray(uint32 vertex_array);
-
-	}
+	GLObjectManager& getGlObjectManager();
 }

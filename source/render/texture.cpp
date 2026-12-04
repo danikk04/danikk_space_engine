@@ -9,8 +9,6 @@
 
 namespace danikk_space_engine
 {
-	using namespace internal;
-
 	uint& Texture::handle()
 	{
 		return texture_handle;
@@ -26,7 +24,7 @@ namespace danikk_space_engine
 		if(texture_handle != 0)
 		{
 			const uint released_handle = texture_handle;
-			glDeletetexture(released_handle);
+			getGlObjectManager().releaseTexture(released_handle);
 			texture_handle = 0;
 		}
 	}
@@ -66,7 +64,7 @@ namespace danikk_space_engine
 				{
 					format = GL_RGBA;
 				}
-				texture_handle = glGenTexture();
+				texture_handle = getGlObjectManager().acquireTexture();
 				glBindTexture(GL_TEXTURE_2D, texture_handle);
 				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 				glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

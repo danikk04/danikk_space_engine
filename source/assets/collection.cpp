@@ -37,7 +37,7 @@ namespace danikk_space_engine
 
 		static const uint8 white_pixel[] = {255, 255, 255, 255};
 		white_texture.free();
-		white_texture.handle() = danikk_space_engine::internal::glGenTexture();
+		white_texture.handle() = getGlObjectManager().acquireTexture();
 		glBindTexture(GL_TEXTURE_2D, white_texture.handle());
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

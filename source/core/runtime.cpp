@@ -20,7 +20,6 @@
 #include <danikk_space_engine/gui/view/gui.h>
 #include <danikk_space_engine/gui/view/world_info.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/render/internal/gl_object_manager.h>
 #include <danikk_space_engine/render/render_statistics.h>
 #include <danikk_space_engine/scenario/base.h>
 #include <danikk_space_engine/systems/bullet/system.h>
@@ -66,7 +65,6 @@ namespace danikk_space_engine
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
 		config.load();
-		initGlObjectManager();
 		launchCheckRSSDiff(getStaticAssetCollection().load());
 		launchCheckRSSDiff(getMinecraftSkinCollection().load());
 		launchCheckRSSDiff(loadMaterials());

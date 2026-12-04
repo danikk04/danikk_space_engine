@@ -175,9 +175,10 @@ namespace danikk_space_engine
 	void Mesh::generateBuffers()
 	{
 		const bool had_resources = element_buffer_object != 0 || vertex_buffer_object != 0 || vertex_array_object != 0;
-    	vertex_buffer_object = glGenBuffer();
-    	vertex_array_object = glGenVertexArray();
-		element_buffer_object = glGenBuffer();
+		GLObjectManager& gl_object_manager = getGlObjectManager();
+		vertex_buffer_object = gl_object_manager.acquireBuffer();
+		vertex_array_object = gl_object_manager.acquireVertexArray();
+		element_buffer_object = gl_object_manager.acquireBuffer();
 		const bool has_resources = element_buffer_object != 0 || vertex_buffer_object != 0 || vertex_array_object != 0;
 		if(!had_resources && has_resources)
 		{
@@ -204,9 +205,19 @@ namespace danikk_space_engine
 	void Mesh::free()
 	{
 		const bool had_resources = element_buffer_object != 0 || vertex_buffer_object != 0 || vertex_array_object != 0;
-		if(element_buffer_object) glDeleteBuffer(element_buffer_object);
-		if(vertex_buffer_object) glDeleteBuffer(vertex_buffer_object);
-		if(vertex_array_object) glDeleteVertexArray(vertex_array_object);
+		GLObjectManager& gl_object_manager = getGlObjectManager();
+		if(element_buffer_object)
+		{
+			gl_object_manager.releaseBuffer(element_buffer_object);
+		}
+		if(vertex_buffer_object)
+		{
+			gl_object_manager.releaseBuffer(vertex_buffer_object);
+		}
+		if(vertex_array_object)
+		{
+			gl_object_manager.releaseVertexArray(vertex_array_object);
+		}
 		element_buffer_object = 0;
 		vertex_buffer_object = 0;
 		vertex_array_object = 0;
