@@ -46,8 +46,8 @@ namespace danikk_space_engine
 			glm::dvec3 center = glm::dvec3(0.0);
 			/** Encoded terrain density samples copied to the terrain density atlas. */
 			DynamicArray<uint16> density;
-			/** Encoded fluid density samples copied to the fluid density atlas. */
-			DynamicArray<uint16> fluid_density;
+			/** Encoded ocean floor depths ready for upload to the water atlas. */
+			DynamicArray<uint16> ocean_floor_depth;
 			/** Material IDs corresponding to density samples, copied to the material atlas. */
 			DynamicArray<uint8> materials;
 			/** Packed density gradients corresponding to samples, copied to the gradient atlas. */
@@ -83,8 +83,8 @@ namespace danikk_space_engine
 			const PlanetData* planet = nullptr;
 			/** Worker output: encoded terrain scalar-field values. */
 			DynamicArray<uint16> density;
-			/** Worker output: encoded sea-level sphere density, combined with terrain to form the opaque water volume. */
-			DynamicArray<uint16> fluid_density;
+			/** Worker output: signed depth of the original terrain surface below sea level. */
+			DynamicArray<uint16> ocean_floor_depth;
 			/** Worker output: material IDs for surface samples. */
 			DynamicArray<uint8> materials;
 			/** Worker output: packed density gradients used by the raycast shader for surface normals. */
@@ -105,8 +105,8 @@ namespace danikk_space_engine
 		Mesh fullscreen_mesh;
 		/** 3D atlas containing normalized terrain density for each LOD slot. */
 		uint32 local_density_texture = 0;
-		/** 3D atlas containing normalized fluid density for each LOD slot. */
-		uint32 local_fluid_density_texture = 0;
+		/** 3D atlas containing ocean floor depth divided by the sample step for each LOD slot. */
+		uint32 ocean_floor_depth_texture = 0;
 		/** 3D atlas containing terrain and fluid material IDs for local samples. */
 		uint32 local_material_texture = 0;
 		/** 3D atlas containing precomputed density gradients used for lighting normals. */

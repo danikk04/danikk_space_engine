@@ -94,7 +94,7 @@ namespace danikk_space_engine
 		DefaultVertex::setAttributes();
 		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
 		allocateVolume(local_density_texture, GL_R16F, GL_LINEAR, atlas_size);
-		allocateVolume(local_fluid_density_texture, GL_R16F, GL_LINEAR, atlas_size);
+		allocateVolume(ocean_floor_depth_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(local_material_texture, GL_R8UI, GL_NEAREST, atlas_size);
 		allocateVolume(local_gradient_texture, GL_RGB16F, GL_LINEAR, atlas_size);
 	}
@@ -134,7 +134,7 @@ namespace danikk_space_engine
 		resetWindow();
 		releaseTerrainFramebuffer();
 		releaseTerrainTexture(local_density_texture);
-		releaseTerrainTexture(local_fluid_density_texture);
+		releaseTerrainTexture(ocean_floor_depth_texture);
 		releaseTerrainTexture(local_material_texture);
 		if(local_gradient_texture != 0)
 		{
@@ -185,7 +185,7 @@ namespace danikk_space_engine
 			job.lod_index = -1;
 			job.planet = nullptr;
 			job.density.clear();
-			job.fluid_density.clear();
+			job.ocean_floor_depth.clear();
 			job.materials.clear();
 			job.gradient.clear();
 		}

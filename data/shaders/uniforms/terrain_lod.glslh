@@ -7,3 +7,4 @@ layout(location = 123) uniform vec3 lod_maximums[16];
 layout(location = 155) uniform float terrain_ray_distance;
 layout(location = 157) uniform float camera_sea_altitude;
 layout(location = 162) uniform vec3 distant_material_colors[9];
+layout(location = 171) uniform mat3 terrain_basis;

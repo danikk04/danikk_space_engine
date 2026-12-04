@@ -12,7 +12,7 @@ namespace danikk_space_engine
 		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
 		const glm::dvec3 first_position = job.center - job.terrain_basis * glm::dvec3(half_side * job.step);
 		job.density.resize(lod_sample_count, uint16(0));
-		job.fluid_density.resize(lod_sample_count, uint16(0));
+		job.ocean_floor_depth.resize(lod_sample_count, uint16(0));
 		job.materials.resize(lod_sample_count, uint8(0));
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(job.planet->settings_id);
 		const bool remove_radial_density = job.step >= radial_density_step;
@@ -22,7 +22,6 @@ namespace danikk_space_engine
 			density_residual.resize(lod_sample_count, uint16(0));
 		}
 		int terrain_density_state = 0;
-		job.density_state = 0;
 		for(int z = 0; z < samples_per_lod; ++z)
 		{
 			for(int y = 0; y < samples_per_lod; ++y)
@@ -31,17 +30,21 @@ namespace danikk_space_engine
 				{
 					const size_t sample = sampleIndex(x, y, z);
 					const glm::dvec3 position = first_position + job.terrain_basis * (glm::dvec3(x, y, z) * job.step);
+					double surface_density = 0.0;
 					const double terrain_density = PlanetSystem::sampleDensity(*job.planet, position,
-						PlanetTerrainMode::cave_field_with_edits, job.step);
-					const double fluid_density = settings.radius - glm::length(position);
+						PlanetTerrainMode::cave_field_with_edits, job.step, &surface_density);
+					const double sea_depth = settings.radius - glm::length(position);
+					// Store the signed depth of the original ocean floor below sea level.
+					// Removing radial distance preserves shallow water even in coarse LODs.
+					const double ocean_floor_depth = sea_depth - surface_density;
 					job.density[sample] = encodeDensity(terrain_density, job.step);
-					job.fluid_density[sample] = encodeDensity(fluid_density, job.step);
+					job.ocean_floor_depth[sample] = encodeDensity(ocean_floor_depth, job.step);
 					if(remove_radial_density)
 					{
-						density_residual[sample] = encodeDensity(terrain_density - fluid_density, job.step);
+						density_residual[sample] = encodeDensity(terrain_density - sea_depth, job.step);
 					}
 					terrain_density_state |= densityState(job.density[sample]);
-					if(fluid_density > 0.0 && terrain_density < 0.0)
+					if(sea_depth > 0.0 && sea_depth < ocean_floor_depth && terrain_density < 0.0)
 					{
 						job.materials[sample] = static_cast<uint8>(default_materials::water);
 					}
@@ -65,14 +68,7 @@ namespace danikk_space_engine
 			PlanetSystem::sampleMaterialChunk(*job.planet, first_position, glm::ivec3(samples_per_lod),
 				job.step, PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior, job.terrain_basis);
 		}
-		DynamicArray<uint16> combined_density(lod_sample_count, uint16(0));
-		for(size_t sample = 0; sample < lod_sample_count; ++sample)
-		{
-			const float terrain_density = glm::unpackHalf1x16(job.density[sample]);
-			const float fluid_density = glm::unpackHalf1x16(job.fluid_density[sample]);
-			combined_density[sample] = glm::packHalf1x16(glm::max(terrain_density, fluid_density));
-			job.density_state |= densityState(combined_density[sample]);
-		}
+		job.density_state = terrain_density_state;
 		const glm::ivec3 density_first(0);
 		const glm::ivec3 density_last(cells_per_lod);
 		glm::ivec3 gradient_first(0);
@@ -129,7 +125,7 @@ namespace danikk_space_engine
 			{
 				job.planet_id = 0;
 				job.density.clear();
-				job.fluid_density.clear();
+				job.ocean_floor_depth.clear();
 				job.materials.clear();
 				job.gradient.clear();
 			}

@@ -17,9 +17,13 @@ namespace danikk_space_engine
 	}
 
 	double PlanetSystem::sampleDensity(const PlanetData& planet,
-		const glm::dvec3& position, PlanetTerrainMode mode, double sample_step)
+		const glm::dvec3& position, PlanetTerrainMode mode, double sample_step, double* surface_density)
 	{
 		double density = planet.terrain_generator.sampleDensity(position, sample_step);
+		if(surface_density != nullptr)
+		{
+			*surface_density = density;
+		}
 		if(includesEdits(mode))
 		{
 			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))

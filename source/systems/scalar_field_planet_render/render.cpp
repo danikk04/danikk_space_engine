@@ -105,8 +105,8 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
-				local_gradient_texture, index, first, last, lod.density, lod.fluid_density, lod.materials,
+			uploadLodSamples(local_density_texture, ocean_floor_depth_texture, local_material_texture,
+				local_gradient_texture, index, first, last, lod.density, lod.ocean_floor_depth, lod.materials,
 				lod.gradient, first, last);
 			lod.gpu_upload_pending = false;
 		}
@@ -267,11 +267,19 @@ namespace danikk_space_engine
 			glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
 			glUniform1f(15, camera.near_clip_distance);
 			glUniform1f(16, camera.far_clip_distance);
+			glUniform4fv(26, lod_count, &windows[0].x);
+			glUniform1iv(57, lod_count, states);
+			glUniform1i(89, first_raycast_lod);
+			glUniform1i(90, lod_count);
+			glUniform3fv(91, lod_count, &window_minimums[0].x);
+			glUniform3fv(123, lod_count, &window_maximums[0].x);
+			glUniformMatrix3fv(171, 1, GL_FALSE, &shader_terrain_basis[0][0]);
 			glUniform1i(154, camera_inside_terrain ? 1 : 0);
 			glUniform1f(155, static_cast<float>(terrain_ray_distance));
 			glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
 			glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 			glBindTextureUnit(12, terrain_hit_color_texture);
+			glBindTextureUnit(13, ocean_floor_depth_texture);
 			glBindTextureUnit(14, terrain_depth_texture);
 			GLint blend_source_rgb = GL_ONE;
 			GLint blend_destination_rgb = GL_ZERO;

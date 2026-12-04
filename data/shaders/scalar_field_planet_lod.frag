@@ -1,20 +1,10 @@
 #include "terrain/common.glslh"
 
 #include "uniforms/terrain_lod_material.glslh"
+#include "terrain/lod_grid.glslh"
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;
-
-mat3 lodBasis(int lod)
-{
-	// The last atlas slot is fixed in the planet's coordinate system.
-	return lod == lod_count - 1 ? mat3(1.0) : terrain_basis;
-}
-
-vec3 lodPosition(int lod, vec3 ray_offset)
-{
-	return lod_windows[lod].xyz + transpose(lodBasis(lod)) * ray_offset / lod_windows[lod].w;
-}
 
 float rawTerrainDensity(int lod, vec3 position, vec3 ray_offset)
 {
@@ -38,21 +28,6 @@ vec3 rawGradient(int lod, vec3 position)
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
 	texel.z += float(lod * samples_per_lod);
 	return textureLod(gradient_atlas, (texel + 0.5) / vec3(textureSize(gradient_atlas, 0)), 0.0).rgb;
-}
-
-float transitionWeight(int lod, int parent, vec3 position, vec3 ray_offset)
-{
-	vec3 edge_distance = min(position - lod_minimums[lod], lod_maximums[lod] - position);
-	float distance = min(edge_distance.x, min(edge_distance.y, edge_distance.z));
-	float weight = 1.0 - smoothstep(0.0, transition_cells, distance);
-	if(parent == lod_count - 1 && weight > 0.0)
-	{
-		vec3 parent_position = lodPosition(parent, ray_offset);
-		vec3 overlap = min(parent_position - lod_minimums[parent], lod_maximums[parent] - parent_position);
-		float overlap_distance = min(overlap.x, min(overlap.y, overlap.z)) * lod_windows[parent].w;
-		weight *= smoothstep(0.0, transition_cells * lod_windows[lod].w, overlap_distance);
-	}
-	return weight;
 }
 
 float traceDensity(int lod, int parent, vec3 ray_offset)
@@ -153,32 +128,6 @@ vec2 textureCoordinates(vec3 position, vec3 normal)
 		return position.xz;
 	}
 	return position.xy;
-}
-
-bool intersectLodWindow(int lod, vec3 direction, inout float start, inout float end)
-{
-	vec3 grid_direction = transpose(lodBasis(lod)) * direction;
-	vec3 origin = lod_windows[lod].xyz;
-	for(int axis = 0; axis < 3; ++axis)
-	{
-		float component = grid_direction[axis];
-		float minimum = lod_minimums[lod][axis] - origin[axis];
-		float maximum = lod_maximums[lod][axis] - origin[axis];
-		if(abs(component) < 1e-8)
-		{
-			if(minimum > 0.0 || maximum < 0.0)
-			{
-				return false;
-			}
-			continue;
-		}
-		float scale = lod_windows[lod].w / component;
-		float first = minimum * scale;
-		float last = maximum * scale;
-		start = max(start, min(first, last));
-		end = min(end, max(first, last));
-	}
-	return start < end;
 }
 
 bool findTerrain(vec3 direction, float start, float maximum_distance, out float hit_distance, out int hit_lod, out int hit_parent)
