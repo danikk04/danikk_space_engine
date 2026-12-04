@@ -2,7 +2,6 @@
 #include <limits>
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/save/system.h>
@@ -41,7 +40,6 @@ namespace danikk_space_engine
 	void PlanetSystem::destroyPlanet(PlanetId planet_id)
 	{
 		if(planets.get(planet_id) == nullptr) return;
-		getScalarFieldPlanetRenderSystem().forgetPlanet(planet_id);
 		planets.erase(planet_id);
 	}
 

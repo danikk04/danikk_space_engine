@@ -8,13 +8,6 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Spherical region whose cached terrain data must be refreshed. */
-	struct PlanetTerrainDirtyRegion
-	{
-		glm::dvec3 center = glm::dvec3(0.0);
-		double radius = 0.0;
-	};
-
 	/**
 	 * @brief One spherical terrain stamp whose material selects fill or cut behavior.
 	 * Material ID zero removes solid density; any other material ID adds solid terrain

@@ -1,9 +1,0 @@
-layout(location = 17) uniform vec3 material_colors[9];
-layout(binding = 0) uniform sampler3D density_atlas;
-layout(binding = 1) uniform usampler3D material_atlas;
-layout(binding = 2) uniform sampler2D material_textures[9];
-layout(binding = 11) uniform sampler3D gradient_atlas;
-layout(binding = 12) uniform sampler3D planet_density_ocean;
-layout(binding = 14) uniform sampler3D planet_gradient_material;
-layout(location = 156) uniform vec4 radial_density_origin;
-layout(location = 174) uniform float radial_density_step;

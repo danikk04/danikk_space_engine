@@ -37,7 +37,6 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/save/system.h>
-#include <danikk_space_engine/systems/scalar_field_planet_render/system.h>
 #include <danikk_space_engine/systems/unit/unit.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
@@ -89,7 +88,6 @@ namespace danikk_space_engine
 		getRaycastSystem().init();
 		getSaveSystem().init();
 		startBaseScenario();
-		getScalarFieldPlanetRenderSystem().init();
 		gui_registry.init();
 	}
 
@@ -105,7 +103,6 @@ namespace danikk_space_engine
 		getCameraSystem().shutdown();
 		getControllerSystem().shutdown();
 		getPlanetSystem().shutdown();
-		getScalarFieldPlanetRenderSystem().shutdown();
 		getEnvironmentSystem().shutdown();
 		getPhysicsSystem().shutdown();
 		getRaycastSystem().shutdown();
@@ -182,7 +179,6 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick();
 		getPhysicsSystem().tick();
-		getScalarFieldPlanetRenderSystem().tick();
 	}
 
 	void Runtime::render()
@@ -195,7 +191,6 @@ namespace danikk_space_engine
 		getBuildObjectSystem().render();
 		getBulletRenderSystem().render();
 		getHumanRenderSystem().render();
-		getScalarFieldPlanetRenderSystem().render();
 		getControllerSystem().render();
 		getUnitSystem().render();
 		glDepthRange(0.0, 1.0);

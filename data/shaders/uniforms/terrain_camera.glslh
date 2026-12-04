@@ -1,6 +1,0 @@
-layout(location = 5) uniform mat4 projection;
-layout(location = 11) uniform vec3 ray_forward;
-layout(location = 12) uniform vec3 ray_right;
-layout(location = 13) uniform vec3 ray_up;
-layout(location = 15) uniform float near_clip;
-layout(location = 16) uniform float far_clip;
