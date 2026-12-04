@@ -3,7 +3,7 @@
 #include "uniforms/terrain_lod_material.glslh"
 #include "terrain/lod_grid.glslh"
 #include "uniforms/terrain_water.glslh"
-#include "uniforms/terrain_water_trace.glslh"
+#include "uniforms/terrain_water_raycast.glslh"
 
 layout(location = 1) out vec2 out_water_interval;
 
@@ -185,8 +185,13 @@ void main()
 	float forward_fraction = dot(direction, ray_forward);
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
-	SurfaceHits hits = traceSurfaces(direction, start, maximum_distance);
+	SurfaceHits hits = raycastSurfaces(direction, start, maximum_distance);
 	out_water_interval = hits.water;
+	// A negative entry distance marks rays already in water at the near plane.
+	if(hits.water.x > 0.0 && hits.water.x <= start)
+	{
+		out_water_interval.x = -hits.water.x;
+	}
 	out_color = vec4(0.0);
 	if(hits.terrain_lod < lod_count)
 	{

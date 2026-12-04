@@ -74,11 +74,11 @@ namespace danikk_space_engine
 			danikk_space_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
 		}
 
-		local_terrain_shader.load("scalar_field_planet_lod");
-		terrain_resolve_shader.load("scalar_field_planet");
-		water_composite_shader.load("scalar_field_planet_water_composite");
-		terrain_composite_shader.load("scalar_field_planet_composite");
-		local_terrain_shader.use();
+		surface_raycast_shader.load("planet_surface_raycast");
+		terrain_hit_resolve_shader.load("planet_terrain_resolve");
+		water_composite_shader.load("planet_water_composite");
+		terrain_upscale_shader.load("planet_terrain_upscale");
+		surface_raycast_shader.use();
 		for(unsigned id = 0; id < material_layer_count; ++id)
 		{
 			const glm::vec3 color = averageMaterialColor(getMaterial(id));

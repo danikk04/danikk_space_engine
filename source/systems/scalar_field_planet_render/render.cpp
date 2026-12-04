@@ -225,7 +225,7 @@ namespace danikk_space_engine
 			glDepthFunc(GL_LEQUAL);
 			if(first_raycast_lod < lod_count)
 			{
-				local_terrain_shader.use();
+				surface_raycast_shader.use();
 				glUniform3f(11, front.x, front.y, front.z);
 				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
 				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
@@ -256,7 +256,7 @@ namespace danikk_space_engine
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolved_terrain_framebuffer);
 				glClearBufferfv(GL_COLOR, 0, empty_color);
 				glClearBufferfv(GL_DEPTH, 0, &far_depth);
-				terrain_resolve_shader.use();
+				terrain_hit_resolve_shader.use();
 				glUniform3f(11, front.x, front.y, front.z);
 				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
 				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
@@ -267,7 +267,7 @@ namespace danikk_space_engine
 
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 				glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
-				terrain_composite_shader.use();
+				terrain_upscale_shader.use();
 				glEnable(GL_BLEND);
 				glBindTextureUnit(0, terrain_resolved_color_texture);
 				glBindTextureUnit(1, terrain_depth_texture);

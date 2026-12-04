@@ -95,7 +95,7 @@ struct SurfaceHits
 	vec2 water;
 };
 
-SurfaceHits traceSurfaces(vec3 direction, float start, float limit)
+SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 {
 	SurfaceHits hits = SurfaceHits(0.0, lod_count, lod_count, vec2(0.0));
 	vec2 sea_interval = vec2(0.0);

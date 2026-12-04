@@ -21,7 +21,8 @@ void main()
 	ivec2 hit_size = textureSize(water_hit_texture, 0);
 	ivec2 hit_texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(hit_size)), ivec2(0), hit_size - 1);
 	vec2 water_interval = texelFetch(water_hit_texture, hit_texel, 0).rg;
-	float water_entry = water_interval.x;
+	bool underwater = water_interval.x < 0.0;
+	float water_entry = abs(water_interval.x);
 	if(water_entry <= 0.0)
 	{
 		discard;
@@ -29,7 +30,6 @@ void main()
 	vec2 terrain_ray_ndc = ((vec2(hit_texel) + 0.5) / vec2(hit_size)) * 2.0 - 1.0;
 	vec3 direction = normalize(ray_forward + terrain_ray_ndc.x * ray_right + terrain_ray_ndc.y * ray_up);
 	float forward_fraction = dot(direction, ray_forward);
-	float start = near_clip / forward_fraction;
 	float water_end = water_interval.y;
 	float ground_hit = texelFetch(local_terrain_hit, hit_texel, 0).a;
 	float ground_depth = ground_hit > 0.0 ? terrainFragmentDepth(ground_hit * forward_fraction) : 1.0;
@@ -48,7 +48,6 @@ void main()
 	}
 	float water_transparency = 1.0 - smoothstep(100.0, 200.0, camera_sea_altitude);
 	float path_length = max(0.0, water_end - water_entry);
-	bool underwater = water_entry <= start;
 	vec3 water_color = underwater ? vec3(0.025, 0.13, 0.20) : shadeWater(direction, water_entry);
 	float opacity = 1.0 - 0.5 * clamp(1.0 - path_length / water_trace_distance, 0.0, 1.0) * water_transparency;
 	out_color = vec4(water_color, opacity);
