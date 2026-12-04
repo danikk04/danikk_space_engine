@@ -5,6 +5,7 @@ out vec4 out_color;
 
 #include "uniforms/terrain_hit.glslh"
 #include "terrain/depth.glslh"
+#include "terrain/debug.glslh"
 
 void main()
 {
@@ -15,7 +16,13 @@ void main()
 	vec4 local_hit = texelFetch(local_terrain_hit, hit_texel, 0);
 	if(local_hit.a <= 0.0)
 	{
+#if PLANET_RAYCAST_HEATMAP
+		out_color = vec4(local_hit.rgb, 1.0);
+		gl_FragDepth = 1.0;
+		return;
+#else
 		discard;
+#endif
 	}
 	out_color = vec4(local_hit.rgb, 1.0);
 	gl_FragDepth = terrainFragmentDepth(local_hit.a * forward_fraction);

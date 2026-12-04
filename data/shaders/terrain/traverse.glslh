@@ -1,3 +1,7 @@
+#if PLANET_RAYCAST_HEATMAP
+uint ray_march_steps = 0u;
+#endif
+
 bool intersectSeaSphere(vec3 direction, out vec2 interval)
 {
 	// The sea sphere bounds the search interval for the baked ocean volume.
@@ -32,13 +36,13 @@ float rawOceanFloorDepth(int lod, vec3 position)
 		* lod_windows[lod].w;
 }
 
-bool isWater(int lod, int parent, vec3 ray_offset)
+float waterDensity(int lod, int parent, vec3 ray_offset)
 {
 	vec3 position = lodPosition(lod, ray_offset);
 	uint entry = lod == 0 ? detailEntry(position) : detail_mixed;
 	if((entry & detail_full_water) != 0u)
 	{
-		return true;
+		return 1.0;
 	}
 	uint state = entry & 3u;
 	float floor_depth = rawOceanFloorDepth(lod, position);
@@ -60,49 +64,14 @@ bool isWater(int lod, int parent, vec3 ray_offset)
 	float radius_sum = length(camera_position + ray_offset) + camera_radius;
 	float radial_delta = dot(ray_offset, 2.0 * camera_position + ray_offset) / max(radius_sum, 1e-6);
 	float sea_depth = max(0.0, -camera_sea_altitude - radial_delta);
-	return sea_depth < floor_depth;
+	return floor_depth - sea_depth;
 }
 
-float refineWaterBoundary(int lod, int parent, vec3 direction, float low, float high, bool low_is_water)
+float interpolateSurface(float first_distance, float last_distance, float first_density, float last_density)
 {
-	for(int refinement = 0; refinement < 16 && high - low > 0.005; ++refinement)
-	{
-		float middle = low + (high - low) * 0.5;
-		if(middle == low || middle == high)
-		{
-			break;
-		}
-		if(isWater(lod, parent, direction * middle) == low_is_water)
-		{
-			low = middle;
-		}
-		else
-		{
-			high = middle;
-		}
-	}
-	return low + (high - low) * 0.5;
-}
-
-float refineTerrainEntry(int lod, int parent, vec3 direction, float low, float high)
-{
-	for(int refinement = 0; refinement < 16 && high - low > 0.005; ++refinement)
-	{
-		float middle = low + (high - low) * 0.5;
-		if(middle == low || middle == high)
-		{
-			break;
-		}
-		if(traceDensity(lod, parent, direction * middle) > 0.0)
-		{
-			high = middle;
-		}
-		else
-		{
-			low = middle;
-		}
-	}
-	return low + (high - low) * 0.5;
+	// Callers bracket a sign change, so the denominator is nonzero.
+	float fraction = first_density / (first_density - last_density);
+	return first_distance + (last_distance - first_distance) * fraction;
 }
 
 struct SurfaceHits
@@ -132,6 +101,7 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 			float step = lod_windows[lod].w * 0.5;
 			float water_previous = max(entry, sea_interval.x);
 			float water_limit = min(end, sea_interval.y);
+			float water_previous_density = 0.0;
 			// A gap between windows ends the first contiguous interval.
 			if(hits.water.x > 0.0)
 			{
@@ -139,7 +109,8 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 			}
 			if(search_water && water_previous < water_limit)
 			{
-				bool wet = isWater(lod, parent, direction * water_previous);
+				water_previous_density = waterDensity(lod, parent, direction * water_previous);
+				bool wet = water_previous_density > 0.0;
 				if(hits.water.x > 0.0 && !wet)
 				{
 					search_water = false;
@@ -154,10 +125,13 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 			}
 
 			float terrain_previous = entry;
-			bool solid_before = traceDensity(lod, parent, direction * entry) > 0.0;
+			float terrain_previous_density = traceDensity(lod, parent, direction * entry);
 			for(int index = 1; index <= maximum_steps && terrain_previous < end; ++index)
 			{
+				bool solid_before = terrain_previous_density > 0.0;
 				float distance = min(terrain_previous + step, end);
+				float terrain_interpolation_start = terrain_previous;
+				float water_interpolation_start = water_previous;
 				if(lod == 0)
 				{
 					const float boundary_offset = 0.001;
@@ -165,7 +139,8 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 					vec3 probe = lodPosition(lod, direction * (terrain_previous + boundary_offset));
 					uint block_entry = detailEntry(probe);
 					uint state = block_entry & 3u;
-					float block_end = min(end, terrain_previous + detailBlockExit(probe, grid_direction) + 2.0 * boundary_offset);
+					float block_boundary = min(end, terrain_previous + boundary_offset + detailBlockExit(probe, grid_direction));
+					float block_end = min(end, block_boundary + boundary_offset);
 					ivec3 block = detailBlock(probe);
 					bool interior = parent >= lod_count || (all(greaterThan(block, ivec3(0))) && all(lessThan(block, ivec3(detail_side - 1))));
 					bool uniform_sign = interior && ((state == detail_empty && !solid_before) || (state == detail_solid && solid_before));
@@ -174,6 +149,12 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 					if(uniform_sign && !check_water)
 					{
 						distance = block_end;
+						// No terrain boundary exists before the exit of a skipped block.
+						terrain_interpolation_start = block_boundary;
+						if((block_entry & (detail_water | detail_full_water)) == 0u && water_previous_density <= 0.0)
+						{
+							water_interpolation_start = max(water_previous, min(block_boundary, water_limit));
+						}
 					}
 					else if(state == detail_pending)
 					{
@@ -189,11 +170,14 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 				{
 					break;
 				}
-				bool solid = traceDensity(lod, parent, direction * distance) > 0.0;
+#if PLANET_RAYCAST_HEATMAP
+				++ray_march_steps;
+#endif
+				float terrain_density = traceDensity(lod, parent, direction * distance);
 				// Skip exits from terrain. Opaque entries cap the first water segment.
-				if(!solid_before && solid)
+				if(!solid_before && terrain_density > 0.0)
 				{
-					hits.terrain_distance = refineTerrainEntry(lod, parent, direction, terrain_previous, distance);
+					hits.terrain_distance = interpolateSurface(terrain_interpolation_start, distance, terrain_previous_density, terrain_density);
 					hits.terrain_lod = lod;
 					hits.terrain_parent = parent;
 					if(lod == 0 && (detailEntry(lodPosition(0, direction * hits.terrain_distance)) & 3u) != detail_mixed)
@@ -224,22 +208,25 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 				float water_distance = min(distance, water_limit);
 				if(search_water && water_distance > water_previous)
 				{
-					bool wet = isWater(lod, parent, direction * water_distance);
+					float water_density = waterDensity(lod, parent, direction * water_distance);
+					bool wet = water_density > 0.0;
 					if(hits.water.x > 0.0)
 					{
 						hits.water.y = wet ? water_distance
-							: refineWaterBoundary(lod, parent, direction, water_previous, water_distance, true);
+							: interpolateSurface(water_previous, water_distance, water_previous_density, water_density);
 						search_water = wet && water_distance < sea_interval.y;
 					}
 					else if(wet)
 					{
-						float boundary = refineWaterBoundary(lod, parent, direction, water_previous, water_distance, false);
+						float boundary = interpolateSurface(min(water_interpolation_start, water_distance), water_distance,
+							water_previous_density, water_density);
 						sea_interval.y = min(sea_interval.y, boundary + water_trace_distance);
 						water_limit = min(water_limit, sea_interval.y);
 						hits.water = vec2(boundary, min(water_distance, water_limit));
 						search_water = !water_entry_only && water_distance < sea_interval.y;
 					}
 					water_previous = water_distance;
+					water_previous_density = water_density;
 				}
 				if(hits.terrain_lod < lod_count)
 				{
@@ -250,7 +237,7 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 					return hits;
 				}
 				terrain_previous = distance;
-				solid_before = solid;
+				terrain_previous_density = terrain_density;
 			}
 			start = end;
 		}

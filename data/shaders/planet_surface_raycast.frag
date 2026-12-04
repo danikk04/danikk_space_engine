@@ -1,4 +1,5 @@
 #include "terrain/common.glslh"
+#include "terrain/debug.glslh"
 
 #include "uniforms/terrain_lod_material.glslh"
 #include "terrain/lod_grid.glslh"
@@ -213,6 +214,12 @@ void main()
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
 	SurfaceHits hits = raycastSurfaces(direction, start, maximum_distance);
+#if PLANET_RAYCAST_HEATMAP
+	float march = 1.0 - exp2(-float(ray_march_steps) / 16.0);
+	float miss = hits.terrain_distance > 0.0 ? 0.0 : 0.15;
+	out_color = vec4(0.0, march, miss, hits.terrain_distance);
+	out_water_interval = vec2(0.0);
+#else
 	out_water_interval = hits.water;
 	// A negative entry distance marks rays already in water at the near plane.
 	if(hits.water.x > 0.0 && hits.water.x <= start)
@@ -227,4 +234,5 @@ void main()
 		out_color = vec4(localTerrainColor(hits.terrain_lod, hits.terrain_parent, position, normal) * terrainBrightness(normal),
 			hits.terrain_distance);
 	}
+#endif
 }

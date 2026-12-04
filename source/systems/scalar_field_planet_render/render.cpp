@@ -387,14 +387,20 @@ namespace danikk_space_engine
 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 			glViewport(viewport[0], viewport[1], viewport_size.x, viewport_size.y);
 			water_composite_shader.use();
-			camera.applyProjection();
-			glUniform3f(11, front.x, front.y, front.z);
-			glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
-			glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
+			GLint composite_program = 0;
+			glGetIntegerv(GL_CURRENT_PROGRAM, &composite_program);
+			// The depth-map variant reads the copied depth without reconstructing a water ray.
+			if(glGetUniformLocation(composite_program, "ray_forward") >= 0)
+			{
+				camera.applyProjection();
+				glUniform3f(11, front.x, front.y, front.z);
+				glUniform3f(12, ray_right.x, ray_right.y, ray_right.z);
+				glUniform3f(13, ray_up.x, ray_up.y, ray_up.z);
+				glUniform4f(175, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
+				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
+			}
 			glUniform1f(15, camera.near_clip_distance);
 			glUniform1f(16, camera.far_clip_distance);
-			glUniform4f(175, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(planet_settings.radius));
-			glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 			glBindTextureUnit(12, terrain_hit_color_texture);
 			glBindTextureUnit(13, water_hit_texture);
 			glBindTextureUnit(14, terrain_depth_texture);

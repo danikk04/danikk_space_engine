@@ -7,7 +7,20 @@ out vec4 out_color;
 #include "uniforms/terrain_water.glslh"
 #include "uniforms/terrain_water_composite.glslh"
 #include "terrain/depth.glslh"
+#include "terrain/debug.glslh"
 
+#if PLANET_RAYCAST_DEPTHMAP
+void main()
+{
+	ivec2 size = textureSize(scene_depth_texture, 0);
+	ivec2 texel = clamp(ivec2((ray_ndc * 0.5 + 0.5) * vec2(size)), ivec2(0), size - 1);
+	float buffer_depth = texelFetch(scene_depth_texture, texel, 0).r;
+	float view_depth = terrainViewDepth(buffer_depth);
+	float gray = clamp(log2(1.0 + view_depth) / log2(1.0 + far_clip), 0.0, 1.0);
+	out_color = vec4(vec3(gray), 1.0);
+	gl_FragDepth = 0.0;
+}
+#else
 vec3 shadeWater(vec3 direction, float distance)
 {
 	vec3 normal = normalize(sea_sphere.xyz * (sea_sphere.w + camera_sea_altitude) + direction * distance);
@@ -38,7 +51,7 @@ void main()
 	const float depth_tolerance = 2.0 / 16777215.0;
 	if(scene_depth < ground_depth - depth_tolerance)
 	{
-		float scene_view_depth = near_clip * far_clip / (near_clip + (1.0 - scene_depth) * (far_clip - near_clip));
+		float scene_view_depth = terrainViewDepth(scene_depth);
 		float scene_distance = scene_view_depth / forward_fraction;
 		if(scene_distance <= water_entry)
 		{
@@ -53,3 +66,4 @@ void main()
 	out_color = vec4(water_color, opacity);
 	gl_FragDepth = underwater ? 0.0 : terrainFragmentDepth(water_entry * forward_fraction);
 }
+#endif
