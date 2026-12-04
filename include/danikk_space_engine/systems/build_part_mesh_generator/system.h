@@ -6,7 +6,7 @@ namespace danikk_space_engine
 {
 	struct BuildObject;
 
-	/** @brief Rebuilds combined BuildObject meshes on the main thread. */
+	/** @brief Rebuilds combined BuildObject meshes while the render thread owns the GL context. */
 	class BuildPartMeshGenerator
 	{
 		static void rebuildMesh(const BuildPartSystem& parts, BuildObject& object);

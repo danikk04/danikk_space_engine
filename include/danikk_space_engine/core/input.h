@@ -148,13 +148,12 @@ namespace danikk_space_engine
 		bool isMouseButtonDown(int button) const;
 		bool wasMouseButtonPressed(int button) const;
 		bool wasMouseButtonReleased(int button) const;
-		float getMouseScrollDelta() const;
 		float getMouseSensivity() const;
 		void setCursorCaptured(bool captured);
 		vec2 getCursorPos() const;
 		vec2 getCursorDelta() const;
-		void beginFrame();
 		void endFrame();
+		float consumeMouseScrollDelta();
 
 	private:
 		friend InputController& getInputController();

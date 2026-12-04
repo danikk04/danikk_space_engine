@@ -158,16 +158,12 @@ namespace danikk_space_engine
 	{
 		LodGenerationJob& job = lod_generation_jobs[index];
 		LodWindow& lod = lod_windows[index];
-		const glm::ivec3 first(0);
-		const glm::ivec3 last(cells_per_lod);
-		uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
-			local_gradient_texture, index, first, last, job.density, job.fluid_density, job.materials,
-			job.gradient, first, last);
 		lod.density = static_cast<DynamicArray<uint16>&&>(job.density);
 		lod.fluid_density = static_cast<DynamicArray<uint16>&&>(job.fluid_density);
 		lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
+		lod.gradient = static_cast<DynamicArray<uint16>&&>(job.gradient);
 		lod.center = job.center;
 		lod.density_state = job.density_state;
-		job.gradient.clear();
+		lod.gpu_upload_pending = true;
 	}
 }

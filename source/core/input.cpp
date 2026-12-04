@@ -96,11 +96,6 @@ namespace danikk_space_engine
 		return getMouseState(button) == button_state_release;
 	}
 
-	float InputController::getMouseScrollDelta() const
-	{
-		return mouse_scroll_delta;
-	}
-
 	vec2 InputController::getCursorPos() const
 	{
 		return cursor_pos;
@@ -121,15 +116,17 @@ namespace danikk_space_engine
 		getWindow().setCursorCaptured(captured);
 	}
 
-	void InputController::beginFrame()
-	{
-		mouse_scroll_delta = 0.0f;
-	}
-
 	void InputController::endFrame()
 	{
 		cursor_delta = cursor_pos - last_cursor_pos;
 		last_cursor_pos = cursor_pos;
+	}
+
+	float InputController::consumeMouseScrollDelta()
+	{
+		const float delta = mouse_scroll_delta;
+		mouse_scroll_delta = 0.0f;
+		return delta;
 	}
 
 	void InputController::handleKeyEvent(int key, int action)

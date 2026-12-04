@@ -115,9 +115,9 @@ namespace danikk_space_engine
 		glfwSetWindowShouldClose(handle, true);
 	}
 
-	void Window::pollEvents()
+	void Window::waitEventsTimeout(float timeout_seconds)
 	{
-		glfwPollEvents();
+		glfwWaitEventsTimeout(timeout_seconds);
 	}
 
 	void Window::swapBuffers()

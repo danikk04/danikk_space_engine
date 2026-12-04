@@ -94,6 +94,24 @@ namespace danikk_space_engine
 		terrain_framebuffer_size = glm::ivec2(0);
 	}
 
+	void ScalarFieldPlanetRenderSystem::uploadPendingLodSamples()
+	{
+		const glm::ivec3 first(0);
+		const glm::ivec3 last(cells_per_lod);
+		for(int index = 0; index < active_lod_count; ++index)
+		{
+			LodWindow& lod = lod_windows[index];
+			if(!lod.gpu_upload_pending)
+			{
+				continue;
+			}
+			uploadLodSamples(local_density_texture, local_fluid_density_texture, local_material_texture,
+				local_gradient_texture, index, first, last, lod.density, lod.fluid_density, lod.materials,
+				lod.gradient, first, last);
+			lod.gpu_upload_pending = false;
+		}
+	}
+
 	void ScalarFieldPlanetRenderSystem::render()
 	{
 		PROFILER_WATCH();
@@ -106,6 +124,7 @@ namespace danikk_space_engine
 		const glm::ivec2 viewport_size(viewport[2], viewport[3]);
 		if(planet != nullptr && viewport_size.x > 0 && viewport_size.y > 0)
 		{
+			uploadPendingLodSamples();
 			const WorldBody& body = getWorldBodySystem().getWorldBody(planet->world_body_id);
 			const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
 			const glm::dvec3 camera_position = inverse_rotation * (camera.getWorldPosition() - body.position);

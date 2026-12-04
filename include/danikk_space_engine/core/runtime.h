@@ -1,8 +1,7 @@
 #pragma once
 
-#include <atomic>
-
-#include <danikk_space_engine/core/engine_loop_scheduler.h>
+#include <danikk_space_engine/core/frame_loop.h>
+#include <danikk_space_engine/core/tick_loop.h>
 #include <danikk_space_engine/default.h>
 
 namespace danikk_space_engine
@@ -31,20 +30,13 @@ namespace danikk_space_engine
 		float getTargetFrameDelay() const;
 		uint64 frameCount() const;
 
-		void updateFrameTimestamp();
-		void advanceTick();
-
 	private:
 		friend Runtime& getRuntime();
 
 		Runtime();
 
-		std::atomic<float> game_time;
-		double tick_timestamp_seconds;
-		std::atomic<uint32> frame_timestamp_ms;
-		std::atomic<uint32> tick_timestamp_ms;
-		EngineLoopScheduler frame_loop;
-		EngineLoopScheduler tick_loop;
+		FrameLoop frame_loop;
+		TickLoop tick_loop;
 	};
 
 	Runtime& getRuntime();

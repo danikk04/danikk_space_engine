@@ -33,7 +33,7 @@ namespace danikk_space_engine
 		input.left_mouse_down = input_controller.isMouseButtonDown(mouse_buttons::left);
 		input.left_mouse_pressed = input_controller.wasMouseButtonPressed(mouse_buttons::left);
 		input.left_mouse_released = input_controller.wasMouseButtonReleased(mouse_buttons::left);
-		input.mouse_scroll_delta = getInputController().getMouseScrollDelta();
+		input.mouse_scroll_delta = input_controller.consumeMouseScrollDelta();
 		input.cursor_delta = getInputController().getCursorDelta() * getInputController().getMouseSensivity();
 		input.alt_pressed = input_controller.isKeyboardButtonDown(keyboard_buttons::left_alt)
 			|| input_controller.isKeyboardButtonDown(keyboard_buttons::right_alt);
@@ -207,14 +207,14 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		getCameraSystem().validateBinding();
 		const bool has_controller = controls();
+		InputState input = readInputState();
 		if(has_controller && world_action_catalog_open)
 		{
 			return;
 		}
-		InputState input = readInputState();
-		handleCameraInput(input);
 		if(!has_controller)
 		{
+			handleCameraInput(input);
 			return;
 		}
 		validateSelectedUnits();

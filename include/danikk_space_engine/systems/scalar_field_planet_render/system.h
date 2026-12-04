@@ -50,8 +50,12 @@ namespace danikk_space_engine
 			DynamicArray<uint16> fluid_density;
 			/** Material IDs corresponding to density samples, copied to the material atlas. */
 			DynamicArray<uint8> materials;
+			/** Packed density gradients corresponding to samples, copied to the gradient atlas. */
+			DynamicArray<uint16> gradient;
 			/** Bit mask for the combined terrain-and-fluid field; zero means invalid. */
 			int density_state = 0;
+			/** True after CPU samples are published and until render() uploads them to GPU atlases. */
+			bool gpu_upload_pending = false;
 		};
 
 		/** Worker input and staged output for one asynchronous LOD generation job. */
@@ -142,8 +146,10 @@ namespace danikk_space_engine
 		void releaseTerrainFramebuffer();
 		/** Collects completed samples for the pending set without replacing the visible LOD set. */
 		void pollLodGenerationJobs(const PlanetData& planet);
-		/** Uploads a completed job and replaces the resident metadata in its atlas slot. */
+		/** Publishes a completed job to CPU-side resident data and defers atlas upload to render(). */
 		void publishLodSamples(int index);
+		/** Uploads resident LOD windows whose CPU samples have not reached the GPU atlases yet. */
+		void uploadPendingLodSamples();
 		/** Starts generation for one LOD slot unless its worker is already active. */
 		void scheduleLodGeneration(const PlanetData& planet, int lod, int lod_level,
 			const glm::dvec3& center, const glm::dmat3& basis);

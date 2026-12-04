@@ -1,5 +1,3 @@
-#include <chrono>
-
 #include <glad/glad.h>
 
 #include <danikk_framework/argv.h>
@@ -49,53 +47,7 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		constexpr float target_loop_frequency_hz = 60.0f;
-
-		void executeTickCycle(void* context)
-		{
-			Runtime& runtime = *static_cast<Runtime*>(context);
-			Window& window = getWindow();
-			window.makeContextCurrent();
-			try
-			{
-				runtime.tick();
-				runtime.advanceTick();
-			}
-			catch(...)
-			{
-				window.releaseContext();
-				throw;
-			}
-			window.releaseContext();
-		}
-
-		void executeFrameCycle(void* context)
-		{
-			Runtime& runtime = *static_cast<Runtime*>(context);
-			Window& window = getWindow();
-			window.makeContextCurrent();
-			try
-			{
-				const ivec2 framebuffer_size = window.getFramebufferSize();
-				glViewport(0, 0, framebuffer_size.x, framebuffer_size.y);
-				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-				runtime.render();
-				getInputController().endFrame();
-				window.swapBuffers();
-				runtime.updateFrameTimestamp();
-			}
-			catch(...)
-			{
-				window.releaseContext();
-				throw;
-			}
-			window.releaseContext();
-		}
-	}
-
-	Runtime::Runtime() : game_time(0.0f), tick_timestamp_seconds(0.0), frame_timestamp_ms(0), tick_timestamp_ms(0)
+	Runtime::Runtime()
 	{
 		traceSegfault();
 		log_config.log_to_dir = false;
@@ -183,28 +135,42 @@ namespace danikk_space_engine
 	{
 		Window& window = getWindow();
 		window.releaseContext();
-		tick_loop.start("TICK", target_loop_frequency_hz, executeTickCycle, this);
-		frame_loop.start("FRAME", target_loop_frequency_hz, executeFrameCycle, this);
+		tick_loop.start(*this);
+		frame_loop.start(*this);
 		Profiler& profiler = getThreadProfiler();
 		profiler.setCycleName("runtime controller");
 		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
-		while(!window.shouldClose())
+		try
 		{
-			profiler.beginCycle();
-			getInputController().beginFrame();
+			while(!window.shouldClose() && !tick_loop.hasFailed() && !frame_loop.hasFailed())
 			{
-				const auto scope = Watcher::create("glfwPollEvents");
-				window.pollEvents();
+				profiler.beginCycle();
+				{
+					const auto scope = Watcher::create("glfwWaitEventsTimeout");
+					window.waitEventsTimeout(1.0f / 120.0f);
+				}
+				gui.tick();
+				if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
+				{
+					window.requestClose();
+				}
+				profiler.endCycle();
 			}
-			gui.tick();
-			if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
-			{
-				window.requestClose();
-			}
-			tick_loop.executeAndWait();
-			frame_loop.executeAndWait();
-			profiler.endCycle();
 		}
+		catch(...)
+		{
+			tick_loop.requestStop();
+			frame_loop.requestStop();
+			tick_loop.join();
+			frame_loop.join();
+			throw;
+		}
+		tick_loop.requestStop();
+		frame_loop.requestStop();
+		tick_loop.join();
+		frame_loop.join();
+		tick_loop.rethrowFailure();
+		frame_loop.rethrowFailure();
 	}
 
 	void Runtime::tick()
@@ -217,7 +183,6 @@ namespace danikk_space_engine
 		getUnitSystem().tick();
 		getPhysicsSystem().tick();
 		getScalarFieldPlanetRenderSystem().tick();
-		getBuildObjectSystem().tick();
 	}
 
 	void Runtime::render()
@@ -239,22 +204,22 @@ namespace danikk_space_engine
 
 	float Runtime::gameTime() const
 	{
-		return game_time.load();
+		return static_cast<float>(tick_loop.getSimulationTimeSeconds());
 	}
 
 	uint32 Runtime::getTimeStampMsFrame() const
 	{
-		return frame_timestamp_ms.load();
+		return frame_loop.getTimestampMs();
 	}
 
 	uint32 Runtime::getTimeStampMsTick() const
 	{
-		return tick_timestamp_ms.load();
+		return tick_loop.getTimestampMs();
 	}
 
 	float Runtime::getTimeFactor() const
 	{
-		return glm::cos(game_time.load() * 2.0f * pi);
+		return glm::cos(static_cast<float>(tick_loop.getSimulationTimeSeconds()) * 2.0f * pi);
 	}
 
 	uint32 Runtime::getFPS() const
@@ -274,25 +239,11 @@ namespace danikk_space_engine
 
 	float Runtime::getTargetFrameDelay() const
 	{
-		return 1.0f / tick_loop.getTargetFrequencyHz();
+		return tick_loop.getDeltaSeconds();
 	}
 
 	uint64 Runtime::frameCount() const
 	{
-		return frame_loop.getExecutionCount();
-	}
-
-	void Runtime::updateFrameTimestamp()
-	{
-		using Clock = std::chrono::steady_clock;
-		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch());
-		frame_timestamp_ms.store(static_cast<uint32>(elapsed.count()));
-	}
-
-	void Runtime::advanceTick()
-	{
-		game_time.store(game_time.load() + getTargetFrameDelay());
-		tick_timestamp_seconds += static_cast<double>(getTargetFrameDelay());
-		tick_timestamp_ms.store(static_cast<uint32>(static_cast<uint64>(tick_timestamp_seconds * 1000.0)));
+		return frame_loop.getFrameCount();
 	}
 }

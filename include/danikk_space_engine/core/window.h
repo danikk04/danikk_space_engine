@@ -18,7 +18,7 @@ namespace danikk_space_engine
 
 		bool shouldClose() const;
 		void requestClose();
-		void pollEvents();
+		void waitEventsTimeout(float timeout_seconds);
 		void swapBuffers();
 		void setTitle(const String& title);
 		void setCursorCaptured(bool captured);

@@ -95,13 +95,9 @@ namespace danikk_space_engine
 		return build_objects.usedIds();
 	}
 
-	void BuildObjectSystem::tick()
+	void BuildObjectSystem::render()
 	{
 		BuildPartMeshGenerator::rebuildNearestDirtyMesh();
-	}
-
-	void BuildObjectSystem::render() const
-	{
 		const CameraSystem& camera = getCameraSystem();
 		const glm::dvec3 camera_position = camera.getWorldPosition();
 		getStaticAssetCollection().base3d_shader.use();
