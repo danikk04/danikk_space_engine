@@ -7,6 +7,7 @@
 #include <danikk_framework/trace.h>
 
 #include <danikk_space_engine/assets/data_loader.h>
+#include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
@@ -60,7 +61,8 @@ namespace danikk_space_engine
 		Window& window = getWindow();
 		launchCheckRSSDiff(window.init());
 		getVulkanContext().init(window);
-		render::getTriangleRenderer().init(getVulkanContext().getDevice(), getVulkanContext().getClearRenderPass());
+		getStaticAssetCollection().init();
+		render::getTriangleRenderer().init();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -111,7 +113,9 @@ namespace danikk_space_engine
 		getHumanSystem().shutdown();
 		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
+		getVulkanContext().waitIdle();
 		render::getTriangleRenderer().shutdown();
+		getStaticAssetCollection().shutdown();
 		getVulkanContext().shutdown();
 		getWindow().shutdown();
 	}

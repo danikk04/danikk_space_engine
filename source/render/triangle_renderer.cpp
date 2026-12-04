@@ -1,8 +1,34 @@
+#include <cstddef>
+
+#include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/core/error.h>
+#include <danikk_space_engine/render/mesh_2d.h>
 #include <danikk_space_engine/render/triangle_renderer.h>
 
 namespace danikk_space_engine::render
 {
+	namespace
+	{
+		void initializeTrianglePipeline(GraphicsPipeline& graphics_pipeline, const Shader& vertex_shader,
+			const Shader& fragment_shader)
+		{
+			VkVertexInputBindingDescription vertex_binding{};
+			vertex_binding.binding = 0;
+			vertex_binding.stride = sizeof(Mesh2DVertex);
+			vertex_binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+			VkVertexInputAttributeDescription vertex_attributes[2]{};
+			vertex_attributes[0].location = 0;
+			vertex_attributes[0].binding = 0;
+			vertex_attributes[0].format = VK_FORMAT_R32G32B32_SFLOAT;
+			vertex_attributes[0].offset = offsetof(Mesh2DVertex, position);
+			vertex_attributes[1].location = 1;
+			vertex_attributes[1].binding = 0;
+			vertex_attributes[1].format = VK_FORMAT_R32G32_SFLOAT;
+			vertex_attributes[1].offset = offsetof(Mesh2DVertex, uv);
+			graphics_pipeline.init(vertex_shader, fragment_shader, vertex_binding, vertex_attributes, 2);
+		}
+	}
+
 	TriangleRenderer::TriangleRenderer()
 	{
 	}
@@ -13,15 +39,15 @@ namespace danikk_space_engine::render
 		return renderer;
 	}
 
-	void TriangleRenderer::init(VkDevice device, VkRenderPass render_pass)
+	void TriangleRenderer::init()
 	{
 		if(graphics_pipeline.isInitialized())
 		{
 			formatFatalError("TriangleRenderer is already initialized");
 		}
-		vertex_shader.init(device, "shaders/triangle.vert.spv");
-		fragment_shader.init(device, "shaders/triangle.frag.spv");
-		graphics_pipeline.init(device, render_pass, vertex_shader, fragment_shader);
+		vertex_shader.init("shaders/triangle.vert.spv");
+		fragment_shader.init("shaders/triangle.frag.spv");
+		initializeTrianglePipeline(graphics_pipeline, vertex_shader, fragment_shader);
 	}
 
 	void TriangleRenderer::shutdown()
@@ -36,9 +62,9 @@ namespace danikk_space_engine::render
 		graphics_pipeline.shutdown();
 	}
 
-	void TriangleRenderer::rebuildPipeline(VkDevice device, VkRenderPass render_pass)
+	void TriangleRenderer::rebuildPipeline()
 	{
-		graphics_pipeline.init(device, render_pass, vertex_shader, fragment_shader);
+		initializeTrianglePipeline(graphics_pipeline, vertex_shader, fragment_shader);
 	}
 
 	void TriangleRenderer::render(VkCommandBuffer command_buffer, const VkExtent2D& extent) const
@@ -60,6 +86,6 @@ namespace danikk_space_engine::render
 		scissor.extent = extent;
 		vkCmdSetScissor(command_buffer, 0, 1, &scissor);
 		graphics_pipeline.bind(command_buffer);
-		vkCmdDraw(command_buffer, 3, 1, 0, 0);
+		getStaticAssetCollection().triangle_mesh.render(command_buffer);
 	}
 }

@@ -1,4 +1,5 @@
 #include <danikk_space_engine/core/error.h>
+#include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/render/graphics_pipeline.h>
 
 namespace danikk_space_engine::render
@@ -12,10 +13,13 @@ namespace danikk_space_engine::render
 		shutdown();
 	}
 
-	void GraphicsPipeline::init(VkDevice device, VkRenderPass render_pass,
-		const Shader& vertex_shader, const Shader& fragment_shader)
+	void GraphicsPipeline::init(const Shader& vertex_shader, const Shader& fragment_shader,
+		const VkVertexInputBindingDescription& vertex_binding,
+		const VkVertexInputAttributeDescription* vertex_attributes, uint32 vertex_attribute_count)
 	{
 		shutdown();
+		VkDevice device = getVulkanContext().getDevice();
+		VkRenderPass render_pass = getVulkanContext().getClearRenderPass();
 		this->device = device;
 
 		VkPipelineLayoutCreateInfo layout_info{};
@@ -38,6 +42,10 @@ namespace danikk_space_engine::render
 
 		VkPipelineVertexInputStateCreateInfo vertex_input{};
 		vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+		vertex_input.vertexBindingDescriptionCount = 1;
+		vertex_input.pVertexBindingDescriptions = &vertex_binding;
+		vertex_input.vertexAttributeDescriptionCount = vertex_attribute_count;
+		vertex_input.pVertexAttributeDescriptions = vertex_attributes;
 		VkPipelineInputAssemblyStateCreateInfo input_assembly{};
 		input_assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
 		input_assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;

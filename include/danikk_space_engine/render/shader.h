@@ -14,7 +14,7 @@ namespace danikk_space_engine::render
 		Shader(const Shader&) = delete;
 		Shader& operator=(const Shader&) = delete;
 
-		void init(VkDevice device, const String& path);
+		void init(const String& path);
 		void shutdown();
 		VkShaderModule getModule() const;
 

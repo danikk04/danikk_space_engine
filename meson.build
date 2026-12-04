@@ -6,6 +6,7 @@ project(
     ]
 )
 
+glslc = find_program('glslc')
 framework = subproject('danikk_framework').get_variable('dep')
 glfw = dependency('glfw3')
 vulkan = dependency('vulkan')
@@ -16,6 +17,7 @@ threads = dependency('threads')
 include = include_directories('include', 'third_party/include')
 
 subdir('source')
+subdir('data/shaders')
 
 executable(
     'dse', 

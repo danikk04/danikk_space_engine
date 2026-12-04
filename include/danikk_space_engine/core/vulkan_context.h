@@ -20,7 +20,9 @@ namespace danikk_space_engine
 	public:
 		void init(Window& window);
 		void shutdown();
+		void waitIdle() const;
 		void render(Window& window, render::TriangleRenderer& triangle_renderer);
+		VkPhysicalDevice getPhysicalDevice() const;
 		VkDevice getDevice() const;
 		VkRenderPass getClearRenderPass() const;
 

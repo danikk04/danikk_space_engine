@@ -105,6 +105,14 @@ namespace danikk_space_engine
 		initialized = false;
 	}
 
+	void VulkanContext::waitIdle() const
+	{
+		if(device != VK_NULL_HANDLE)
+		{
+			checkResult(vkDeviceWaitIdle(device), "vkDeviceWaitIdle");
+		}
+	}
+
 	void VulkanContext::render(Window& window, render::TriangleRenderer& triangle_renderer)
 	{
 		if(!initialized)
@@ -178,6 +186,11 @@ namespace danikk_space_engine
 	VkDevice VulkanContext::getDevice() const
 	{
 		return device;
+	}
+
+	VkPhysicalDevice VulkanContext::getPhysicalDevice() const
+	{
+		return physical_device;
 	}
 
 	VkRenderPass VulkanContext::getClearRenderPass() const
@@ -555,7 +568,7 @@ namespace danikk_space_engine
 		createFramebuffers();
 		if(triangle_renderer != nullptr)
 		{
-			triangle_renderer->rebuildPipeline(device, clear_render_pass);
+			triangle_renderer->rebuildPipeline();
 		}
 	}
 

@@ -10,14 +10,14 @@ namespace danikk_space_engine::render
 	class TriangleRenderer;
 	TriangleRenderer& getTriangleRenderer();
 
-	/** @brief Records the first graphics draw using a vertex-index-generated triangle. */
+	/** @brief Records the first graphics draw using a triangle stored in Mesh2D. */
 	class TriangleRenderer
 	{
 	public:
-		void init(VkDevice device, VkRenderPass render_pass);
+		void init();
 		void shutdown();
 		void releasePipeline();
-		void rebuildPipeline(VkDevice device, VkRenderPass render_pass);
+		void rebuildPipeline();
 		void render(VkCommandBuffer command_buffer, const VkExtent2D& extent) const;
 
 	private:

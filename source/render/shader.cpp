@@ -1,5 +1,6 @@
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/core/error.h>
+#include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/render/shader.h>
 
 namespace danikk_space_engine::render
@@ -13,10 +14,10 @@ namespace danikk_space_engine::render
 		shutdown();
 	}
 
-	void Shader::init(VkDevice device, const String& path)
+	void Shader::init(const String& path)
 	{
 		shutdown();
-		this->device = device;
+		device = getVulkanContext().getDevice();
 		DataLoader& data_loader = getDataLoader();
 		data_loader.getPath() = path;
 		if(!data_loader.loadData())

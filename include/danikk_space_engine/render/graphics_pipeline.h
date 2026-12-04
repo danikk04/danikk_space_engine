@@ -15,7 +15,9 @@ namespace danikk_space_engine::render
 		GraphicsPipeline(const GraphicsPipeline&) = delete;
 		GraphicsPipeline& operator=(const GraphicsPipeline&) = delete;
 
-		void init(VkDevice device, VkRenderPass render_pass, const Shader& vertex_shader, const Shader& fragment_shader);
+		void init(const Shader& vertex_shader, const Shader& fragment_shader,
+			const VkVertexInputBindingDescription& vertex_binding, const VkVertexInputAttributeDescription* vertex_attributes,
+			uint32 vertex_attribute_count);
 		void shutdown();
 		void bind(VkCommandBuffer command_buffer) const;
 		bool isInitialized() const;
