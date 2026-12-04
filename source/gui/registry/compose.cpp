@@ -1,10 +1,10 @@
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/gui_internal.h>
-#include <danikk_space_engine/gui/engine/gui.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
+#include <danikk_space_engine/gui/system/gui.h>
 
 namespace danikk_space_engine
 {
-	void GUI::compose()
+	void GUIRegistry::compose()
 	{
 		GUISystem& gui_system = getGUISystem();
 		gui_system.addChild(gui_root_id, data->debug_overlay.label);

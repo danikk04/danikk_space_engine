@@ -1,6 +1,6 @@
 #include <glad/glad.h>
 
-#include <danikk_space_engine/gui/engine/style.h>
+#include <danikk_space_engine/gui/system/style.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>

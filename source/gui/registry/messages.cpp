@@ -1,10 +1,10 @@
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 
 namespace danikk_space_engine
 {
-	/** @copydoc GUI::addMessage */
-	void GUI::addMessage(const String& text)
+	/** @copydoc GUIRegistry::addMessage */
+	void GUIRegistry::addMessage(const String& text)
 	{
 		if(text.empty()) return;
 
@@ -16,8 +16,8 @@ namespace danikk_space_engine
 		data->message_log.messages[0].remaining_seconds = 10.0f;
 	}
 
-	/** @copydoc GUI::updateMessages */
-	void GUI::updateMessages(float dt)
+	/** @copydoc GUIRegistry::updateMessages */
+	void GUIRegistry::updateMessages(float dt)
 	{
 		for(size_t index = 0; index < data->message_log.messages.size();)
 		{

@@ -1,17 +1,17 @@
 #include <utility>
 
-#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
 #include <danikk_space_engine/core/input.h>
 
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 
 namespace danikk_space_engine
 {
-	GUI gui;
+	GUIRegistry gui_registry;
 
 	namespace
 	{
@@ -19,13 +19,13 @@ namespace danikk_space_engine
 
 	}
 
-	GUI::GUI() : data(std::make_unique<GUIData>())
+	GUIRegistry::GUIRegistry() : data(std::make_unique<GUIRegistryImpl>())
 	{
 	}
 
-	GUI::~GUI() = default;
+	GUIRegistry::~GUIRegistry() = default;
 
-	void GUI::setWorldActionInfo(String text)
+	void GUIRegistry::setWorldActionInfo(String text)
 	{
 		const bool in_modal = getGUISystem().getElement(data->help_overlay.panel).flags.get(GUIElementFlags::visible)
 			|| (data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source);

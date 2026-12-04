@@ -1,7 +1,7 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
@@ -17,7 +17,7 @@ namespace danikk_space_engine
 		constexpr float hotbar_bottom_margin = 0.025f;
 	}
 
-	void GUI::define()
+	void GUIRegistry::define()
 	{
 		GUISystem& gui_system = getGUISystem();
 		data->message_log.label = gui_system.createElement(GUIElementType::text);
@@ -156,8 +156,8 @@ namespace danikk_space_engine
 		hotbar_grid.item_count = gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count;
 		hotbar_grid.cell_size = vec2(hotbar_slot_width, hotbar_slot_height);
 		hotbar_grid.cell_gap = vec2(hotbar_slot_gap);
-		hotbar_grid.draw_cell = std::bind(&GUI::drawHotbarCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
-		hotbar_grid.on_cell_click = std::bind(&GUI::selectHotbarCell, this, std::placeholders::_1);
+		hotbar_grid.draw_cell = std::bind(&GUIRegistry::drawHotbarCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+		hotbar_grid.on_cell_click = std::bind(&GUIRegistry::selectHotbarCell, this, std::placeholders::_1);
 
 		gui_system.getElement(data->selected_units.panel).pos = vec2(hotbar_bottom_margin, hotbar_bottom_margin);
 		gui_system.getElement(data->selected_units.panel).relative_size = vec2(
@@ -189,8 +189,8 @@ namespace danikk_space_engine
 		category_grid.item_count = WorldActionSystem::getCategoryCount();
 		category_grid.cell_size = category_size;
 		category_grid.cell_gap = vec2(hotbar_slot_gap, 0.0f);
-		category_grid.draw_cell = std::bind(&GUI::drawWorldActionCategoryCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
-		category_grid.on_cell_click = std::bind(&GUI::selectWorldActionCategory, this, std::placeholders::_1);
+		category_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionCategoryCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+		category_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionCategory, this, std::placeholders::_1);
 
 		GUIElementData& item_element = gui_system.getElement(data->world_action_catalog.item_grid);
 		item_element.anchor = GUIAnchor::down;
@@ -202,8 +202,8 @@ namespace danikk_space_engine
 		item_grid.item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
 		item_grid.cell_size = vec2(hotbar_slot_width, hotbar_slot_height);
 		item_grid.cell_gap = vec2(hotbar_slot_gap);
-		item_grid.draw_cell = std::bind(&GUI::drawWorldActionItemCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
-		item_grid.on_cell_click = std::bind(&GUI::selectWorldActionItem, this, std::placeholders::_1);
+		item_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionItemCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+		item_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionItem, this, std::placeholders::_1);
 
 		gui_system.getElement(data->world_action_catalog.close_button).anchor = GUIAnchor::down;
 		gui_system.getElement(data->world_action_catalog.close_button).pos = vec2(5.5f * horizontal_step, tabs_bottom);
@@ -211,7 +211,7 @@ namespace danikk_space_engine
 		gui_system.getRectangle(data->world_action_catalog.close_button).draw_style = &data->shared_styles.button_fill;
 		gui_system.getRectangle(data->world_action_catalog.close_button).border_draw_style = &data->shared_styles.border;
 		gui_system.getElement(data->world_action_catalog.close_button).name = "world_action_catalog_close";
-		gui_system.getElement(data->world_action_catalog.close_button).on_click = std::bind(&GUI::closeWorldActionCatalog, this);
+		gui_system.getElement(data->world_action_catalog.close_button).on_click = std::bind(&GUIRegistry::closeWorldActionCatalog, this);
 		gui_system.getElement(data->world_action_catalog.close_label).anchor = GUIAnchor::center;
 		gui_system.getElement(data->world_action_catalog.close_label).relative_size = vec2(1.0f);
 		gui_system.getText(data->world_action_catalog.close_label).text = getLocalizationSystem().getText(LocalizationTextId::catalog_close_button);

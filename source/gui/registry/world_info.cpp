@@ -5,7 +5,7 @@
 #include <danikk_space_engine/render/render_statistics.h>
 #include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/gui/view/world_info.h>
+#include <danikk_space_engine/gui/registry/world_info.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/controller/controller.h>

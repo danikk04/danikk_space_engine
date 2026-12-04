@@ -10,7 +10,7 @@
 #include <glad/glad.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_space_engine/gui/engine/font.h>
+#include <danikk_space_engine/gui/system/font.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/camera/camera.h>

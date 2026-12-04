@@ -2,8 +2,8 @@
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/gui/engine/font.h>
-#include <danikk_space_engine/gui/engine/anchor.h>
+#include <danikk_space_engine/gui/system/font.h>
+#include <danikk_space_engine/gui/system/anchor.h>
 
 namespace danikk_space_engine
 {

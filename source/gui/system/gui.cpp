@@ -2,7 +2,7 @@
 #include <danikk_space_engine/core/window.h>
 #include <glad/glad.h>
 
-#include <danikk_space_engine/gui/engine/gui.h>
+#include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>

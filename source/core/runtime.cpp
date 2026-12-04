@@ -16,9 +16,9 @@
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/gui/engine/gui.h>
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/world_info.h>
+#include <danikk_space_engine/gui/system/gui.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/world_info.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/render/render_statistics.h>
 #include <danikk_space_engine/scenario/base.h>
@@ -88,7 +88,7 @@ namespace danikk_space_engine
 		getSaveSystem().init();
 		startBaseScenario();
 		getScalarFieldPlanetRenderSystem().init();
-		gui.init();
+		gui_registry.init();
 		getStaticAssetCollection().base2d_shader.use();
 	}
 
@@ -148,7 +148,7 @@ namespace danikk_space_engine
 					const auto scope = Watcher::create("glfwWaitEventsTimeout");
 					window.waitEventsTimeout(1.0f / 120.0f);
 				}
-				gui.tick();
+				gui_registry.tick();
 				if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
 				{
 					window.requestClose();
@@ -188,7 +188,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		beginRenderStatisticsFrame();
-		gui.setWorldActionInfo(getWorldActionInfo(getControllerSystem()));
+		gui_registry.setWorldActionInfo(getWorldActionInfo(getControllerSystem()));
 		getCameraSystem().validateBinding();
 		getEnvironmentSystem().render();
 		getBuildObjectSystem().render();

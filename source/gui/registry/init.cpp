@@ -1,11 +1,11 @@
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/localization/system.h>
 
 namespace danikk_space_engine
 {
-	void GUI::init()
+	void GUIRegistry::init()
 	{
 		getGUISystem().init();
 		define();

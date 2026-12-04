@@ -6,7 +6,7 @@
 
 namespace danikk_space_engine
 {
-	struct GUIData;
+	struct GUIRegistryImpl;
 	/**
 	 * @brief Manages the debug overlay, HUD panels, message list, hotbar, and world-action catalog.
 	 *
@@ -14,14 +14,14 @@ namespace danikk_space_engine
 	 * signed heights above sea level and terrain, and camera position. Process memory is sampled at roughly one-second
 	 * intervals; a zero reading is displayed as unavailable.
 	 */
-	class GUI
+	class GUIRegistry
 	{
-		std::unique_ptr<GUIData> data;
+		std::unique_ptr<GUIRegistryImpl> data;
 	public:
-		GUI();
-		~GUI();
-		GUI(const GUI&) = delete;
-		GUI& operator=(const GUI&) = delete;
+		GUIRegistry();
+		~GUIRegistry();
+		GUIRegistry(const GUIRegistry&) = delete;
+		GUIRegistry& operator=(const GUIRegistry&) = delete;
 	private:
 		/** @brief Defines GUI styles and elements using the controller's action catalog. */
 		void define();
@@ -65,5 +65,5 @@ namespace danikk_space_engine
 		void addMessage(const danikk_framework::String& text);
 	};
 
-	extern GUI gui;
+	extern GUIRegistry gui_registry;
 }

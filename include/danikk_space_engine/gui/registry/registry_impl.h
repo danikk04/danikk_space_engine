@@ -1,12 +1,12 @@
 #pragma once
 
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/data.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/data.h>
 
 namespace danikk_space_engine
 {
-	/** @brief View-specific GUI state, styling, and live bindings hidden behind GUI's pimpl. */
-	struct GUIData
+	/** @brief GUI registry state, styling, and live bindings hidden behind GUIRegistry's implementation. */
+	struct GUIRegistryImpl
 	{
 		gui_detail::MessageLog message_log;
 		gui_detail::DebugOverlay debug_overlay;

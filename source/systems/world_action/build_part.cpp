@@ -6,7 +6,7 @@
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
-#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/geometry/cube.h>
 #include <danikk_space_engine/systems/human/damageable.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -149,7 +149,7 @@ namespace danikk_space_engine
 			return WorldActionResult();
 		}
 		if(!createBuildPartAtHit(hit, BuildPartShape::cube,
-			build_part_size, build_part_rotation_step)) gui.addMessage(
+			build_part_size, build_part_rotation_step)) gui_registry.addMessage(
 				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}
@@ -162,7 +162,7 @@ namespace danikk_space_engine
 			return WorldActionResult();
 		}
 		if(!createBuildPartAtHit(hit, BuildPartShape::slope,
-			build_part_size, build_part_rotation_step)) gui.addMessage(
+			build_part_size, build_part_rotation_step)) gui_registry.addMessage(
 				getLocalizationSystem().getText(LocalizationTextId::notice_placement_occupied));
 		return WorldActionResult();
 	}

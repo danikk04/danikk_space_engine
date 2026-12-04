@@ -3,10 +3,10 @@
 #include <danikk_framework/glm.h>
 
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/gui/engine/font.h>
+#include <danikk_space_engine/gui/system/font.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/color.h>
-#include <danikk_space_engine/gui/engine/style.h>
+#include <danikk_space_engine/gui/system/style.h>
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/assets/stb.h>
 #include <danikk_space_engine/render/shader.h>

@@ -1,5 +1,5 @@
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/gui/view/gui.h>
+#include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/systems/localization/system.h>
@@ -11,7 +11,7 @@
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/shader_layouts.h>
 
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 #include <cstring>
 
 namespace danikk_space_engine
@@ -127,7 +127,7 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Refreshes visible world actions and category highlighting. */
-	void GUI::refreshWorldActionCatalog()
+	void GUIRegistry::refreshWorldActionCatalog()
 	{
 		GUIGridData& category_grid = getGUISystem().getGrid(data->world_action_catalog.category_grid);
 		category_grid.selected_index = data->world_action_catalog.selected_category;
@@ -150,7 +150,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void GUI::drawHotbarCell(uint32 index, vec2 position, vec2 size)
+	void GUIRegistry::drawHotbarCell(uint32 index, vec2 position, vec2 size)
 	{
 		const uint32 selected_slot = data->hotbar.selected_slot_source == nullptr ? 0 : *data->hotbar.selected_slot_source;
 		const GUIRectangleData background{
@@ -184,7 +184,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void GUI::selectHotbarCell(uint32 index)
+	void GUIRegistry::selectHotbarCell(uint32 index)
 	{
 		if(data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source)
 		{
@@ -193,7 +193,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void GUI::drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size)
+	void GUIRegistry::drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size)
 	{
 		const GUIGridData& grid = getGUISystem().getGrid(data->world_action_catalog.category_grid);
 		const GUIRectangleData background{
@@ -205,7 +205,7 @@ namespace danikk_space_engine
 		data->world_action_catalog.text_style.draw(label, position, size);
 	}
 
-	void GUI::selectWorldActionCategory(uint32 index)
+	void GUIRegistry::selectWorldActionCategory(uint32 index)
 	{
 		if(index < WorldActionSystem::getCategoryCount())
 		{
@@ -214,7 +214,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	void GUI::drawWorldActionItemCell(uint32 index, vec2 position, vec2 size)
+	void GUIRegistry::drawWorldActionItemCell(uint32 index, vec2 position, vec2 size)
 	{
 		if(index >= WorldActionSystem::getActionCount(data->world_action_catalog.selected_category))
 		{
@@ -234,7 +234,7 @@ namespace danikk_space_engine
 		data->hotbar.item_text_style.draw(label, position + vec2(0.0f, size.y * 0.04f), vec2(size.x, size.y * 0.36f));
 	}
 
-	void GUI::selectWorldActionItem(uint32 index)
+	void GUIRegistry::selectWorldActionItem(uint32 index)
 	{
 		if(index >= WorldActionSystem::getActionCount(data->world_action_catalog.selected_category))
 		{
@@ -246,7 +246,7 @@ namespace danikk_space_engine
 		refreshWorldActionCatalog();
 	}
 
-	void GUI::closeWorldActionCatalog()
+	void GUIRegistry::closeWorldActionCatalog()
 	{
 		if(data->hotbar.catalog_open_source != nullptr)
 		{

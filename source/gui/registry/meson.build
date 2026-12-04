@@ -1,5 +1,5 @@
 sources += files(
-	'gui.cpp',
+	'registry.cpp',
 	'init.cpp',
 	'define.cpp',
 	'compose.cpp',

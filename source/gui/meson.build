@@ -1,2 +1,2 @@
-subdir('engine')
-subdir('view')
+subdir('system')
+subdir('registry')

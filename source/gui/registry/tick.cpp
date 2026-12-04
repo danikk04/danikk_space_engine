@@ -1,8 +1,8 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/systems/localization/system.h>
-#include <danikk_space_engine/gui/view/gui.h>
-#include <danikk_space_engine/gui/view/gui_internal.h>
+#include <danikk_space_engine/gui/registry/registry.h>
+#include <danikk_space_engine/gui/registry/registry_impl.h>
 
 #include <danikk_framework/format.h>
 #include <danikk_framework/memory.h>
@@ -19,7 +19,7 @@ namespace danikk_space_engine
 	 * framework String replaces the label text once after all fields are appended. Values are
 	 * ordered as FPS/TPS and RAM, followed by the game-provided debug values.
 	 */
-	void GUI::tick()
+	void GUIRegistry::tick()
 	{
 		PROFILER_WATCH();
 		getGUISystem().processInput();
