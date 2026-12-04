@@ -9,7 +9,8 @@
 namespace danikk_space_engine
 {
 
-	class TextStyle;
+	struct TextStyle;
+	class GUIRenderer;
 	/** @brief CPU and GPU geometry for one font atlas texture page. */
 	struct FontMeshBatch
 	{
@@ -52,23 +53,19 @@ namespace danikk_space_engine
 		struct RasterizedPage
 		{
 			danikk_framework::FixedRefMatrix<uint8> atlas;
-			uvec2 start_offset;
 			uvec2 char_size;
-			uvec2 char_offset;
 			uvec2 char_code_range;
-			uvec2 margin;
-			int row_char_count;
 		};
 
 		DynamicArray<RasterizedPage> rasterized_pages;
 		DynamicArray<CharAtlas> char_atlases;
 
 		void releaseResources();
-		void releaseRasterizedPageIfReady(RasterizedPage& page);
+		void releaseRasterizedPageIfReady(RasterizedPage& page, uint32 first_slot);
+		uint32 getCharacterSlot(uint32 character) const;
 		CharAtlas& getCharacterAtlas(uint32 atlas_index);
 		vec2 getCharacterAtlasUVScale(uint32 character) const;
-		static uvec2 getCharacterPixelSize(const RasterizedPage& page);
-		static vec2 getCharacterAtlasUV(uint32 character);
+		static vec2 getCharacterAtlasUV(uint32 slot);
 	public:
 		Font() = default;
 
@@ -84,11 +81,8 @@ namespace danikk_space_engine
 
 		Font& operator=(Font&&) = delete;
 
-		void draw(const String& text, vec2 pos, vec2 size, TextStyle& style);
-
-		void draw(const char* str, size_t str_size, vec2 pos, vec2 size, TextStyle& style);
-
-		void draw(Array<uint32, 2048>& chars, vec2 pos, vec2 size, TextStyle& style);
+		uint32 getGUIAtlasTexture();
+		void appendGUIText(GUIRenderer& renderer, const String& text, vec2 pos, vec2 size, const TextStyle& style);
 
 		/**
 		 * @brief Appends one centered line of textured glyph quads to 3D atlas batches.

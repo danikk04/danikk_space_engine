@@ -62,9 +62,16 @@ namespace danikk_space_engine
 		const float depth = 1.0f;
 		const float half_height = tan(glm::radians(vertical_fov_degrees) * 0.5f) * depth;
 		const float half_width = half_height * getWindow().getRatio();
+		const ivec2 window_size = getWindow().getWindowSize();
+		if(window_size.x <= 0 || window_size.y <= 0)
+		{
+			return;
+		}
+		const vec2 screen_center = (cell_position + cell_size * 0.5f) / vec2(window_size);
+		const vec2 screen_size = cell_size / vec2(window_size);
 		const vec3 view_center(
-			(2.0f * (cell_position.x + cell_size.x * 0.5f) - 1.0f) * half_width,
-			(2.0f * (cell_position.y + cell_size.y * 0.5f) - 1.0f) * half_height,
+			(2.0f * screen_center.x - 1.0f) * half_width,
+			(1.0f - 2.0f * screen_center.y) * half_height,
 			-depth);
 		const mat4 view = glm::lookAt(vec3(0.0f), camera_front, camera_up);
 		const mat4 camera_world = glm::inverse(view);
@@ -72,9 +79,9 @@ namespace danikk_space_engine
 		getStaticAssetCollection().base3d_shader.use();
 		initializeBuildPartPreviewMeshes();
 		const vec3 view_size(
-			2.0f * half_width * cell_size.x * 0.76f,
-			2.0f * half_height * cell_size.y * 0.76f,
-			2.0f * half_height * cell_size.y * 0.76f);
+			2.0f * half_width * screen_size.x * 0.76f,
+			2.0f * half_height * screen_size.y * 0.76f,
+			2.0f * half_height * screen_size.y * 0.76f);
 		const mat4 rotation = glm::rotate(mat4(1.0f), glm::radians(24.0f), vec3(1.0f, 0.0f, 0.0f))
 			* glm::rotate(mat4(1.0f), glm::radians(-32.0f), vec3(0.0f, 1.0f, 0.0f))
 			* glm::rotate(mat4(1.0f), glm::radians(28.0f), vec3(0.0f, 0.0f, 1.0f));
@@ -104,7 +111,7 @@ namespace danikk_space_engine
 	/**
 	 * @brief Draws a lit miniature of a build definition centered over its catalog cell.
 	 * @param definition_id Build item represented by the cell.
-	 * @param cell_position Bottom-left GUI position of the cell.
+	 * @param cell_position Top-left GUI position of the cell.
 	 * @param cell_size GUI dimensions of the cell.
 	 * The preview is placed one unit in front of the camera and uses the active camera
 	 * projection, so it occupies the same screen rectangle as the cell without changing
@@ -118,10 +125,12 @@ namespace danikk_space_engine
 		const WorldActionDefinition& action = WorldActionSystem::getAction(entry_id);
 		if(action.text_id == LocalizationTextId::action_cube)
 		{
+			getGUISystem().flushDrawCommands();
 			drawCubeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
 		}
 		else if(action.text_id == LocalizationTextId::action_slope)
 		{
+			getGUISystem().flushDrawCommands();
 			drawSlopeCatalogEffect(camera_front, camera_up, vertical_fov_degrees, cell_position, cell_size);
 		}
 	}
@@ -170,8 +179,7 @@ namespace danikk_space_engine
 			shortcut << '\n';
 		}
 		shortcut << "1234567890-+"[index % gui_detail::Hotbar::column_count];
-		data->hotbar.slot_text_style.draw(shortcut,
-			position + vec2(size.x * 0.08f, -size.y * 0.08f), size);
+		getGUISystem().drawText(shortcut, position + vec2(5.0f), size, data->hotbar.slot_text_style);
 		if(data->hotbar.entry_ids_source != nullptr)
 		{
 			const WorldActionId action_id = data->hotbar.entry_ids_source[index];
@@ -179,7 +187,7 @@ namespace danikk_space_engine
 			{
 				String label;
 				label.append(getLocalizationSystem().getText(WorldActionSystem::getAction(action_id).text_id));
-				data->hotbar.item_text_style.draw(label, position + vec2(0.0f, size.y * 0.04f), vec2(size.x, size.y * 0.36f));
+				getGUISystem().drawText(label, position + vec2(0.0f, glm::max(0.0f, size.y - 28.0f)), vec2(size.x, glm::min(size.y, 25.0f)), data->hotbar.item_text_style);
 			}
 		}
 	}
@@ -202,7 +210,7 @@ namespace danikk_space_engine
 		getGUISystem().drawRectangle(background, position, size);
 		String label;
 		label.append(getLocalizationSystem().getText(WorldActionSystem::getCategory(index).text_id));
-		data->world_action_catalog.text_style.draw(label, position, size);
+		getGUISystem().drawText(label, position, size, data->world_action_catalog.text_style);
 	}
 
 	void GUIRegistry::selectWorldActionCategory(uint32 index)
@@ -231,7 +239,7 @@ namespace danikk_space_engine
 			action_id, position, size);
 		String label;
 		label.append(getLocalizationSystem().getText(WorldActionSystem::getAction(action_id).text_id));
-		data->hotbar.item_text_style.draw(label, position + vec2(0.0f, size.y * 0.04f), vec2(size.x, size.y * 0.36f));
+		getGUISystem().drawText(label, position + vec2(0.0f, glm::max(0.0f, size.y - 28.0f)), vec2(size.x, glm::min(size.y, 25.0f)), data->hotbar.item_text_style);
 	}
 
 	void GUIRegistry::selectWorldActionItem(uint32 index)

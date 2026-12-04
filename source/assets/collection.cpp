@@ -46,12 +46,10 @@ namespace danikk_space_engine
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white_pixel);
 		glBindTexture(GL_TEXTURE_2D, 0);
 
-    	base2d_shader.load("base2d");
     	base3d_shader.load("base3d");
 		bullet_tracer_shader.load("bullet_tracer");
 	    	base_font.load("archive");
 
-    	setDefaultGUIShader(base2d_shader);
     	setDefaultFont(base_font);
 
 		loadItemCatalog();

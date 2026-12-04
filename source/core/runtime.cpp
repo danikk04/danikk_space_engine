@@ -89,7 +89,6 @@ namespace danikk_space_engine
 		startBaseScenario();
 		getScalarFieldPlanetRenderSystem().init();
 		gui_registry.init();
-		getStaticAssetCollection().base2d_shader.use();
 	}
 
 	Runtime::~Runtime()

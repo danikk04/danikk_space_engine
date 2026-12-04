@@ -7,13 +7,10 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/render/color.h>
 #include <danikk_space_engine/gui/system/style.h>
+#include <danikk_space_engine/gui/system/renderer.h>
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/assets/stb.h>
-#include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_space_engine/render/internal/gl_object_manager.h>
-#include <danikk_space_engine/render/matrix/pos.h>
-#include <danikk_space_engine/render/matrix/uv.h>
 #include <danikk_framework/matrix.h>
 #include <danikk_framework/dictionary.h>
 #include <danikk_framework/config.h>
@@ -26,8 +23,6 @@ namespace danikk_space_engine
 {
 
 	using namespace danikk_framework;
-
-	static constexpr bool draw_atlas = false;
 
 	static void releaseAtlasTexture(uint32 texture_handle)
 	{
@@ -57,15 +52,15 @@ namespace danikk_space_engine
 	}
 
 	/** @brief Releases a decoded PNG after every atlas containing its glyph range exists. */
-	void Font::releaseRasterizedPageIfReady(RasterizedPage& page)
+	void Font::releaseRasterizedPageIfReady(RasterizedPage& page, uint32 first_slot)
 	{
 		if(page.atlas.size() == uvec2(0, 0) || page.char_code_range.y <= page.char_code_range.x)
 		{
 			return;
 		}
 
-		const uint32 first_atlas_index = page.char_code_range.x / char_atlas_count;
-		const uint32 last_atlas_index = (page.char_code_range.y - 1) / char_atlas_count;
+		const uint32 first_atlas_index = first_slot / char_atlas_count;
+		const uint32 last_atlas_index = (first_slot + page.char_code_range.y - page.char_code_range.x - 1) / char_atlas_count;
 		for(uint32 atlas_index = first_atlas_index; atlas_index <= last_atlas_index; ++atlas_index)
 		{
 			if(atlas_index >= char_atlases.size() || char_atlases[atlas_index].gl_handle == 0)
@@ -76,13 +71,6 @@ namespace danikk_space_engine
 
 		stb::image_free(&page.atlas.at(0, 0));
 		page.atlas = FixedRefMatrix<uint8>();
-	}
-
-	/** @brief Returns the rasterized glyph dimensions inside one source cell. */
-	uvec2 Font::getCharacterPixelSize(const RasterizedPage& page)
-	{
-		assert(page.margin.x * 2 < page.char_size.x && page.margin.y * 2 < page.char_size.y);
-		return page.char_size - page.margin * 2u;
 	}
 
 	/** @brief Builds and returns the cached GPU atlas containing a block of character codes. */
@@ -99,39 +87,34 @@ namespace danikk_space_engine
 			pixel.r = pixel.g = pixel.b = 255;
 			pixel.a = 0;
 		}
-		const uint32 first_character = atlas_index * char_atlas_count;
-		const uint32 character_end = first_character + char_atlas_count;
-		FixedRefMatrix<font_color> atlas_bitmap(
-			atlas_buffer, atlas_axis_size, atlas_axis_size);
-		for(uint32 current_character = first_character; current_character < character_end; ++current_character)
+		const uint32 first_atlas_slot = atlas_index * char_atlas_count;
+		const uint32 end_atlas_slot = first_atlas_slot + char_atlas_count;
+		FixedRefMatrix<font_color> atlas_bitmap(atlas_buffer, atlas_axis_size, atlas_axis_size);
+		uint32 page_slot = 0;
+		for(RasterizedPage& page : rasterized_pages)
 		{
-			RasterizedPage* page = nullptr;
-			for(RasterizedPage& current_page : rasterized_pages)
-				if(inRange(current_page.char_code_range, current_character))
-				{
-					page = &current_page;
-					break;
-				}
-			if(page == nullptr) continue;
-
-			const int character_index = current_character - page->char_code_range.x;
-			assert(static_cast<uint>(character_index)
-				< (page->char_code_range.y - page->char_code_range.x));
-			ivec2 source_position = index2Pos<ivec2>(character_index, page->row_char_count);
-			source_position *= page->char_offset;
-			source_position += page->start_offset;
-			const ivec2 atlas_position = index2Pos<ivec2>(current_character % char_atlas_count, char_axis_count) * ivec2(char_axis_size);
-			const uvec2 character_pixel_size = getCharacterPixelSize(*page);
-			assert(character_pixel_size.x <= char_axis_size && character_pixel_size.y <= char_axis_size);
-			SubMatrix<uint8> page_subbitmap(page->atlas, source_position.x + page->margin.x,
-				source_position.y + page->margin.y, character_pixel_size.x, character_pixel_size.y);
-			for(uint32 y = 0; y < character_pixel_size.y; ++y)
+			const uint32 page_end = page_slot + page.char_code_range.y - page.char_code_range.x;
+			const uint32 first_slot = glm::max(page_slot, first_atlas_slot);
+			const uint32 end_slot = glm::min(page_end, end_atlas_slot);
+			if(first_slot < end_slot && page.atlas.size() != uvec2(0))
 			{
-				for(uint32 x = 0; x < character_pixel_size.x; ++x)
+				const uvec2 glyph_size = page.char_size;
+				const uint32 columns = page.atlas.size().x / glyph_size.x;
+				for(uint32 slot = first_slot; slot < end_slot; ++slot)
 				{
-					atlas_bitmap.at(atlas_position.x + x, atlas_position.y + y) = page_subbitmap[uvec2(x, y)];
+					const uvec2 source = index2Pos<uvec2>(slot - page_slot, columns) * glyph_size;
+					const ivec2 destination = index2Pos<ivec2>(slot % char_atlas_count, char_axis_count) * ivec2(char_axis_size);
+					SubMatrix<uint8> glyph(page.atlas, source.x, source.y, glyph_size.x, glyph_size.y);
+					for(uint32 y = 0; y < glyph_size.y; ++y)
+					{
+						for(uint32 x = 0; x < glyph_size.x; ++x)
+						{
+							atlas_bitmap.at(destination.x + x, destination.y + y) = glyph[uvec2(x, y)];
+						}
+					}
 				}
 			}
+			page_slot = page_end;
 		}
 
 		char_atlas.gl_handle = getGlObjectManager().acquireTexture();
@@ -142,17 +125,33 @@ namespace danikk_space_engine
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, atlas_axis_size, atlas_axis_size,
 			0, GL_RGBA, GL_UNSIGNED_BYTE, atlas_buffer);
+		page_slot = 0;
 		for(RasterizedPage& page : rasterized_pages)
 		{
-			releaseRasterizedPageIfReady(page);
+			releaseRasterizedPageIfReady(page, page_slot);
+			page_slot += page.char_code_range.y - page.char_code_range.x;
 		}
 		return char_atlas;
 	}
 
-	/** @brief Returns the atlas UV origin for one character code. */
-	vec2 Font::getCharacterAtlasUV(uint32 character)
+	uint32 Font::getCharacterSlot(uint32 character) const
 	{
-		const uint32 atlas_character_index = character % char_atlas_count;
+		uint32 slot = 0;
+		for(const RasterizedPage& page : rasterized_pages)
+		{
+			if(inRange(page.char_code_range, character))
+			{
+				return slot + character - page.char_code_range.x;
+			}
+			slot += page.char_code_range.y - page.char_code_range.x;
+		}
+		return UINT32_MAX;
+	}
+
+	/** @brief Returns the UV origin for a packed glyph slot. */
+	vec2 Font::getCharacterAtlasUV(uint32 slot)
+	{
+		const uint32 atlas_character_index = slot % char_atlas_count;
 		return vec2(static_cast<float>(atlas_character_index % char_axis_count),
 			static_cast<float>(atlas_character_index / char_axis_count))
 			* (static_cast<float>(char_axis_size) / static_cast<float>(atlas_axis_size))
@@ -166,8 +165,7 @@ namespace danikk_space_engine
 		{
 			if(inRange(page.char_code_range, character))
 			{
-				const uvec2 pixel_size = getCharacterPixelSize(page);
-				return vec2(pixel_size - uvec2(1)) / static_cast<float>(atlas_axis_size);
+				return vec2(page.char_size - uvec2(1)) / static_cast<float>(atlas_axis_size);
 			}
 		}
 		return vec2(char_axis_size / static_cast<float>(atlas_axis_size));
@@ -199,37 +197,19 @@ namespace danikk_space_engine
 			RasterizedPage& page = pages.pushCtor();
 			String page_key;
 
-			format(page_key, "%.start_offset", page_name);
-			page_key = font_settings.get<String>(page_key);
-			page.start_offset = danikk_framework::ivec2_from_string(page_key, ' ');
-
 			format(page_key, "%.char_code_range", page_name);
 			page_key = font_settings.get<String>(page_key);
 			page.char_code_range = danikk_framework::ivec2_from_string(page_key, ' ');
 
 			format(page_key, "%.char_size", page_name);
 			page_key = font_settings.get<String>(page_key);
-			page.char_size = danikk_framework::ivec2_from_string(page_key, ' ');
-
-			format(page_key, "%.char_offset", page_name);
-			page_key = font_settings.get<String>(page_key);
-			page.char_offset = danikk_framework::ivec2_from_string(page_key, ' ');
-
-			format(page_key, "%.margin", page_name);
-			page_key = font_settings.get<String>(page_key);
-			if(page_key.contains('%'))
+			const ivec2 char_size = danikk_framework::ivec2_from_string(page_key, ' ');
+			if(char_size.x <= 0 || char_size.y <= 0 || char_size.x > static_cast<int>(char_axis_size)
+				|| char_size.y > static_cast<int>(char_axis_size) || page.char_code_range.y <= page.char_code_range.x)
 			{
-				page_key.cutChars('%');
-				const float margin_ratio = parseNumber<float>(page_key) * 0.01f;
-				page.margin = (ivec2)((vec2)page.char_size * margin_ratio);
+				formatFatalError("Invalid glyph metadata for font page %", page_name);
 			}
-			else
-			{
-				page.margin = danikk_framework::ivec2_from_string(page_key, ' ');
-			}
-
-			format(page_key, "%.row_char_count", page_name);
-			page.row_char_count = font_settings.get<int>(page_key);
+			page.char_size = uvec2(char_size);
 
 			int channels = 0;
 			int width = 0;
@@ -242,9 +222,14 @@ namespace danikk_space_engine
 			}
 			char* atlas_data = (char*)stb::load_from_memory(
 				(uint8*)data_buffer.data(), data_buffer.size(), &width, &height, &channels, 0);
-			assert(channels == 1);
+			if(atlas_data == nullptr || channels != 1 || width <= 0 || height <= 0
+				|| width % char_size.x != 0 || height % char_size.y != 0
+				|| static_cast<uint64>(width / char_size.x) * (height / char_size.y) < page.char_code_range.y - page.char_code_range.x)
+			{
+				stb::image_free(atlas_data);
+				formatFatalError("Invalid glyph grid for font page %", page_name);
+			}
 			page.atlas = FixedRefMatrix<uint8>((uint8*)atlas_data, width, height);
-			assert(page.atlas.size() != uvec2(0, 0));
 		}
 	}
 
@@ -253,89 +238,64 @@ namespace danikk_space_engine
 		releaseResources();
 	}
 
-	void Font::draw(const String& text, vec2 pos, vec2 size, TextStyle& style)
+	uint32 Font::getGUIAtlasTexture()
 	{
-		draw(text.data(), text.size(), pos, size, style);
+		return getCharacterAtlas(0).gl_handle;
 	}
 
-	void Font::draw(const char* str, size_t str_size, vec2 pos, vec2 size, TextStyle& style)
+	void Font::appendGUIText(GUIRenderer& renderer, const String& text, vec2 pos, vec2 size, const TextStyle& style)
 	{
+		if(text.empty() || size.x <= 0.0f || size.y <= 0.0f || style.max_char_count == 0)
+		{
+			return;
+		}
 		Array<uint32, 2048> chars;
-		uint32 char_counter = 0;
-		const char* end = str + str_size;
-		for(const char* current = str; current < end;)
+		const char* current = text.data();
+		const char* end = current + text.size();
+		const size_t max_count = glm::min(chars.capacity(), static_cast<size_t>(style.max_char_count));
+		while(current < end && chars.size() < max_count)
 		{
-			if(char_counter == style.max_char_count)
-			{
-				break;
-			}
 			chars.push(utf8::next(current, end));
-			char_counter++;
-		}
-		draw(chars, pos, size, style);
-	}
-
-	void Font::draw(Array<uint32, 2048>& chars, vec2 pos, vec2 size, TextStyle& style)
-	{
-		const vec2 char_size(style.absolute_char_width, style.absolute_char_height);
-		vec2 draw_start;
-		switch(style.anchor)
-		{
-			case TextAnchor::none: logWarning("style.anchor == TextAnchor::none");
-			case TextAnchor::multiline:
-				draw_start = pos + vec2(0.0f, size.y - char_size.y);
-				break;
-			case TextAnchor::center:
-			{
-				vec2 text_size = char_size;
-				text_size.x *= chars.size();
-				draw_start = pos + (size - text_size) / vec2(2.0f);
-				break;
-			}
 		}
 
-		uint32 line_char_counter = 0;
-		uint32 line_counter = 0;
-		for(uint32* current = chars.begin(); current < chars.end(); current++)
+		const vec2 glyph_size(style.char_width_px, style.char_height_px);
+		const float advance = glyph_size.x + style.char_spacing_px;
+		vec2 line_origin = pos;
+		if(style.anchor == TextAnchor::center)
 		{
-			const uint32 character = *current;
+			const float text_width = glyph_size.x + (chars.size() - 1) * advance;
+			line_origin += (size - vec2(text_width, glyph_size.y)) * 0.5f;
+		}
+		vec2 pen = line_origin;
+		uint32 alternate_texture = 0;
+		const bool is_base_font = this == &getStaticAssetCollection().base_font;
+		for(uint32 character : chars)
+		{
 			if(character == '\n' && style.anchor == TextAnchor::multiline)
 			{
-				line_char_counter = 0;
-				line_counter++;
+				pen.x = line_origin.x;
+				pen.y += glyph_size.y;
 				continue;
 			}
-
-			const uint32 atlas_index = character / char_atlas_count;
-			CharAtlas& char_atlas = getCharacterAtlas(atlas_index);
-			if(character != ' ')
+			const uint32 slot = getCharacterSlot(character);
+			if(character != ' ' && slot != UINT32_MAX)
 			{
-				const vec2 char_atlas_pos = getCharacterAtlasUV(character);
-				const vec2 char_pos(
-					draw_start.x + line_char_counter * (char_size.x + style.char_interval),
-					draw_start.y - line_counter * char_size.y);
-
-				mat4 pos_matrix;
-				uv_matrix uv_matrix;
-				if constexpr (draw_atlas)
+				const uint32 atlas_index = slot / char_atlas_count;
+				const uint32 texture = is_base_font && atlas_index == 0 ? 0 : getCharacterAtlas(atlas_index).gl_handle;
+				if(texture != alternate_texture)
 				{
-					pos_matrix = create_pos_matrix(vec2(0, 0), vec2(1, 1), 0);
-					uv_matrix = create_uv_matrix(0, 0, 1);
+					renderer.flush(alternate_texture);
+					alternate_texture = texture;
 				}
-				else
-				{
-					pos_matrix = create_pos_matrix(char_pos, char_size, 0);
-					const vec2 uv_scale = getCharacterAtlasUVScale(character);
-					uv_matrix = create_uv_matrix(char_atlas_pos.x, char_atlas_pos.y, uv_scale.x, uv_scale.y);
-				}
-				glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&pos_matrix);
-				glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&uv_matrix);
-				glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&style.color);
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, char_atlas.gl_handle);
-				getStaticAssetCollection().quad_mesh.draw();
+				const vec2 uv = getCharacterAtlasUV(slot);
+				const vec2 uv_end = uv + getCharacterAtlasUVScale(character);
+				renderer.append(pen, glyph_size, vec4(uv, uv_end), style.color);
 			}
-			line_char_counter++;
+			pen.x += advance;
+		}
+		if(alternate_texture != 0)
+		{
+			renderer.flush(alternate_texture);
 		}
 	}
 
@@ -366,9 +326,10 @@ namespace danikk_space_engine
 		for(uint32 character_index = 0; character_index < characters.size(); ++character_index)
 		{
 			const uint32 character = characters[character_index];
-			if(character != ' ' && character != '\n' && character != '\r')
+			const uint32 slot = getCharacterSlot(character);
+			if(character != ' ' && slot != UINT32_MAX)
 			{
-				const uint32 atlas_index = character / char_atlas_count;
+				const uint32 atlas_index = slot / char_atlas_count;
 				const CharAtlas& atlas = getCharacterAtlas(atlas_index);
 				FontMeshBatch* batch = nullptr;
 				for(FontMeshBatch& candidate : mesh.batches)
@@ -383,7 +344,7 @@ namespace danikk_space_engine
 					batch->atlas_texture_handle = atlas.gl_handle;
 				}
 
-				const vec2 atlas_uv = getCharacterAtlasUV(character);
+				const vec2 atlas_uv = getCharacterAtlasUV(slot);
 				const vec2 atlas_uv_end = atlas_uv + getCharacterAtlasUVScale(character);
 				const vec3 bottom_left = line_start + right * (character_index * advance);
 				const vec3 bottom_right = bottom_left + right * glyph_size.x;

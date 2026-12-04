@@ -1,40 +1,35 @@
 #pragma once
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/gui/system/font.h>
 #include <danikk_space_engine/gui/system/anchor.h>
 
 namespace danikk_space_engine
 {
+	class Font;
 
 	struct DrawStyle
 	{
-		Shader* shader = nullptr;
 		vec4 color = vec4(1);
 
 	};
 
 	struct BorderDrawStyle : DrawStyle
 	{
-		vec2 width = getWindow().getPixelSize() * 2.0f;
+		vec2 width_px = vec2(2.0f);
 
 		BorderDrawStyle();
 
-		void draw(vec2 pos, vec2 size);
 	};
 
 	struct TextStyle : DrawStyle
 	{
 		Font* font = nullptr;
-		float absolute_char_height = 0.04f;
-		float absolute_char_width = 0.04f;
-		float char_interval = 0.00f;
+		float char_height_px = 24.0f;
+		float char_width_px = 24.0f;
+		float char_spacing_px = 0.00f;
 		int16 anchor = TextAnchor::center;
 		uint16 max_char_count = 300;
 		TextStyle() = default;
 
-		void draw(const String& text, vec2 pos, vec2 size);
 
 	};
 
@@ -42,7 +37,6 @@ namespace danikk_space_engine
 	extern DrawStyle default_draw_style;
 	extern TextStyle default_text_style;
 
-	void setDefaultGUIShader(Shader& shader);
 
 	void setDefaultFont(Font& font);
 

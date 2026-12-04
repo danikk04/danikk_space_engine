@@ -25,47 +25,20 @@ namespace danikk_space_engine
 		static constexpr int center = 2;
 	};
 
-	inline vec2 applyAnchor(const vec2& pos, const vec2& size, const vec2& parent_size, int& anchor)
+	inline vec2 applyAnchor(vec2 offset_px, vec2 size_px, vec2 parent_size_px, int anchor)
 	{
-		#define PRIMARY(c) pos.c * parent_size.c
-		#define MID(c) (parent_size.c - size.c) * 0.5f + pos.c * parent_size.c
-		#define ALTER(c) parent_size.c - pos.c * parent_size.c - size.c
-
-		#define LEFT_X PRIMARY(x)
-		#define MID_X MID(x)
-		#define RIGHT_X ALTER(x)
-
-		#define DOWN_Y PRIMARY(y)
-		#define MID_Y MID(y)
-		#define TOP_Y ALTER(y)
-
+		const vec2 available = parent_size_px - size_px;
 		switch(anchor)
 		{
-			#define CASE(name, x, y) case GUIAnchor::name: return vec2(x, y);
-			CASE(top,  		MID_X	, TOP_Y)
-			CASE(top_right,	RIGHT_X	, TOP_Y)
-			CASE(right,		RIGHT_X	, MID_Y)
-			CASE(down_right,RIGHT_X	, DOWN_Y)
-			CASE(down,		MID_X	, DOWN_Y)
-			CASE(down_left,	LEFT_X	, DOWN_Y)
-			CASE(left,		LEFT_X	, MID_Y)
-			CASE(top_left, 	LEFT_X	, TOP_Y)
-			CASE(center, 	MID_X	, MID_Y)
-			case GUIAnchor::none: return vec2(0,0);
-			default: return vec2(0,0);
-			#undef CASE
+			case GUIAnchor::top: return vec2(available.x * 0.5f + offset_px.x, offset_px.y);
+			case GUIAnchor::top_right: return vec2(available.x - offset_px.x, offset_px.y);
+			case GUIAnchor::right: return vec2(available.x - offset_px.x, available.y * 0.5f + offset_px.y);
+			case GUIAnchor::down_right: return available - offset_px;
+			case GUIAnchor::down: return vec2(available.x * 0.5f + offset_px.x, available.y - offset_px.y);
+			case GUIAnchor::down_left: return vec2(offset_px.x, available.y - offset_px.y);
+			case GUIAnchor::left: return vec2(offset_px.x, available.y * 0.5f + offset_px.y);
+			case GUIAnchor::center: return available * 0.5f + offset_px;
+			default: return offset_px;
 		}
-
-		#undef PRIMARY
-		#undef MID
-		#undef ALTER
-
-		#undef LEFT_X
-		#undef MID_X
-		#undef RIGHT_X
-
-		#undef DOWN_Y
-		#undef MID_Y
-		#undef TOP_Y
 	}
 }

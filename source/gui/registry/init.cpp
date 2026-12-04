@@ -10,6 +10,7 @@ namespace danikk_space_engine
 		getGUISystem().init();
 		define();
 		compose();
+		layout();
 		bind();
 		addMessage(getLocalizationSystem().getText(LocalizationTextId::notice_hello_world));
 	}

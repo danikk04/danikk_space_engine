@@ -27,6 +27,7 @@ namespace danikk_space_engine
 		void define();
 		/** @brief Adds the GUI hierarchy to the engine GUI root. */
 		void compose();
+		void layout();
 		/** @brief Binds GUI panels and previews to their source callbacks and singleton systems. */
 		void bind();
 		/** @brief Refreshes visible actions and category highlighting in the world-action menu. */

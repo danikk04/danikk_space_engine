@@ -151,6 +151,7 @@ namespace danikk_space_engine
 		float getMouseSensivity() const;
 		void setCursorCaptured(bool captured);
 		vec2 getCursorPos() const;
+		vec2 getCursorPosPx() const;
 		vec2 getCursorDelta() const;
 		void endFrame();
 		float consumeMouseScrollDelta();

@@ -101,6 +101,11 @@ namespace danikk_space_engine
 		return cursor_pos;
 	}
 
+	vec2 InputController::getCursorPosPx() const
+	{
+		return vec2(cursor_pos.x, 1.0f - cursor_pos.y) * vec2(getWindow().getWindowSize());
+	}
+
 	vec2 InputController::getCursorDelta() const
 	{
 		return cursor_delta;

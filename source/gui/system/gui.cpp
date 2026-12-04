@@ -3,12 +3,9 @@
 #include <glad/glad.h>
 
 #include <danikk_space_engine/gui/system/gui.h>
-#include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/render/shader_layouts.h>
+#include <danikk_space_engine/gui/system/font.h>
+#include <new>
 #include <danikk_space_engine/core/input.h>
-#include <danikk_space_engine/render/matrix/uv.h>
-#include <danikk_space_engine/render/matrix/pos.h>
 #include <danikk_framework/assert.h>
 #include <danikk_framework/log.h>
 #include <danikk_framework/profiler.h>
@@ -40,8 +37,8 @@ namespace danikk_space_engine
 
 	GUIElementData::GUIElementData(GUIElementData&& other) noexcept
 		: child_ids(move(other.child_ids)), parent_id(other.parent_id), type(other.type), payload(), flags(other.flags),
-		  anchor(other.anchor), pos(other.pos), absolute_pos(other.absolute_pos), relative_size(other.relative_size),
-		  pixel_size(other.pixel_size), absolute_size(other.absolute_size), name(other.name), text_source(other.text_source),
+		  anchor(other.anchor), offset_px(other.offset_px), screen_pos_px(other.screen_pos_px), size_px(other.size_px),
+		  name(other.name), text_source(other.text_source),
 		  text_writer(other.text_writer), on_click(move(other.on_click)), draw_callback(move(other.draw_callback))
 	{
 		if(type == GUIElementType::text)
@@ -86,11 +83,6 @@ namespace danikk_space_engine
 		text_writer = nullptr;
 	}
 
-	GUISystem::GUISystem()
-	{
-		init();
-	}
-
 	GUISystem& getGUISystem()
 	{
 		static GUISystem system;
@@ -101,10 +93,12 @@ namespace danikk_space_engine
 	{
 		shutdown();
 		elements.pushCtor(GUIElementType::container);
+		renderer.init();
 	}
 
 	void GUISystem::shutdown()
 	{
+		renderer.shutdown();
 		elements.clear();
 	}
 
@@ -146,18 +140,31 @@ namespace danikk_space_engine
 	{
 		if(rectangle.draw_style != nullptr)
 		{
-			rectangle.draw_style->shader->use();
-			getStaticAssetCollection().white_texture.bind();
-			const mat4 world_matrix = create_pos_matrix(position, size, 0);
-			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
-			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
-			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&rectangle.draw_style->color);
-			getStaticAssetCollection().quad_mesh.draw();
+			renderer.appendSolid(position, size, rectangle.draw_style->color);
 		}
-		if(rectangle.border_draw_style != nullptr)
+		if(rectangle.border_draw_style != nullptr && size.x > 0.0f && size.y > 0.0f)
 		{
-			rectangle.border_draw_style->draw(position, size);
+			const BorderDrawStyle& border = *rectangle.border_draw_style;
+			const vec2 width = glm::clamp(border.width_px, vec2(0.0f), size * 0.5f);
+			const float inner_height = size.y - width.y * 2.0f;
+			renderer.appendSolid(position, vec2(size.x, width.y), border.color);
+			renderer.appendSolid(position + vec2(0.0f, size.y - width.y), vec2(size.x, width.y), border.color);
+			renderer.appendSolid(position + vec2(0.0f, width.y), vec2(width.x, inner_height), border.color);
+			renderer.appendSolid(position + vec2(size.x - width.x, width.y), vec2(width.x, inner_height), border.color);
 		}
+	}
+
+	void GUISystem::drawText(const String& text, vec2 position_px, vec2 size_px, const TextStyle& style)
+	{
+		if(style.font != nullptr)
+		{
+			style.font->appendGUIText(renderer, text, position_px, size_px, style);
+		}
+	}
+
+	void GUISystem::flushDrawCommands()
+	{
+		renderer.flush();
 	}
 
 	void GUISystem::addChild(GUIElementId parent_id, GUIElementId child_id)
@@ -177,13 +184,13 @@ namespace danikk_space_engine
 		if(element.parent_id != no_gui_element)
 		{
 			GUIElementData& parent = getElement(element.parent_id);
-			element.absolute_size = parent.absolute_size * element.relative_size + getWindow().getPixelSize() * element.pixel_size;
-			element.absolute_pos = parent.absolute_pos + applyAnchor(element.pos, element.absolute_size, parent.absolute_size, element.anchor);
+
+			element.screen_pos_px = parent.screen_pos_px + applyAnchor(element.offset_px, element.size_px, parent.size_px, element.anchor);
 			if(should_log_recalc)
 			{
-				formatLogDebug("gui recalc name:% pos:% % size:% % visible:%",
-					element.name, element.absolute_pos.x, element.absolute_pos.y,
-					element.absolute_size.x, element.absolute_size.y,
+				formatLogDebug("gui recalc name:% screen_pos_px:% % size_px:% % visible:%",
+					element.name, element.screen_pos_px.x, element.screen_pos_px.y,
+					element.size_px.x, element.size_px.y,
 					static_cast<uint32>(element.flags.get(GUIElementFlags::visible)));
 			}
 		}
@@ -217,7 +224,8 @@ namespace danikk_space_engine
 		}
 		if(element.draw_callback != nullptr)
 		{
-			element.draw_callback(element.absolute_pos, element.absolute_size);
+			flushDrawCommands();
+			element.draw_callback(element.screen_pos_px, element.size_px);
 		}
 		for(GUIElementId child_id : element.child_ids)
 		{
@@ -236,14 +244,14 @@ namespace danikk_space_engine
 		}
 		if(text_data.text.size() > 0 && text_data.style != nullptr)
 		{
-			text_data.style->draw(text_data.text, element.absolute_pos, element.absolute_size);
+			drawText(text_data.text, element.screen_pos_px, element.size_px, *text_data.style);
 		}
 	}
 
 	void GUISystem::renderRectangle(GUIElementId id)
 	{
 		GUIElementData& element = getElement(id);
-		drawRectangle(getRectangle(id), element.absolute_pos, element.absolute_size);
+		drawRectangle(getRectangle(id), element.screen_pos_px, element.size_px);
 	}
 
 	void GUISystem::renderGrid(GUIElementId id)
@@ -258,9 +266,9 @@ namespace danikk_space_engine
 		{
 			const uint32 column = index % grid.column_count;
 			const uint32 row = index / grid.column_count;
-			const vec2 position = element.absolute_pos + vec2(
-				column * (grid.cell_size.x + grid.cell_gap.x), row * (grid.cell_size.y + grid.cell_gap.y));
-			grid.draw_cell(index, position, grid.cell_size);
+			const vec2 position = element.screen_pos_px + vec2(
+				column * (grid.cell_size_px.x + grid.cell_gap_px.x), element.size_px.y - grid.cell_size_px.y - row * (grid.cell_size_px.y + grid.cell_gap_px.y));
+			grid.draw_cell(index, position, grid.cell_size_px);
 		}
 	}
 
@@ -271,28 +279,30 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		const vec2 cursor_pos = getInputController().getCursorPos();
-		if(element.on_click != nullptr && cursor_pos.x > element.absolute_pos.x && cursor_pos.y > element.absolute_pos.y
-			&& cursor_pos.x < element.absolute_pos.x + element.absolute_size.x
-			&& cursor_pos.y < element.absolute_pos.y + element.absolute_size.y && !is_pushed)
+		const vec2 cursor_pos = getInputController().getCursorPosPx();
+		if(element.on_click != nullptr && cursor_pos.x > element.screen_pos_px.x && cursor_pos.y > element.screen_pos_px.y
+			&& cursor_pos.x < element.screen_pos_px.x + element.size_px.x
+			&& cursor_pos.y < element.screen_pos_px.y + element.size_px.y && !is_pushed)
 		{
 			element.on_click();
 		}
 		if(element.type == GUIElementType::grid && !is_pushed)
 		{
 			GUIGridData& grid = getGrid(id);
-			const vec2 local_pos = cursor_pos - element.absolute_pos;
-			const float step_x = grid.cell_size.x + grid.cell_gap.x;
-			const float step_y = grid.cell_size.y + grid.cell_gap.y;
+			const vec2 local_pos = cursor_pos - element.screen_pos_px;
+			const float bottom_offset = element.size_px.y - local_pos.y;
+			const float step_x = grid.cell_size_px.x + grid.cell_gap_px.x;
+			const float step_y = grid.cell_size_px.y + grid.cell_gap_px.y;
 			if(grid.on_cell_click != nullptr && grid.column_count > 0 && step_x > 0.0f && step_y > 0.0f
-				&& local_pos.x >= 0.0f && local_pos.y >= 0.0f)
+				&& local_pos.x >= 0.0f && local_pos.x < element.size_px.x
+				&& local_pos.y >= 0.0f && bottom_offset > 0.0f)
 			{
 				const uint32 column = static_cast<uint32>(local_pos.x / step_x);
-				const uint32 row = static_cast<uint32>(local_pos.y / step_y);
+				const uint32 row = static_cast<uint32>(bottom_offset / step_y);
 				const float cell_x = local_pos.x - column * step_x;
-				const float cell_y = local_pos.y - row * step_y;
+				const float cell_y = bottom_offset - row * step_y;
 				const uint64 index = static_cast<uint64>(row) * grid.column_count + column;
-				if(column < grid.column_count && cell_x < grid.cell_size.x && cell_y < grid.cell_size.y
+				if(column < grid.column_count && cell_x < grid.cell_size_px.x && cell_y > 0.0f && cell_y <= grid.cell_size_px.y
 					&& index < grid.item_count)
 				{
 					grid.on_cell_click(static_cast<uint32>(index));
@@ -308,7 +318,7 @@ namespace danikk_space_engine
 	void GUISystem::processInput()
 	{
 		GUIElementData& root = getElement(gui_root_id);
-		root.absolute_size = vec2(1.0f);
+		root.size_px = vec2(getWindow().getWindowSize());
 		recalculateLayout(gui_root_id);
 		if(!getInputController().wasMouseButtonReleased(mouse_buttons::left))
 		{
@@ -323,13 +333,14 @@ namespace danikk_space_engine
 	void GUISystem::render()
 	{
 		GUIElementData& root = getElement(gui_root_id);
-		root.absolute_size = vec2(1.0f);
+		root.size_px = vec2(getWindow().getWindowSize());
 		recalculateLayout(gui_root_id);
 		glDisable(GL_DEPTH_TEST);
 		for(GUIElementId child_id : root.child_ids)
 		{
 			renderElement(child_id);
 		}
+		flushDrawCommands();
 		glEnable(GL_DEPTH_TEST);
 	}
 }

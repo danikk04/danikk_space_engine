@@ -22,7 +22,6 @@ namespace danikk_space_engine
 	struct StaticAssetCollection
 	{
 		/** @brief Shared 2D GUI shader loaded during collection initialization. */
-		Shader base2d_shader;
 		/** @brief Shared 3D scene shader loaded during collection initialization. */
 		Shader base3d_shader;
 		/** @brief Dedicated shader used to render planet terrain meshes. */

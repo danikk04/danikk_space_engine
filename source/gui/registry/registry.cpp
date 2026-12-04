@@ -15,7 +15,7 @@ namespace danikk_space_engine
 
 	namespace
 	{
-		constexpr float world_action_info_padding = 0.010f;
+		constexpr float world_action_info_padding = 10.0f;
 
 	}
 
@@ -41,14 +41,13 @@ namespace danikk_space_engine
 		{
 			line_count += character == '\n';
 		}
-		const float text_height = line_count * getGUISystem().getText(data->world_action_info_label).style->absolute_char_height;
+		const float text_height = line_count * getGUISystem().getText(data->world_action_info_label).style->char_height_px;
 		const float panel_height = text_height + 2.0f * world_action_info_padding;
-		if(getGUISystem().getElement(data->world_action_info_panel).relative_size.y != panel_height)
+		if(getGUISystem().getElement(data->world_action_info_panel).size_px.y != panel_height)
 		{
-			getGUISystem().getElement(data->world_action_info_panel).relative_size.y = panel_height;
+			getGUISystem().getElement(data->world_action_info_panel).size_px.y = panel_height;
 			getGUISystem().getElement(data->world_action_info_panel).flags.set(GUIElementFlags::absolute_recalc, true);
-			const float panel_width = getGUISystem().getElement(data->world_action_info_panel).relative_size.x;
-			getGUISystem().getElement(data->world_action_info_label).relative_size = vec2(1.0f - 2.0f * world_action_info_padding / panel_width, text_height / panel_height);
+			getGUISystem().getElement(data->world_action_info_label).size_px.y = text_height;
 			getGUISystem().getElement(data->world_action_info_label).flags.set(GUIElementFlags::absolute_recalc, true);
 		}
 		getGUISystem().getText(data->world_action_info_label).text = std::move(text);

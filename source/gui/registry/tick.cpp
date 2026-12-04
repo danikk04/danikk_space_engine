@@ -22,6 +22,7 @@ namespace danikk_space_engine
 	void GUIRegistry::tick()
 	{
 		PROFILER_WATCH();
+		layout();
 		getGUISystem().processInput();
 		const float dt = glm::max(getRuntime().getTargetFrameDelay(), 0.0f);
 		updateMessages(dt);
