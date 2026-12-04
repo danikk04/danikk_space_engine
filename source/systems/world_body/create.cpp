@@ -3,5 +3,13 @@
 namespace danikk_space_engine
 {
 	/** @copydoc WorldBodySystem::createWorldBody */
-	WorldBodyId WorldBodySystem::createWorldBody() { return world_bodies.create(); }
+	WorldBodyId WorldBodySystem::createWorldBody()
+	{
+		const size_t index = world_bodies.emplace();
+		if(index >= UINT32_MAX)
+		{
+			formatFatalError("WorldBody ID space exhausted");
+		}
+		return static_cast<WorldBodyId>(index);
+	}
 }

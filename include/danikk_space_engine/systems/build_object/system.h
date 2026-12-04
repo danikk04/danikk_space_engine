@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/resource_pool.h>
+#include <danikk_framework/dynamic_sparse_array.h>
 #include <danikk_space_engine/systems/build_object/data.h>
 
 namespace danikk_space_engine
@@ -9,7 +9,7 @@ namespace danikk_space_engine
 	/** @brief Owns construction metadata that extends selected WorldBodies. */
 	class BuildObjectSystem
 	{
-		WorldResourcePool<BuildObject, BuildObjectId> build_objects{"BuildObject"};
+		danikk_framework::DynamicSparseArray<BuildObject> build_objects;
 		/** @brief Direct WorldBodyId-to-BuildObjectId lookup; absent entries use the invalid ID. */
 		DynamicArray<BuildObjectId> world_body_to_build_object;
 
@@ -24,7 +24,8 @@ namespace danikk_space_engine
 		bool isBuildObjectActive(BuildObjectId id) const;
 		BuildObject& getBuildObject(BuildObjectId id);
 		const BuildObject& getBuildObject(BuildObjectId id) const;
-		const DynamicArray<BuildObjectId>& getUsedBuildObjectIds() const;
+
+		BuildObjectId findActiveBuildObjectId(BuildObjectId first_id = 0) const;
 		/** @brief Rebuilds one dirty mesh, then draws resident meshes within 10 km. */
 		void render();
 	};

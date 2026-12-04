@@ -175,11 +175,11 @@ namespace danikk_space_engine
 		}
 		const TerrainEditsHeader header{
 			terrain_edits_magic, terrain_edits_version, planet_radius, noise_seed,
-			planet.terrain_revision, static_cast<uint32>(planet.terrain_edits.pool->usedIds().size())};
+			planet.terrain_revision, static_cast<uint32>(planet.terrain_edits.ids.size())};
 		output.write(reinterpret_cast<const char*>(&header), sizeof(header));
 		for(PlanetTerrainEditId edit_id : planet.terrain_edits.ids)
-			if(planet.terrain_edits.pool->isActive(edit_id))
-				(*planet.terrain_edits.pool)[edit_id].write(output);
+			if(planet.terrain_edits.records.isOccupied(edit_id))
+				planet.terrain_edits.records[edit_id].write(output);
 		output.close();
 		if(!output) formatLogError("Unable to write terrain edits save: %", file_path.string().c_str());
 		else if constexpr(verbose::terrain_edit_save)

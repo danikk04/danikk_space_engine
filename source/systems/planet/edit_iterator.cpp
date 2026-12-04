@@ -68,11 +68,11 @@ namespace danikk_space_engine
 				return;
 			}
 			const PlanetTerrainEditId edit_id = range->sources[best_source]->operator[](cursors[best_source]++).edit_id;
-			if(!range->owner->pool->isActive(edit_id))
+			if(!range->owner->records.isOccupied(edit_id))
 			{
 				continue;
 			}
-			const PlanetTerrainEdit& edit = (*range->owner->pool)[edit_id];
+			const PlanetTerrainEdit& edit = range->owner->records[edit_id];
 			const glm::dvec3 delta = range->position - edit.getCenter();
 			if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
 			{
@@ -135,11 +135,11 @@ namespace danikk_space_engine
 		while(candidate_index < range->candidates.size())
 		{
 			const PlanetTerrainEditReference& reference = range->candidates[candidate_index++];
-			if(!range->owner->pool->isActive(reference.edit_id))
+			if(!range->owner->records.isOccupied(reference.edit_id))
 			{
 				continue;
 			}
-			const PlanetTerrainEdit& edit = (*range->owner->pool)[reference.edit_id];
+			const PlanetTerrainEdit& edit = range->owner->records[reference.edit_id];
 			const glm::dvec3 offset = edit.getCenter() - range->origin;
 			const double along = glm::dot(offset, range->direction);
 			if(along + edit.getRadius() < 0.0 || along - edit.getRadius() > range->maximum_distance)

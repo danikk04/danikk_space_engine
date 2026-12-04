@@ -2,7 +2,6 @@ sources = files(
 	'config.cpp',
 	'material.cpp',
 	'mesh_render_data.cpp',
-	'resource_pool.cpp',
 )
 
 subdir('core')

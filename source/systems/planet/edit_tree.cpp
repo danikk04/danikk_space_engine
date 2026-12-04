@@ -101,7 +101,7 @@ namespace danikk_space_engine
 				DynamicArray<PlanetTerrainEditReference> previous_edits =
 					static_cast<DynamicArray<PlanetTerrainEditReference>&&>(tree.nodes[node_index].edits);
 				for(const PlanetTerrainEditReference& previous : previous_edits)
-					insertReference(tree, iterator, previous, (*tree.pool)[previous.edit_id], root_half_extent);
+					insertReference(tree, iterator, previous, tree.records[previous.edit_id], root_half_extent);
 				insertReference(tree, iterator, reference, edit, root_half_extent);
 				return;
 			}
@@ -161,18 +161,27 @@ namespace danikk_space_engine
 	PlanetTerrainEditId PlanetTerrainEdits::append(const PlanetTerrainEdit& edit)
 	{
 		if(!expandRootToContain(*this, edit)) return static_cast<PlanetTerrainEditId>(-1);
-		const PlanetTerrainEditId edit_id = pool->create();
-		(*pool)[edit_id] = edit;
+		const PlanetTerrainEdit value = edit;
+		const size_t index = records.emplace(value);
+		if(index >= UINT32_MAX)
+		{
+			if(index != records.invalid_index)
+			{
+				records.erase(index);
+			}
+			return UINT32_MAX;
+		}
+		const PlanetTerrainEditId edit_id = static_cast<PlanetTerrainEditId>(index);
 		ids.push(edit_id);
 		const uint64 order = next_order++;
-		insertReference(*this, begin(), PlanetTerrainEditReference{edit_id, order}, edit,
+		insertReference(*this, begin(), PlanetTerrainEditReference{edit_id, order}, value,
 			root_half_extent);
 		return edit_id;
 	}
 
 	bool PlanetTerrainEdits::remove(PlanetTerrainEditId edit_id)
 	{
-		if(!pool->isActive(edit_id) || edit_id >= locations.size()) return false;
+		if(!records.isOccupied(edit_id) || edit_id >= locations.size()) return false;
 		const PlanetTerrainEditLocation location = locations[edit_id];
 		if(!nodes.isOccupied(location.node_index) || location.entry_index >= nodes[location.node_index].edits.size())
 			return false;
@@ -192,6 +201,6 @@ namespace danikk_space_engine
 			ids.resize(ids.size() - 1);
 			break;
 		}
-		return pool->free(edit_id);
+		return records.erase(edit_id);
 	}
 }

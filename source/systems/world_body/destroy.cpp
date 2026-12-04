@@ -7,18 +7,6 @@
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		/** @brief Clears each supplied pool while retaining its allocated capacity. */
-		template<typename... pool_t>
-		void clearPools(pool_t&... pools) { (pools.clear(), ...); }
-
-		/** @brief Releases the backing storage of each supplied pool. */
-		template<typename... pool_t>
-		void releasePools(pool_t&... pools) { (pools.releaseMemory(), ...); }
-
-	}
-
 	/** @copydoc WorldBodySystem::destroyWorldBody */
 	void WorldBodySystem::destroyWorldBody(WorldBodyId id)
 	{
@@ -27,28 +15,31 @@ namespace danikk_space_engine
 		getHumanSystem().destroyWorldBodyHumans(id);
 		getBulletSystem().destroyWorldBodyBullets(id);
 		getPlanetSystem().destroyPlanetForWorldBody(id);
-		world_bodies.free(id);
+		world_bodies.erase(id);
 	}
 
 	/** @copydoc WorldBodySystem::destroyAllWorldBodies */
 	void WorldBodySystem::destroyAllWorldBodies()
 	{
-		while(world_bodies.usedIds().size() > 0)
+		for(WorldBodyId id = findActiveWorldBodyId(); id != UINT32_MAX; id = findActiveWorldBodyId(id + 1))
 		{
-			const DynamicArray<WorldBodyId>& body_ids = world_bodies.usedIds();
-			destroyWorldBody(body_ids[body_ids.size() - 1]);
+			destroyWorldBody(id);
 		}
 	}
 
 	/** @copydoc WorldBodySystem::clear */
 	void WorldBodySystem::clear()
 	{
-		for(WorldBodyId id : world_bodies.usedIds())
+		for(WorldBodyId id = findActiveWorldBodyId(); id != UINT32_MAX; id = findActiveWorldBodyId(id + 1))
+		{
 			getPlanetSystem().destroyPlanetForWorldBody(id);
-		for(WorldBodyId id : world_bodies.usedIds())
+		}
+		for(WorldBodyId id = findActiveWorldBodyId(); id != UINT32_MAX; id = findActiveWorldBodyId(id + 1))
+		{
 			getBuildObjectSystem().destroyBuildObjectForWorldBody(id);
+		}
 		getBulletSystem().clear();
-		clearPools(world_bodies);
+		world_bodies.clear();
 	}
 
 	void WorldBodySystem::init()
@@ -60,6 +51,6 @@ namespace danikk_space_engine
 	{
 		destroyAllWorldBodies();
 		getBulletSystem().clear();
-		releasePools(world_bodies);
+		world_bodies = {};
 	}
 }

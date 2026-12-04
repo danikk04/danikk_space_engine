@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
 		BuildObject* nearest_object = nullptr;
 		double nearest_distance_squared = std::numeric_limits<double>::infinity();
-		for(BuildObjectId id : objects.getUsedBuildObjectIds())
+		for(BuildObjectId id = objects.findActiveBuildObjectId(); id != UINT32_MAX; id = objects.findActiveBuildObjectId(id + 1))
 		{
 			BuildObject& object = objects.getBuildObject(id);
 			if(!object.detail_mesh_dirty || !bodies.isWorldBodyActive(object.world_body_id))

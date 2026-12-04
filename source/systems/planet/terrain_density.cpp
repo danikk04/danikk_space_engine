@@ -24,7 +24,7 @@ namespace danikk_space_engine
 		{
 			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))
 			{
-				density = (*planet.terrain_edits.pool)[edit_id].applyToScalarField(position, density);
+				density = planet.terrain_edits.records[edit_id].applyToScalarField(position, density);
 			}
 		}
 		return density;

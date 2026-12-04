@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/resource_pool.h>
+#include <danikk_framework/dynamic_sparse_array.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine
@@ -9,13 +9,13 @@ namespace danikk_space_engine
 	/** @brief Owns WorldBody instances and coordinates their lifecycle operations. */
 	class WorldBodySystem
 	{
-		/** @brief Stable-ID pool for positioned WorldBody resources. */
-		WorldResourcePool<WorldBody, WorldBodyId> world_bodies{"WorldBody"};
+		/** @brief Sparse slots indexed by active WorldBody IDs. */
+		danikk_framework::DynamicSparseArray<WorldBody> world_bodies;
 
 	public:
 		/** @brief Destroys bodies left from the previous world. */
 		void init();
-		/** @brief Destroys active bodies and releases the pool. */
+		/** @brief Destroys active bodies and releases its storage. */
 		void shutdown();
 		/** @brief Creates a default WorldBody and returns its ID. */
 		WorldBodyId createWorldBody();
@@ -25,8 +25,8 @@ namespace danikk_space_engine
 		void destroyAllWorldBodies();
 		/** @brief Checks whether a WorldBody ID is active. */
 		bool isWorldBodyActive(WorldBodyId id) const;
-		/** @brief Returns active WorldBody IDs; invalidated by pool mutations. */
-		const DynamicArray<WorldBodyId>& getUsedWorldBodyIds() const;
+		/** @brief Returns the first active ID at or after first_id, or UINT32_MAX. */
+		WorldBodyId findActiveWorldBodyId(WorldBodyId first_id = 0) const;
 		/** @brief Gets a checked active WorldBody. */
 		WorldBody& getWorldBody(WorldBodyId id);
 		/** @brief Gets a checked active WorldBody without mutation access. */

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/fwd.h>
-#include <danikk_space_engine/resource_pool.h>
+#include <danikk_framework/dynamic_sparse_array.h>
 #include <danikk_space_engine/systems/build_part/data.h>
 
 namespace danikk_space_engine
@@ -9,7 +9,7 @@ namespace danikk_space_engine
 	/** @brief Owns BuildPart instances and updates their BuildObject's combined mesh state. */
 	class BuildPartSystem
 	{
-		WorldResourcePool<BuildPart, BuildPartId> build_parts{"BuildPart"};
+		danikk_framework::DynamicSparseArray<BuildPart> build_parts;
 
 	public:
 		void init();
@@ -23,7 +23,6 @@ namespace danikk_space_engine
 		void destroyBuildPartsForObject(BuildObjectId build_object_id);
 		bool isBuildPartActive(BuildPartId id) const;
 		const BuildPart& getBuildPart(BuildPartId id) const;
-		const DynamicArray<BuildPartId>& getUsedBuildPartIds() const;
 	};
 
 	BuildPartSystem& getBuildPartSystem();

@@ -55,11 +55,11 @@ namespace danikk_space_engine
 			}
 			for(const PlanetTerrainEditReference& reference : iterator.node().edits)
 			{
-				if(!pool->isActive(reference.edit_id))
+				if(!records.isOccupied(reference.edit_id))
 				{
 					continue;
 				}
-				const PlanetTerrainEdit& edit = (*pool)[reference.edit_id];
+				const PlanetTerrainEdit& edit = records[reference.edit_id];
 				const glm::dvec3 delta = edit.getCenter() - glm::clamp(edit.getCenter(), minimum, maximum);
 				if(glm::dot(delta, delta) <= edit.getRadius() * edit.getRadius())
 				{

@@ -244,10 +244,11 @@ namespace danikk_space_engine
 		}
 		if(planets.size() == 0) return;
 
-		for(WorldBodyId moving_body_id : getWorldBodySystem().getUsedWorldBodyIds())
+		WorldBodySystem& bodies = getWorldBodySystem();
+		for(WorldBodyId moving_body_id = bodies.findActiveWorldBodyId(); moving_body_id != UINT32_MAX;
+			moving_body_id = bodies.findActiveWorldBodyId(moving_body_id + 1))
 		{
-			if(!getWorldBodySystem().isWorldBodyActive(moving_body_id)) continue;
-			WorldBody& moving_body = getWorldBodySystem().getWorldBody(moving_body_id);
+			WorldBody& moving_body = bodies.getWorldBody(moving_body_id);
 			if(getPlanetSystem().isPlanetWorldBody(moving_body_id)) continue;
 			const BuildObjectId build_object_id = getBuildObjectSystem().findBuildObjectId(moving_body_id);
 			const bool has_surface_geometry = build_object_id != static_cast<BuildObjectId>(-1)

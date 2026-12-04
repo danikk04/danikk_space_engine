@@ -18,7 +18,7 @@ namespace danikk_space_engine
 	using MaterialId = uint32;
 	/** @brief 32-bit index identifying a planet settings preset. */
 	using PlanetSettingsId = uint32;
-	/** @brief 32-bit handle for a terrain-edit record in a planet's edit pool. */
+	/** @brief 32-bit handle for a terrain-edit record in a planet's sparse edit storage. */
 	using PlanetTerrainEditId = uint32;
 	/** @brief Stable index of one spatial node in a planet terrain octree. */
 	/** @brief 32-bit index into the shared Minecraft skin texture catalog. */

@@ -17,11 +17,11 @@ namespace danikk_space_engine
 
 	void BuildPartSystem::shutdown()
 	{
-		while(!build_parts.usedIds().empty())
+		for(size_t index = build_parts.findOccupiedFrom(0); index != build_parts.invalid_index; index = build_parts.findOccupiedFrom(index + 1))
 		{
-			destroyBuildPart(build_parts.usedIds()[build_parts.usedIds().size() - 1]);
+			destroyBuildPart(static_cast<BuildPartId>(index));
 		}
-		build_parts.releaseMemory();
+		build_parts = {};
 		danikk_framework::formatLogInfo("Shutdown BuildPartSystem");
 	}
 
@@ -31,7 +31,12 @@ namespace danikk_space_engine
 	{
 		if(!getBuildObjectSystem().isBuildObjectActive(build_object_id))
 			danikk_space_engine::formatFatalError("Cannot attach a BuildPart to inactive BuildObject %", build_object_id);
-		const BuildPartId id = build_parts.create();
+		const size_t index = build_parts.emplace();
+		if(index >= UINT32_MAX)
+		{
+			formatFatalError("BuildPart ID space exhausted");
+		}
+		const BuildPartId id = static_cast<BuildPartId>(index);
 		BuildPart& part = build_parts[id];
 		part.build_object_id = build_object_id;
 		part.shape = shape;
@@ -48,7 +53,7 @@ namespace danikk_space_engine
 		const glm::dvec3& body_local_position, const mat4& rotation, const vec3& size,
 		float construction_progress)
 	{
-		if(!build_parts.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
+		if(!build_parts.isOccupied(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
 		BuildPart& part = build_parts[id];
 		if(!getBuildObjectSystem().isBuildObjectActive(part.build_object_id))
 			danikk_space_engine::formatFatalError("BuildPart % references an inactive BuildObject", id);
@@ -73,7 +78,7 @@ namespace danikk_space_engine
 
 	void BuildPartSystem::destroyBuildPart(BuildPartId id)
 	{
-		if(!build_parts.isActive(id)) return;
+		if(!build_parts.isOccupied(id)) return;
 		const BuildObjectId object_id = build_parts[id].build_object_id;
 		if(getBuildObjectSystem().isBuildObjectActive(object_id))
 		{
@@ -88,7 +93,7 @@ namespace danikk_space_engine
 				break;
 			}
 		}
-		build_parts.free(id);
+		build_parts.erase(id);
 	}
 
 	void BuildPartSystem::destroyBuildPartsForObject(BuildObjectId build_object_id)
@@ -99,18 +104,14 @@ namespace danikk_space_engine
 			destroyBuildPart(object.build_part_ids[object.build_part_ids.size() - 1]);
 	}
 
-	bool BuildPartSystem::isBuildPartActive(BuildPartId id) const { return build_parts.isActive(id); }
+	bool BuildPartSystem::isBuildPartActive(BuildPartId id) const { return build_parts.isOccupied(id); }
 
 	const BuildPart& BuildPartSystem::getBuildPart(BuildPartId id) const
 	{
-		if(!build_parts.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
+		if(!build_parts.isOccupied(id)) danikk_space_engine::formatFatalError("Invalid BuildPart ID %", id);
 		return build_parts[id];
 	}
 
-	const DynamicArray<BuildPartId>& BuildPartSystem::getUsedBuildPartIds() const
-	{
-		return build_parts.usedIds();
-	}
 
 	BuildPartSystem& getBuildPartSystem() { static BuildPartSystem system; return system; }
 }

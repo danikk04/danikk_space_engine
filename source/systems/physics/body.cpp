@@ -28,7 +28,9 @@ namespace danikk_space_engine
 		if(getControllerSystem().controls()) dragged_id = getControllerSystem().dragged_world_body_id;
 		DynamicArray<BodyCollider> colliders;
 
-		for(WorldBodyId id : getWorldBodySystem().getUsedWorldBodyIds())
+		WorldBodySystem& bodies = getWorldBodySystem();
+		for(WorldBodyId id = bodies.findActiveWorldBodyId(); id != UINT32_MAX;
+			id = bodies.findActiveWorldBodyId(id + 1))
 		{
 			if(getPlanetSystem().isPlanetWorldBody(id)) continue;
 			BodyCollider collider = createCollider(id, dragged_id);

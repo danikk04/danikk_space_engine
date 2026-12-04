@@ -25,9 +25,9 @@ namespace danikk_space_engine
 			double outer_radius = glm::max(settings.radius, settings.core_radius) + relief;
 			for(PlanetTerrainEditId id : planet.terrain_edits.ids)
 			{
-				if(planet.terrain_edits.pool->isActive(id))
+				if(planet.terrain_edits.records.isOccupied(id))
 				{
-					outer_radius = glm::max(outer_radius, (*planet.terrain_edits.pool)[id].getMaximumRadiusFromOrigin(1.0));
+					outer_radius = glm::max(outer_radius, planet.terrain_edits.records[id].getMaximumRadiusFromOrigin(1.0));
 				}
 			}
 			const double camera_radius = glm::length(camera_position);

@@ -40,7 +40,7 @@ namespace danikk_space_engine
 	/** @brief Performs ray queries against planet terrain and BuildPart geometry. */
 	class RaycastSystem
 	{
-		RaycastHit castBodies(const WorldBodyId* body_ids, size_t body_count,
+		RaycastHit castBodies(WorldBodyId first_body_id, WorldBodyId end_body_id,
 			const glm::dvec3& origin, const vec3& direction, float max_distance) const;
 		/** @brief Finds a ray crossing of a planet's scalar-density surface. */
 		bool raycastPlanetScalarField(PlanetId planet_id,

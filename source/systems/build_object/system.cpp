@@ -18,11 +18,11 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::shutdown()
 	{
-		while(!build_objects.usedIds().empty())
+		for(size_t index = build_objects.findOccupiedFrom(0); index != build_objects.invalid_index; index = build_objects.findOccupiedFrom(index + 1))
 		{
-			destroyBuildObject(build_objects.usedIds()[build_objects.usedIds().size() - 1]);
+			destroyBuildObject(static_cast<BuildObjectId>(index));
 		}
-		build_objects.releaseMemory();
+		build_objects = {};
 		world_body_to_build_object = DynamicArray<BuildObjectId>();
 		danikk_framework::formatLogInfo("Shutdown BuildObjectSystem");
 	}
@@ -35,7 +35,12 @@ namespace danikk_space_engine
 			world_body_to_build_object.push(static_cast<BuildObjectId>(-1));
 		if(world_body_to_build_object[world_body_id] != static_cast<BuildObjectId>(-1))
 			danikk_space_engine::formatFatalError("WorldBody % already has a BuildObject", world_body_id);
-		const BuildObjectId id = build_objects.create();
+		const size_t index = build_objects.emplace();
+		if(index >= UINT32_MAX)
+		{
+			formatFatalError("BuildObject ID space exhausted");
+		}
+		const BuildObjectId id = static_cast<BuildObjectId>(index);
 		BuildObject& object = build_objects[id];
 		object.world_body_id = world_body_id;
 		world_body_to_build_object[world_body_id] = id;
@@ -44,7 +49,7 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::destroyBuildObject(BuildObjectId id)
 	{
-		if(!build_objects.isActive(id)) return;
+		if(!build_objects.isOccupied(id)) return;
 		BuildObject& object = build_objects[id];
 		getBuildPartSystem().destroyBuildPartsForObject(id);
 		if(object.detail_mesh.mesh != nullptr)
@@ -55,7 +60,7 @@ namespace danikk_space_engine
 		if(body_id < world_body_to_build_object.size()
 			&& world_body_to_build_object[body_id] == id)
 			world_body_to_build_object[body_id] = static_cast<BuildObjectId>(-1);
-		build_objects.free(id);
+		build_objects.erase(id);
 	}
 
 	void BuildObjectSystem::destroyBuildObjectForWorldBody(WorldBodyId world_body_id)
@@ -73,26 +78,26 @@ namespace danikk_space_engine
 	{
 		if(world_body_id >= world_body_to_build_object.size()) return static_cast<BuildObjectId>(-1);
 		const BuildObjectId id = world_body_to_build_object[world_body_id];
-		return build_objects.isActive(id) ? id : static_cast<BuildObjectId>(-1);
+		return build_objects.isOccupied(id) ? id : static_cast<BuildObjectId>(-1);
 	}
 
-	bool BuildObjectSystem::isBuildObjectActive(BuildObjectId id) const { return build_objects.isActive(id); }
+	bool BuildObjectSystem::isBuildObjectActive(BuildObjectId id) const { return build_objects.isOccupied(id); }
 
 	BuildObject& BuildObjectSystem::getBuildObject(BuildObjectId id)
 	{
-		if(!build_objects.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
+		if(!build_objects.isOccupied(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
 		return build_objects[id];
 	}
 
 	const BuildObject& BuildObjectSystem::getBuildObject(BuildObjectId id) const
 	{
-		if(!build_objects.isActive(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
+		if(!build_objects.isOccupied(id)) danikk_space_engine::formatFatalError("Invalid BuildObject ID %", id);
 		return build_objects[id];
 	}
 
-	const DynamicArray<BuildObjectId>& BuildObjectSystem::getUsedBuildObjectIds() const
+	BuildObjectId BuildObjectSystem::findActiveBuildObjectId(BuildObjectId first_id) const
 	{
-		return build_objects.usedIds();
+		return static_cast<BuildObjectId>(build_objects.findOccupiedFrom(first_id));
 	}
 
 	void BuildObjectSystem::render()
@@ -103,7 +108,8 @@ namespace danikk_space_engine
 		getStaticAssetCollection().base3d_shader.use();
 		camera.applyProjection();
 		camera.applyViewMatrix();
-		for(BuildObjectId object_id : getUsedBuildObjectIds())
+		for(BuildObjectId object_id = findActiveBuildObjectId(); object_id != UINT32_MAX;
+			object_id = findActiveBuildObjectId(object_id + 1))
 		{
 			const BuildObject& object = getBuildObject(object_id);
 			const WorldBodyId body_id = object.world_body_id;

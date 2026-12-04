@@ -45,10 +45,12 @@ namespace danikk_space_engine
 
 		const WorldBodyId dragged_body_id = getDraggedWorldBodyId();
 
-		for(WorldBodyId body_id : getWorldBodySystem().getUsedWorldBodyIds())
+		WorldBodySystem& bodies = getWorldBodySystem();
+		for(WorldBodyId body_id = bodies.findActiveWorldBodyId(); body_id != UINT32_MAX;
+			body_id = bodies.findActiveWorldBodyId(body_id + 1))
 		{
 			if(body_id == dragged_body_id) continue;
-			WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
+			WorldBody& body = bodies.getWorldBody(body_id);
 			if(getPlanetSystem().isPlanetWorldBody(body_id)) continue;
 
 			const BuildObjectId object_id = getBuildObjectSystem().findBuildObjectId(body_id);

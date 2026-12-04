@@ -47,17 +47,17 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		DynamicArray<PlanetCoreTarget> planets;
-		const DynamicArray<WorldBodyId> world_body_ids(getWorldBodySystem().getUsedWorldBodyIds());
 		for(const PlanetData& planet : getPlanetSystem().getPlanets())
 			planets.push(PlanetCoreTarget{
 				getWorldBodySystem().getWorldBody(planet.world_body_id).position});
 		if(planets.size() == 0) return;
 
 		DynamicArray<WorldBodyId> bodies_to_destroy;
-		for(WorldBodyId body_id : world_body_ids)
+		WorldBodySystem& bodies = getWorldBodySystem();
+		for(WorldBodyId body_id = bodies.findActiveWorldBodyId(); body_id != UINT32_MAX;
+			body_id = bodies.findActiveWorldBodyId(body_id + 1))
 		{
-			if(!getWorldBodySystem().isWorldBodyActive(body_id)) continue;
-			const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
+			const WorldBody& body = bodies.getWorldBody(body_id);
 			const BuildObjectId object_id = getBuildObjectSystem().findBuildObjectId(body_id);
 			const bool has_build_parts = object_id != static_cast<BuildObjectId>(-1)
 				&& getBuildObjectSystem().getBuildObject(object_id).build_part_ids.size() > 0;

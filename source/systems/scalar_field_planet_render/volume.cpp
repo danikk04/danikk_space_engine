@@ -89,7 +89,7 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		const auto candidates = planet.terrain_edits.collectIntersectingEdits(center - half_extent, center + half_extent);
 		for(const PlanetTerrainEditReference& candidate : candidates)
 		{
-			const PlanetTerrainEdit& edit = (*planet.terrain_edits.pool)[candidate.edit_id];
+			const PlanetTerrainEdit& edit = planet.terrain_edits.records[candidate.edit_id];
 			if(edit.getForce() > 0.0 && !edit.hasMaterialOverride())
 			{
 				markAffectedSamples({edit.getCenter(), edit.getRadius()}, center, basis, step, excavated);

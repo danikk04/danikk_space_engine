@@ -22,7 +22,7 @@ namespace danikk_space_engine
 					: radius * 2.0;
 				for(PlanetTerrainEditId edit_id : edits.iterateRay(glm::dvec3(0.0), direction, maximum_distance))
 				{
-					surface_radius = (*edits.pool)[edit_id].applyToSurfaceRadius(direction, surface_radius);
+					surface_radius = edits.records[edit_id].applyToSurfaceRadius(direction, surface_radius);
 				}
 			}
 			return surface_radius;

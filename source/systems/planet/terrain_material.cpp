@@ -44,7 +44,7 @@ namespace danikk_space_engine
 			// The last applicable fill wins. Visit it first so earlier edits cannot overwrite it.
 			for(size_t candidate = candidates.size(); candidate > 0; --candidate)
 			{
-				const PlanetTerrainEdit& edit = (*edits.pool)[candidates[candidate - 1].edit_id];
+				const PlanetTerrainEdit& edit = edits.records[candidates[candidate - 1].edit_id];
 				if(!edit.hasMaterialOverride())
 				{
 					continue;
@@ -93,7 +93,7 @@ namespace danikk_space_engine
 		{
 			for(PlanetTerrainEditId edit_id : planet.terrain_edits.iteratePoint(position))
 			{
-				material = (*planet.terrain_edits.pool)[edit_id].applyToMaterial(position, material);
+				material = planet.terrain_edits.records[edit_id].applyToMaterial(position, material);
 			}
 		}
 		return material;

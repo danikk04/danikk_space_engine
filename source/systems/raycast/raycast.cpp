@@ -46,8 +46,7 @@ namespace danikk_space_engine
 	RaycastHit RaycastSystem::cast(const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
 		PROFILER_WATCH();
-		const auto& body_ids = getWorldBodySystem().getUsedWorldBodyIds();
-		return castBodies(body_ids.begin(), body_ids.size(), origin, direction, max_distance);
+		return castBodies(0, UINT32_MAX, origin, direction, max_distance);
 	}
 
 	RaycastHit RaycastSystem::castBody(WorldBodyId body_id, const glm::dvec3& origin,
@@ -55,7 +54,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		if(!getWorldBodySystem().isWorldBodyActive(body_id)) return RaycastHit{};
-		return castBodies(&body_id, 1, origin, direction, max_distance);
+		return castBodies(body_id, body_id + 1, origin, direction, max_distance);
 	}
 
 	/** @brief Finds a sign change in the planet density field and estimates its surface normal. */
@@ -127,19 +126,18 @@ namespace danikk_space_engine
 	}
 
 	/**
-		 * @brief Traverses octree point candidates and records the nearest scalar-field or BuildPart hit.
+	 * @brief Finds the nearest terrain or BuildPart hit among active bodies in an ID range.
 	 *
-	 * Planet bodies use a sphere test followed by 3D DDA through crossed grid cells. Other
-		 * bodies scan their point IDs. Planet terrain is sampled from the scalar field; BuildParts
-		 * are tested against their component-defined triangles.
-	 * @param body_ids IDs of active bodies to query.
-	 * @param body_count Number of body IDs in the range.
+	 * Planet terrain is sampled from the scalar field inside a bounding sphere.
+	 * BuildParts are tested against their geometry triangles.
+	 * @param first_body_id Lowest body ID to query.
+	 * @param end_body_id Exclusive upper bound of body IDs to query.
 	 * @param origin Ray origin in world coordinates.
 	 * @param direction Ray direction, normalized internally.
 	 * @param max_distance Maximum accepted distance in world units.
 	 * @return Nearest hit or a default miss result.
 	 */
-	RaycastHit RaycastSystem::castBodies(const WorldBodyId* body_ids, size_t body_count,
+	RaycastHit RaycastSystem::castBodies(WorldBodyId first_body_id, WorldBodyId end_body_id,
 		const glm::dvec3& origin, const vec3& direction, float max_distance) const
 	{
 		const WorldBodySystem& world_body = getWorldBodySystem();
@@ -151,9 +149,9 @@ namespace danikk_space_engine
 		const vec3 normalized_direction = direction / direction_length;
 		float nearest_distance = max_distance;
 
-		for(size_t body_index = 0; body_index < body_count; ++body_index)
+		for(WorldBodyId body_id = world_body.findActiveWorldBodyId(first_body_id); body_id < end_body_id;
+			body_id = world_body.findActiveWorldBodyId(body_id + 1))
 		{
-			const WorldBodyId body_id = body_ids[body_index];
 			const WorldBody& body = world_body.getWorldBody(body_id);
 			const PlanetData* planet = planets.findPlanetByWorldBodyId(body_id);
 			const glm::dquat body_rotation = body.rotation;
@@ -170,9 +168,9 @@ namespace danikk_space_engine
 				double broadphase_radius = planet_settings.radius + 11000.0;
 				for(PlanetTerrainEditId edit_id : planet->terrain_edits.ids)
 				{
-					if(!planet->terrain_edits.pool->isActive(edit_id)) continue;
+					if(!planet->terrain_edits.records.isOccupied(edit_id)) continue;
 					broadphase_radius = glm::max(broadphase_radius,
-						(*planet->terrain_edits.pool)[edit_id].getMaximumRadiusFromOrigin(1.0));
+						planet->terrain_edits.records[edit_id].getMaximumRadiusFromOrigin(1.0));
 				}
 				double terrain_interval_start = 0.0;
 				double terrain_interval_end = 0.0;

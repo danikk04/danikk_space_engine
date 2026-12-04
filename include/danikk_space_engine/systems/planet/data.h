@@ -1,5 +1,7 @@
 #pragma once
 
+#include <danikk_framework/dynamic_sparse_array.h>
+
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -90,8 +92,8 @@ namespace danikk_space_engine
 		static constexpr double minimum_cell_size = 4.0;
 		static constexpr size_t split_edit_threshold = 8;
 
-		std::shared_ptr<PlanetTerrainEditPool> pool =
-			std::make_shared<PlanetTerrainEditPool>("PlanetTerrainEdit");
+		danikk_framework::DynamicSparseArray<PlanetTerrainEdit> records;
+		/** @brief Active edit IDs in application order, independent of slot reuse. */
 		DynamicArray<PlanetTerrainEditId> ids;
 		DynamicArray<PlanetTerrainEditLocation> locations;
 		uint64 next_order = 0;
