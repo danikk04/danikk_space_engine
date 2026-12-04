@@ -145,6 +145,11 @@ namespace danikk_space_engine
 		glfwMakeContextCurrent(handle);
 	}
 
+	void Window::setVsync(bool enabled)
+	{
+		glfwSwapInterval(enabled ? 1 : 0);
+	}
+
 	void Window::releaseContext()
 	{
 		glfwMakeContextCurrent(nullptr);

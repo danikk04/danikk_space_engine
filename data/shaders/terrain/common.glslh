@@ -8,7 +8,7 @@ layout(location = 0) out vec4 out_color;
 // Layout shared with ScalarFieldPlanetRenderSystem. Origins are in local sample units.
 const float transition_cells = 1.0;
 // 7/4 bounds sqrt(3), with one extra sample for a clipped endpoint.
-const int maximum_steps = (7 * detail_edge + 1) / 2 + 3 * detail_side + 2;
+const int maximum_steps = (7 * max(cells_per_lod, planet_cells_per_axis) + 1) / 2 + 1;
 int nextReadyLod(int lod)
 {
 	for(int next = lod + 1; next < lod_count; ++next)

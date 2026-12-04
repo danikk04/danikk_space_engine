@@ -28,6 +28,10 @@ namespace danikk_space_engine
 		DefaultCameraPosition default_camera_position = DefaultCameraPosition::sky;
 		/** @brief Minimum average or peak watched-scope time to include in frame and tick reports, in milliseconds. */
 		float minimum_profile_time_ms = 1.0f;
+		/** @brief Synchronizes buffer swaps with the display refresh when enabled. */
+		bool vsync = false;
+		/** @brief Software frame-rate limit in frames per second. Zero disables the limit. */
+		uint32 max_fps = 0;
 	};
 
 	/**
@@ -37,7 +41,7 @@ namespace danikk_space_engine
 	 * values unchanged for absent keys and creates a zero-byte file when none exists;
 	 * on the normal first application start those values are the Settings defaults.
 	 * The keys are `show_world_body_preview`,
-	 * `default_camera_position` (`sky` or `ground`), and
+	 * `default_camera_position` (`sky` or `ground`), `vsync` (defaults to false), `max_fps` (defaults to 0), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0 and applies independently to the frame and tick profilers). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.
 	 * Old terrain renderer keys are accepted when reading and omitted when saving.

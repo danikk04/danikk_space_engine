@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <danikk_framework/log.h>
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
 
@@ -10,6 +11,17 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::generateLod(void* argument)
 	{
 		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
+		if(job.lod_index == planet_lod_slot)
+		{
+			job.density.resize(planet_sample_count * 2);
+			job.gradient.resize(planet_sample_count * 4);
+			constexpr int planet_block_count = planet_blocks_per_axis * planet_blocks_per_axis * planet_blocks_per_axis;
+			for(int index = 0; index < planet_block_count; ++index)
+			{
+				generateLodBlock(job, blockPosition(index, planet_blocks_per_axis));
+			}
+			return;
+		}
 		for(int index = 0; index < block_count; ++index)
 		{
 			if((job.blocks_to_generate & (uint32(1) << index)) != 0)
@@ -22,113 +34,58 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::generateLodBlock(LodGenerationJob& job, const glm::ivec3& block)
 	{
 		const glm::ivec3 destination = block * samples_per_block;
-		const glm::dvec3 grid_first = job.target_center_block * double(samples_per_block) + glm::dvec3(destination) - (half_side + block_halo);
-		DynamicArray<uint16> density;
-		DynamicArray<uint16> ocean_depths;
-		DynamicArray<uint8> material_ids;
-		DynamicArray<uint16> gradient;
-		sampleLodBlock(job, grid_first, density, ocean_depths, material_ids, gradient);
-		// The halo supplies neighbors for central differences and material classification.
-		const glm::ivec3 source(block_halo);
-		copyLodBlock(job.density, samples_per_lod, destination, density, block_sample_side, source);
-		copyLodBlock(job.ocean_floor_depth, samples_per_lod, destination, ocean_depths, block_sample_side, source);
-		copyLodBlock(job.materials, samples_per_lod, destination, material_ids, block_sample_side, source);
-		copyLodBlock(job.gradient, samples_per_lod, destination, gradient, block_sample_side, source, 3);
-	}
-
-	uint32 ScalarFieldPlanetRenderSystem::sampleLodBlock(LodGenerationJob& job, const glm::dvec3& grid_first,
-		DynamicArray<uint16>& density, DynamicArray<uint16>& ocean_depths, DynamicArray<uint8>& material_ids, DynamicArray<uint16>& gradient)
-	{
+		const bool global = job.lod_index == planet_lod_slot;
+		const double extent = global ? planet_half_side : half_side;
+		const glm::dvec3 grid_first = job.target_center_block * double(samples_per_block) + glm::dvec3(destination) - (extent + block_halo);
 		const glm::dvec3 first_position = job.terrain_basis * (grid_first * job.step);
 		const glm::dvec3 block_center = first_position + job.terrain_basis * glm::dvec3((block_sample_side - 1) * 0.5 * job.step);
-		density.resize(block_sample_count, uint16(0));
-		ocean_depths.resize(block_sample_count, uint16(0));
-		material_ids.resize(block_sample_count, uint8(0));
+		DynamicArray<uint16> density(block_sample_count, uint16(0));
+		DynamicArray<uint16> ocean_depths(block_sample_count, uint16(0));
+		DynamicArray<uint8> material_ids(block_sample_count, uint8(0));
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(job.planet->settings_id);
 		const bool remove_radial_density = job.step >= radial_density_step;
+		const double block_extent = glm::length(glm::dvec3((block_sample_side - 1) * 0.5 * job.step));
+		if(global && remove_radial_density && std::abs(glm::length(block_center) - settings.radius) > terrainReliefBound(settings) + block_extent
+			&& job.planet->terrain_edits.collectIntersectingEdits(block_center - block_extent, block_center + block_extent).empty())
+		{
+			return;
+		}
 		DynamicArray<uint16> density_residual;
 		if(remove_radial_density)
 		{
 			density_residual.resize(block_sample_count, uint16(0));
 		}
-		const bool detailed = job.lod_index == 0;
-		const double extent = glm::length(glm::dvec3(samples_per_block * 0.5 * job.step));
-		const double center_depth = settings.radius - glm::length(block_center);
-		const double min_depth = glm::max(0.0, center_depth - extent - 0.01);
-		const double max_depth = center_depth + extent + 0.01;
-		constexpr int first_core_sample = block_halo;
-		constexpr int last_core_sample = block_halo + samples_per_block;
 		int terrain_density_state = 0;
-		float minimum_floor = 65504.0f;
-		float maximum_floor = -65504.0f;
-
-		for(int pass = detailed ? 0 : 1; pass < 2; ++pass)
+		for(int z = 0; z < block_sample_side; ++z)
 		{
-			const bool faces_only = pass == 0;
-			const bool ocean_only = detailed && !faces_only && terrain_density_state != mixed_density;
-			if(ocean_only && max_depth < 0.0)
+			for(int y = 0; y < block_sample_side; ++y)
 			{
-				return uint32(terrain_density_state);
-			}
-
-			const int first = faces_only || ocean_only ? first_core_sample : 0;
-			const int last = faces_only || ocean_only ? last_core_sample : block_sample_side - 1;
-			for(int z = first; z <= last; ++z)
-			{
-				for(int y = first; y <= last; ++y)
+				for(int x = 0; x < block_sample_side; ++x)
 				{
-					const bool edge_row = y == first_core_sample || y == last_core_sample
-						|| z == first_core_sample || z == last_core_sample;
-					const int stride = faces_only && !edge_row ? samples_per_block : 1;
-					for(int x = first; x <= last; x += stride)
+					const size_t sample = blockSampleIndex(x, y, z);
+					const glm::dvec3 position = job.terrain_basis * ((grid_first + glm::dvec3(x, y, z)) * job.step);
+					double surface_density = 0.0;
+					const double terrain_density = PlanetSystem::sampleDensity(*job.planet, position,
+						PlanetTerrainMode::cave_field_with_edits, job.step, &surface_density);
+					const double sea_depth = settings.radius - glm::length(position);
+					// Store the signed depth of the original ocean floor below sea level.
+					// Removing radial distance preserves shallow water even in coarse LODs.
+					const double ocean_floor_depth = sea_depth - surface_density;
+					density[sample] = encodeDensity(terrain_density, job.step);
+					ocean_depths[sample] = encodeDensity(ocean_floor_depth, job.step);
+					if(remove_radial_density)
 					{
-						const bool in_core = x >= first_core_sample && x <= last_core_sample
-							&& y >= first_core_sample && y <= last_core_sample
-							&& z >= first_core_sample && z <= last_core_sample;
-						const bool on_face = in_core && (edge_row || x == first_core_sample || x == last_core_sample);
-						if(detailed && !faces_only && on_face)
-						{
-							continue;
-						}
-						const size_t sample = blockSampleIndex(x, y, z);
-						const glm::dvec3 position = job.terrain_basis * ((grid_first + glm::dvec3(x, y, z)) * job.step);
-						const double sea_depth = settings.radius - glm::length(position);
-						double surface_density = 0.0;
-						const PlanetTerrainMode mode = ocean_only ? PlanetTerrainMode::heightmap : PlanetTerrainMode::cave_field_with_edits;
-						const double terrain_density = PlanetSystem::sampleDensity(*job.planet, position, mode, job.step, &surface_density);
-						// Store the signed depth of the original ocean floor below sea level.
-						const double ocean_floor_depth = sea_depth - surface_density;
-						ocean_depths[sample] = encodeDensity(ocean_floor_depth, job.step);
-						if(in_core)
-						{
-							const float floor = glm::unpackHalf1x16(ocean_depths[sample]);
-							minimum_floor = glm::min(minimum_floor, floor);
-							maximum_floor = glm::max(maximum_floor, floor);
-						}
-						if(ocean_only)
-						{
-							continue;
-						}
-						const uint16 encoded = encodeDensity(terrain_density, job.step);
-						density[sample] = encoded;
-						if(faces_only)
-						{
-							// Treat a common sign on all faces as uniform, even if a cavity is enclosed.
-							terrain_density_state |= (encoded & 0x7fffu) <= 0x0010u ? mixed_density : densityState(encoded);
-						}
-						if(remove_radial_density)
-						{
-							density_residual[sample] = encodeDensity(terrain_density - sea_depth, job.step);
-						}
-						if(sea_depth > 0.0 && sea_depth < ocean_floor_depth && terrain_density < 0.0)
-						{
-							material_ids[sample] = static_cast<uint8>(default_materials::water);
-						}
+						density_residual[sample] = encodeDensity(terrain_density - sea_depth, job.step);
+					}
+					terrain_density_state |= densityState(density[sample]);
+					if(sea_depth > 0.0 && sea_depth < ocean_floor_depth && terrain_density < 0.0)
+					{
+						material_ids[sample] = static_cast<uint8>(default_materials::water);
 					}
 				}
 			}
 		}
-		if(terrain_density_state == mixed_density || job.lod_index != 0)
+		if(terrain_density_state == mixed_density)
 		{
 			const DynamicArray<uint8> empty_affected;
 			const DynamicArray<uint8> excavated = job.lod_index > 0
@@ -145,55 +102,38 @@ namespace danikk_space_engine
 			PlanetSystem::sampleMaterialChunk(*job.planet, first_position, glm::ivec3(block_sample_side),
 				job.step, PlanetTerrainMode::heightmap_with_edits, materials, first_changed, last_changed, mask, exterior, job.terrain_basis);
 		}
-		if(terrain_density_state == mixed_density || job.lod_index != 0)
+		DynamicArray<uint16> gradient;
+		buildBlockDensityGradient(density, gradient);
+		if(global)
 		{
-			buildBlockDensityGradient(density, gradient);
-		}
-		if(remove_radial_density)
-		{
-			density = static_cast<DynamicArray<uint16>&&>(density_residual);
-		}
-		uint32 water_state = 0;
-		if(max_depth >= 0.0 && maximum_floor * job.step > min_depth)
-		{
-			water_state = minimum_floor * job.step > max_depth + 0.01 ? detail_full_water : detail_water;
-		}
-		return uint32(terrain_density_state) | water_state;
-	}
-
-	void ScalarFieldPlanetRenderSystem::generateDetailBatch(void* argument)
-	{
-		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
-		const size_t sample_count = job.detail_blocks.size() * block_sample_count;
-		job.density.resize(sample_count);
-		job.ocean_floor_depth.resize(sample_count);
-		job.materials.resize(sample_count);
-		job.gradient.resize(sample_count * 3);
-		for(size_t i = 0; i < job.detail_blocks.size(); ++i)
-		{
-			DetailBlock& block = job.detail_blocks[i];
-			const glm::dvec3 first = block.coordinate * double(samples_per_block) - double(block_halo);
-			DynamicArray<uint16> density;
-			DynamicArray<uint16> ocean;
-			DynamicArray<uint8> materials;
-			DynamicArray<uint16> gradient;
-			block.entry = sampleLodBlock(job, first, density, ocean, materials, gradient);
-			const size_t offset = i * block_sample_count;
-			if((block.entry & 3u) == detail_mixed)
+			const DynamicArray<uint16>& stored_density = remove_radial_density ? density_residual : density;
+			for(int z = 0; z < samples_per_block; ++z)
 			{
-				std::copy_n(density.data(), block_sample_count, job.density.data() + offset);
-				std::copy_n(materials.data(), block_sample_count, job.materials.data() + offset);
-				std::copy_n(gradient.data(), block_sample_count * 3, job.gradient.data() + offset * 3);
+				for(int y = 0; y < samples_per_block; ++y)
+				{
+					for(int x = 0; x < samples_per_block; ++x)
+					{
+						const size_t from = blockSampleIndex(x + block_halo, y + block_halo, z + block_halo);
+						const size_t to = (size_t(destination.z + z) * planet_samples_per_axis + destination.y + y) * planet_samples_per_axis + destination.x + x;
+						job.density[to * 2] = stored_density[from];
+						job.density[to * 2 + 1] = ocean_depths[from];
+						std::copy_n(gradient.data() + from * 3, 3, job.gradient.data() + to * 4);
+						job.gradient[to * 4 + 3] = glm::packHalf1x16(float(material_ids[from]));
+					}
+				}
 			}
-			if((block.entry & detail_water) != 0)
-			{
-				std::copy_n(ocean.data(), block_sample_count, job.ocean_floor_depth.data() + offset);
-			}
+			return;
 		}
+		// The halo supplies neighbors for central differences and material classification.
+		const glm::ivec3 source(block_halo);
+		copyLodBlock(job.density, samples_per_lod, destination, remove_radial_density ? density_residual : density, block_sample_side, source);
+		copyLodBlock(job.ocean_floor_depth, samples_per_lod, destination, ocean_depths, block_sample_side, source);
+		copyLodBlock(job.materials, samples_per_lod, destination, material_ids, block_sample_side, source);
+		copyLodBlock(job.gradient, samples_per_lod, destination, gradient, block_sample_side, source, 3);
 	}
 
 	void ScalarFieldPlanetRenderSystem::scheduleLodGeneration(const PlanetData& planet, int index,
-		int lod_level, const glm::dvec3& center_block, const glm::dmat3& basis)
+		int lod_level, const glm::dvec3& center_block, const glm::dmat3& basis, bool reuse_blocks)
 	{
 		LodGenerationJob& job = lod_generation_jobs[index];
 		if(job.is_active)
@@ -208,11 +148,47 @@ namespace danikk_space_engine
 		job.step = lodStep(lod_level);
 		job.terrain_revision = planet.terrain_revision;
 		job.planet = &planet;
+		if(index == planet_lod_slot)
+		{
+			danikk_framework::formatLogInfo("Start planet terrain LOD generation: level=% planet=%", lod_level, planet.id);
+		}
+		else
+		{
+			danikk_framework::formatLogInfo("Start local terrain LOD generation: level=% planet=%", lod_level, planet.id);
+		}
+		if(index == planet_lod_slot)
+		{
+			job.task = danikk_framework::Task(&ScalarFieldPlanetRenderSystem::generateLod, &job);
+			job.is_active = true;
+			job.task.run();
+			return;
+		}
 		job.density.resize(lod_sample_count);
 		job.ocean_floor_depth.resize(lod_sample_count);
 		job.materials.resize(lod_sample_count);
 		job.gradient.resize(lod_sample_count * 3);
 		job.blocks_to_generate = all_lod_blocks;
+		if(reuse_blocks)
+		{
+			const LodWindow& resident = lod_windows[index];
+			const glm::dvec3 shift = center_block - resident.center_block;
+			for(int block_index = 0; block_index < block_count; ++block_index)
+			{
+				const glm::ivec3 block = blockPosition(block_index);
+				const glm::dvec3 old_block = glm::dvec3(block) + shift;
+				if(glm::any(glm::lessThan(old_block, glm::dvec3(0.0))) || glm::any(glm::greaterThanEqual(old_block, glm::dvec3(blocks_per_axis))))
+				{
+					continue;
+				}
+				const glm::ivec3 from = glm::ivec3(old_block) * samples_per_block;
+				const glm::ivec3 to = block * samples_per_block;
+				copyLodBlock(job.density, samples_per_lod, to, resident.density, samples_per_lod, from);
+				copyLodBlock(job.ocean_floor_depth, samples_per_lod, to, resident.ocean_floor_depth, samples_per_lod, from);
+				copyLodBlock(job.materials, samples_per_lod, to, resident.materials, samples_per_lod, from);
+				copyLodBlock(job.gradient, samples_per_lod, to, resident.gradient, samples_per_lod, from, 3);
+				job.blocks_to_generate &= ~(uint32(1) << block_index);
+			}
+		}
 
 		job.task = danikk_framework::Task(&ScalarFieldPlanetRenderSystem::generateLod, &job);
 		job.is_active = true;
@@ -241,7 +217,6 @@ namespace danikk_space_engine
 			if(!matches_pending_set)
 			{
 				job.planet_id = 0;
-				job.detail_blocks.clear();
 				job.density.clear();
 				job.ocean_floor_depth.clear();
 				job.materials.clear();

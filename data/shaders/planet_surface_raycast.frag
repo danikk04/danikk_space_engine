@@ -13,9 +13,11 @@ const float detail_fade_end = 2048.0;
 
 float rawTerrainDensity(int lod, vec3 position, vec3 ray_offset)
 {
-	vec3 texel = lod == 0 ? detailTexel(position, detailEntry(position)) : clamp(position, vec3(0.0), vec3(cells_per_lod));
+	vec3 texel = lodTexel(lod, position);
 	float step = lod_windows[lod].w;
-	float density = textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r * step;
+	float density = isDetailLod(lod) ? textureLod(density_atlas, (texel + 0.5) / vec3(textureSize(density_atlas, 0)), 0.0).r
+		: textureLod(planet_density_ocean, (texel + 0.5) / vec3(textureSize(planet_density_ocean, 0)), 0.0).r;
+	density *= step;
 	if(step >= radial_density_step)
 	{
 		// Reconstruct the curvature analytically so it matches the sea sphere between samples.
@@ -29,39 +31,19 @@ float rawTerrainDensity(int lod, vec3 position, vec3 ray_offset)
 
 vec3 rawGradient(int lod, vec3 position)
 {
-	vec3 texel = lod == 0 ? detailTexel(position, detailEntry(position)) : clamp(position, vec3(0.0), vec3(cells_per_lod));
-	return textureLod(gradient_atlas, (texel + 0.5) / vec3(textureSize(gradient_atlas, 0)), 0.0).rgb;
+	vec3 texel = lodTexel(lod, position);
+	return isDetailLod(lod) ? textureLod(gradient_atlas, (texel + 0.5) / vec3(textureSize(gradient_atlas, 0)), 0.0).rgb
+		: textureLod(planet_gradient_material, (texel + 0.5) / vec3(textureSize(planet_gradient_material, 0)), 0.0).rgb;
 }
 
 float traceDensity(int lod, int parent, vec3 ray_offset)
 {
 	vec3 position = lodPosition(lod, ray_offset);
-	if(lod == 0)
-	{
-		uint state = detailEntry(position) & 3u;
-		if(state == detail_pending)
-		{
-			return parent < lod_count ? rawTerrainDensity(parent, lodPosition(parent, ray_offset), ray_offset) : -1.0;
-		}
-		if(state == detail_empty || state == detail_solid)
-		{
-			float density = state == detail_empty ? -1.0 : 1.0;
-			if(parent < lod_count)
-			{
-				float weight = transitionWeight(lod, parent, position, ray_offset);
-				if(weight > 0.0)
-				{
-					return mix(density, rawTerrainDensity(parent, lodPosition(parent, ray_offset), ray_offset), weight);
-				}
-			}
-			return density;
-		}
-	}
 	float density = rawTerrainDensity(lod, position, ray_offset);
-	float weight = transitionWeight(lod, parent, position, ray_offset);
-	if(weight > 0.0)
+	if(parent < lod_count)
 	{
-		if(parent < lod_count)
+		float weight = transitionWeight(lod, parent, position, ray_offset);
+		if(weight > 0.0)
 		{
 			density = mix(density, rawTerrainDensity(parent, lodPosition(parent, ray_offset), ray_offset), weight);
 		}
@@ -80,17 +62,10 @@ struct SurfaceMaterialBlend
 
 SurfaceMaterialBlend surfaceMaterials(int lod, vec3 position)
 {
-	ivec3 atlas_origin = ivec3(0);
-	int side = cells_per_lod;
-	if(lod == 0)
-	{
-		atlas_origin = detailSlotOrigin(detailEntry(position));
-		position -= vec3(detailBlock(position) * samples_per_block);
-		side = samples_per_block;
-	}
+	int side = lodCellCount(lod);
 	position = clamp(position, vec3(0.0), vec3(side));
 	ivec3 cell = min(ivec3(position), ivec3(side - 1));
-	ivec3 first_texel = cell + atlas_origin;
+	ivec3 first_texel = cell + ivec3(0, 0, isDetailLod(lod) ? lod * samples_per_lod : 0);
 	vec3 fraction = position - vec3(cell);
 	float material_weights[9];
 	for(int material = 0; material < 9; ++material)
@@ -100,7 +75,8 @@ SurfaceMaterialBlend surfaceMaterials(int lod, vec3 position)
 	for(int corner = 0; corner < 8; ++corner)
 	{
 		ivec3 offset = ivec3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
-		uint id = texelFetch(material_atlas, first_texel + offset, 0).r;
+		uint id = isDetailLod(lod) ? texelFetch(material_atlas, first_texel + offset, 0).r
+			: uint(texelFetch(planet_gradient_material, first_texel + offset, 0).a);
 		if(id == 0u || id == 4u || id >= 9u)
 		{
 			continue;

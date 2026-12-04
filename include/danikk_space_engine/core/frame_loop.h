@@ -27,7 +27,6 @@ namespace danikk_space_engine
 		bool hasFailed();
 		void rethrowFailure();
 
-		float getTargetFrequencyHz() const;
 		float getMeasuredFrequencyHz() const;
 		uint64 getFrameCount() const;
 		uint32 getTimestampMs() const;
@@ -35,7 +34,6 @@ namespace danikk_space_engine
 	private:
 		void workerLoop(Runtime* runtime);
 
-		float target_frequency_hz;				/** Desired number of rendered frames per second. */
 		std::thread worker_thread;			/** Worker that executes Runtime::render() with the OpenGL context current. */
 		std::mutex mutex;					/** Protects shutdown state and worker exceptions. */
 		std::condition_variable condition;		/** Wakes the worker when shutdown is requested. */

@@ -14,7 +14,7 @@
 
 namespace danikk_space_engine
 {
-	FrameLoop::FrameLoop() : target_frequency_hz(60.0f), stop_requested(false), frame_count(0),
+	FrameLoop::FrameLoop() : stop_requested(false), frame_count(0),
 		measured_frequency_hz(0.0f), worker_exception(nullptr), timestamp_ms(0)
 	{
 	}
@@ -76,11 +76,6 @@ namespace danikk_space_engine
 		}
 	}
 
-	float FrameLoop::getTargetFrequencyHz() const
-	{
-		return target_frequency_hz;
-	}
-
 	float FrameLoop::getMeasuredFrequencyHz() const
 	{
 		return measured_frequency_hz.load();
@@ -105,19 +100,26 @@ namespace danikk_space_engine
 		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
 		auto sample_start = Clock::now();
 		uint64 sample_frame_count = 0;
-		const auto cycle_duration = std::chrono::duration_cast<Clock::duration>(
-			std::chrono::duration<double>(1.0 / target_frequency_hz));
-		auto next_cycle = sample_start;
+		const uint32 max_fps = runtime->getTargetFPS();
+		const auto cycle_duration = max_fps == 0 ? Clock::duration::zero()
+			: std::chrono::ceil<Clock::duration>(std::chrono::duration<double>(1.0 / max_fps));
+		bool swap_interval_configured = false;
 		std::unique_lock lock(mutex);
 		while(!stop_requested)
 		{
 			lock.unlock();
+			const auto frame_start = Clock::now();
 			std::exception_ptr failure;
 			Window& window = getWindow();
 			profiler.beginCycle();
 			try
 			{
 				window.makeContextCurrent();
+				if(!swap_interval_configured)
+				{
+					window.setVsync(settings.vsync);
+					swap_interval_configured = true;
+				}
 				const ivec2 framebuffer_size = window.getFramebufferSize();
 				glViewport(0, 0, framebuffer_size.x, framebuffer_size.y);
 				glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -154,12 +156,8 @@ namespace danikk_space_engine
 				sample_frame_count = completed_frame_count;
 				sample_start = now;
 			}
-			next_cycle += cycle_duration;
-			if(next_cycle <= now)
-			{
-				next_cycle = now + cycle_duration;
-			}
-			while(!stop_requested && Clock::now() < next_cycle)
+			const auto next_cycle = frame_start + cycle_duration;
+			while(!stop_requested && max_fps != 0 && Clock::now() < next_cycle)
 			{
 				condition.wait_until(lock, next_cycle);
 			}

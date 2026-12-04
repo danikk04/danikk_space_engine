@@ -26,7 +26,7 @@ namespace danikk_space_engine
 		float getTimeFactor() const;
 		uint32 getFPS() const;
 		uint32 getTPS() const;
-		float getTargetFPS() const;
+		uint32 getTargetFPS() const;
 		float getTargetFrameDelay() const;
 		uint64 frameCount() const;
 
@@ -35,6 +35,7 @@ namespace danikk_space_engine
 
 		Runtime();
 
+		uint32 max_fps = 0;	/** Configured frame-rate limit. Zero leaves rendering uncapped. */
 		FrameLoop frame_loop;
 		TickLoop tick_loop;
 	};

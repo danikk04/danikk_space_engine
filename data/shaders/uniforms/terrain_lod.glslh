@@ -1,12 +1,11 @@
-layout(location = 26) uniform vec4 lod_windows[2];
-layout(location = 57) uniform int lod_states[2];
+layout(location = 26) uniform vec4 lod_windows[16];
+layout(location = 57) uniform int lod_states[16];
 layout(location = 89) uniform int first_raycast_lod;
 layout(location = 90) uniform int lod_count;
-layout(location = 91) uniform vec3 lod_minimums[2];
-layout(location = 123) uniform vec3 lod_maximums[2];
+layout(location = 91) uniform vec3 lod_minimums[16];
+layout(location = 123) uniform vec3 lod_maximums[16];
 layout(location = 155) uniform float terrain_ray_distance;
 layout(location = 157) uniform float camera_sea_altitude;
 layout(location = 162) uniform vec3 distant_material_colors[9];
 layout(location = 171) uniform mat3 terrain_basis;
-layout(location = 176) uniform ivec3 detail_ring_origin;
-layout(binding = 15) uniform usampler3D detail_block_table;
+layout(location = 187) uniform float terrain_outer_altitude;

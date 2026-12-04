@@ -58,13 +58,15 @@ namespace danikk_space_engine
 		cwdToExd();
 		formatLogInfo("CWD : %", getExecutableDirectory().c_string());
 
+		config.load();
+		max_fps = settings.max_fps;
 		Window& window = getWindow();
 		launchCheckRSSDiff(window.init());
+		window.setVsync(settings.vsync);
 		launchCheckRSSDiff(window.initGraphicsApi());
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
-		config.load();
 		launchCheckRSSDiff(getStaticAssetCollection().load());
 		launchCheckRSSDiff(getMinecraftSkinCollection().load());
 		launchCheckRSSDiff(loadMaterials());
@@ -230,9 +232,9 @@ namespace danikk_space_engine
 		return static_cast<uint32>(tick_loop.getMeasuredFrequencyHz() + 0.5f);
 	}
 
-	float Runtime::getTargetFPS() const
+	uint32 Runtime::getTargetFPS() const
 	{
-		return frame_loop.getTargetFrequencyHz();
+		return max_fps;
 	}
 
 	float Runtime::getTargetFrameDelay() const

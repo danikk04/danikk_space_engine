@@ -56,6 +56,8 @@ namespace danikk_space_engine
 		values.bind("planet_mesh_generator", this, &ignoreRemovedSetting);
 		values.bind("planet_render_mode", this, &ignoreRemovedSetting);
 		values.bind("minimum_average_profile_time_ms", settings.minimum_profile_time_ms);
+		values.bind("vsync", settings.vsync);
+		values.bind("max_fps", settings.max_fps);
 	}
 
 	/**
@@ -126,6 +128,8 @@ namespace danikk_space_engine
 			<< (settings.default_camera_position == DefaultCameraPosition::ground ? "ground" : "sky") << '\n';
 		contents << "minimum_average_profile_time_ms="
 			<< settings.minimum_profile_time_ms << '\n';
+		contents << "vsync=" << (settings.vsync ? "true" : "false") << '\n';
+		contents << "max_fps=" << static_cast<uint64>(settings.max_fps) << '\n';
 
 		std::FILE* file = std::fopen(path.c_string(), "wb");
 		if(file == nullptr)

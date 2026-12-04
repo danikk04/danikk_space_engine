@@ -23,6 +23,8 @@ namespace danikk_space_engine
 		void setTitle(const String& title);
 		void setCursorCaptured(bool captured);
 		void makeContextCurrent();
+		/** Applies the swap interval while this window's OpenGL context is current. */
+		void setVsync(bool enabled);
 		void releaseContext();
 
 		ivec2 getWindowSize() const;

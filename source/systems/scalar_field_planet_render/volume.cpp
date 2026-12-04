@@ -158,9 +158,8 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		}
 	}
 
-	void uploadLodSamples(uint32 density_texture, uint32 ocean_floor_depth_texture, uint32 material_texture,
-		uint32 gradient_texture, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
-		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient)
+	void uploadPlanetLod(uint32 density_ocean_texture, uint32 gradient_material_texture,
+		const DynamicArray<uint16>& density_ocean, const DynamicArray<uint16>& gradient_material, int first_slice, int slice_count)
 	{
 		PROFILER_WATCH();
 		GLint old_alignment;
@@ -172,8 +171,29 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
+		const int side = planet_samples_per_axis;
+		const size_t offset = size_t(first_slice) * side * side;
+		glTextureSubImage3D(density_ocean_texture, 0, 0, 0, first_slice, side, side, slice_count, GL_RG, GL_HALF_FLOAT, density_ocean.data() + offset * 2);
+		glTextureSubImage3D(gradient_material_texture, 0, 0, 0, first_slice, side, side, slice_count, GL_RGBA, GL_HALF_FLOAT, gradient_material.data() + offset * 4);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, old_alignment);
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, old_row_length);
+		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, old_image_height);
+	}
+
+	void uploadLodSamples(uint32 density_texture, uint32 ocean_floor_depth_texture, uint32 material_texture,
+		uint32 gradient_texture, int lod, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
+		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient)
+	{
+		PROFILER_WATCH();
+		GLint old_alignment, old_row_length, old_image_height;
+		glGetIntegerv(GL_UNPACK_ALIGNMENT, &old_alignment);
+		glGetIntegerv(GL_UNPACK_ROW_LENGTH, &old_row_length);
+		glGetIntegerv(GL_UNPACK_IMAGE_HEIGHT, &old_image_height);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
 		const int side = samples_per_lod;
-		const int atlas_z = 0;
+		const int atlas_z = lod * side;
 		glTextureSubImage3D(density_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED, GL_HALF_FLOAT, density.data());
 		glTextureSubImage3D(ocean_floor_depth_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED, GL_HALF_FLOAT, ocean_floor_depth.data());
 		glTextureSubImage3D(material_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data());
