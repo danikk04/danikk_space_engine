@@ -1,4 +1,5 @@
 #include <danikk_space_engine/core/runtime.h>
+#include <danikk_space_engine/core/verbose.h>
 #include <danikk_space_engine/core/window.h>
 #include <glad/glad.h>
 
@@ -180,18 +181,20 @@ namespace danikk_space_engine
 	void GUISystem::recalculateLayout(GUIElementId id)
 	{
 		GUIElementData& element = getElement(id);
-		const bool should_log_recalc = element.flags.get(GUIElementFlags::absolute_recalc);
 		if(element.parent_id != no_gui_element)
 		{
 			GUIElementData& parent = getElement(element.parent_id);
 
 			element.screen_pos_px = parent.screen_pos_px + applyAnchor(element.offset_px, element.size_px, parent.size_px, element.anchor);
-			if(should_log_recalc)
+			if constexpr(verbose::gui_layout)
 			{
-				formatLogDebug("gui recalc name:% screen_pos_px:% % size_px:% % visible:%",
-					element.name, element.screen_pos_px.x, element.screen_pos_px.y,
-					element.size_px.x, element.size_px.y,
-					static_cast<uint32>(element.flags.get(GUIElementFlags::visible)));
+				if(element.flags.get(GUIElementFlags::absolute_recalc))
+				{
+					formatLogDebug("gui recalc name:% screen_pos_px:% % size_px:% % visible:%",
+						element.name, element.screen_pos_px.x, element.screen_pos_px.y,
+						element.size_px.x, element.size_px.y,
+						static_cast<uint32>(element.flags.get(GUIElementFlags::visible)));
+				}
 			}
 		}
 		element.flags.set(GUIElementFlags::absolute_recalc, false);

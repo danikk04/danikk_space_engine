@@ -1,3 +1,4 @@
+#include <danikk_space_engine/core/verbose.h>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -12,7 +13,6 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		constexpr bool enable_terrain_edit_save_logs = true;
 		constexpr uint32 terrain_edits_magic = 0x44504544u;
 		constexpr uint32 terrain_edits_version = 3;
 
@@ -84,8 +84,10 @@ namespace danikk_space_engine
 		}
 		if(!input)
 		{
-			if constexpr(enable_terrain_edit_save_logs)
+			if constexpr(verbose::terrain_edit_save)
+			{
 				formatLogInfo("Planet terrain edits not found: planet=%", planet_id);
+			}
 			return false;
 		}
 
@@ -96,12 +98,14 @@ namespace danikk_space_engine
 			|| header.planet_radius != planet_radius || header.noise_seed != noise_seed
 			|| header.edit_count > 1000000)
 		{
-			if constexpr(enable_terrain_edit_save_logs)
+			if constexpr(verbose::terrain_edit_save)
+			{
 				formatLogWarning(
 					"Planet terrain edits rejected: planet=% read_ok=% magic=% version=% count=% radius_match=% seed_match=%",
 					planet_id, static_cast<bool>(input), header.magic, header.version,
 					header.edit_count, header.planet_radius == planet_radius,
 					header.noise_seed == noise_seed);
+			}
 			return false;
 		}
 
@@ -112,9 +116,11 @@ namespace danikk_space_engine
 			PlanetTerrainEdit edit;
 			if(!edit.read(input, header.version))
 			{
-				if constexpr(enable_terrain_edit_save_logs)
+				if constexpr(verbose::terrain_edit_save)
+				{
 					formatLogWarning("Planet terrain edit record rejected: planet=% record=% of %",
 						planet_id, index, header.edit_count);
+				}
 				return false;
 			}
 			loaded_edits.push(edit);
@@ -136,9 +142,11 @@ namespace danikk_space_engine
 					std::filesystem::remove(previous_file_path, error);
 			}
 		}
-		if constexpr(enable_terrain_edit_save_logs)
+		if constexpr(verbose::terrain_edit_save)
+		{
 			formatLogInfo("Planet terrain edits loaded: planet=% count=% revision=%",
 				planet_id, planet.terrain_edits.ids.size(), planet.terrain_revision);
+		}
 		return true;
 	}
 
@@ -174,9 +182,11 @@ namespace danikk_space_engine
 				(*planet.terrain_edits.pool)[edit_id].write(output);
 		output.close();
 		if(!output) formatLogError("Unable to write terrain edits save: %", file_path.string().c_str());
-		else if constexpr(enable_terrain_edit_save_logs)
+		else if constexpr(verbose::terrain_edit_save)
+		{
 			formatLogInfo("Planet terrain edits saved: planet=% count=% revision=% path=%",
 				planet_id, planet.terrain_edits.ids.size(), planet.terrain_revision,
 				file_path.string().c_str());
+		}
 	}
 }

@@ -1,3 +1,4 @@
+#include <danikk_space_engine/core/verbose.h>
 #include <danikk_space_engine/core/runtime.h>
 #include <cmath>
 
@@ -15,11 +16,6 @@
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		constexpr bool enable_world_action_logs = true;
-	}
-
 	void ControllerSystem::handleModeInput()
 	{
 		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::slash))
@@ -185,11 +181,13 @@ namespace danikk_space_engine
 		if(mode == PlayerMode::god && !unit_selection_click
 			&& active_action.handler != nullptr && input.left_mouse_pressed)
 		{
-			if constexpr(enable_world_action_logs)
+			if constexpr(verbose::world_actions)
+			{
 				danikk_framework::formatLogInfo(
 					"World action used: id=% position=(%,%,%) hit=% terrain=%",
 					active_action_id, hit.position.x, hit.position.y, hit.position.z,
 					hit.hit, hit.hit_terrain);
+			}
 			getWorldActionSystem().apply(active_action_id, hit, build_part_size, build_part_rotation_step);
 		}
 	}

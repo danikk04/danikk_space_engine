@@ -1,3 +1,4 @@
+#include <danikk_space_engine/core/verbose.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/material.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -7,11 +8,6 @@
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		constexpr bool enable_terrain_edit_tool_logs = true;
-	}
-
 	/**
 	 * @brief Applies a six-metre-radius stone fill or terrain cut to a planet hit.
 	 * @param action Terrain action; only extrude and erase are recognized.
@@ -23,28 +19,34 @@ namespace danikk_space_engine
 	{
 		if(!hit.hit || hit.hit_build_part)
 		{
-			if constexpr(enable_terrain_edit_tool_logs)
+			if constexpr(verbose::terrain_edit_tool)
+			{
 				danikk_framework::formatLogInfo(
-				"Terrain tool ignored hit: hit=% terrain=% build_part=% action=%",
-				hit.hit, hit.hit_terrain, hit.hit_build_part, action_name);
+					"Terrain tool ignored hit: hit=% terrain=% build_part=% action=%",
+					hit.hit, hit.hit_terrain, hit.hit_build_part, action_name);
+			}
 			return WorldActionResult();
 		}
 		const PlanetId planet_id = hit.planet_id;
 		if(!getPlanetSystem().isPlanet(planet_id))
 		{
-			if constexpr(enable_terrain_edit_tool_logs)
+			if constexpr(verbose::terrain_edit_tool)
+			{
 				danikk_framework::formatLogWarning(
-				"Terrain tool hit has no valid planet: action=% planet=% body=% terrain=%",
-				action_name, planet_id, hit.body_id, hit.hit_terrain);
+					"Terrain tool hit has no valid planet: action=% planet=% body=% terrain=%",
+					action_name, planet_id, hit.body_id, hit.hit_terrain);
+			}
 			return WorldActionResult();
 		}
 		const bool applied = getPlanetSystem().editPlanetGround(
 			planet_id, hit.position, 6.0, material_id, 0.5f);
-		if constexpr(enable_terrain_edit_tool_logs)
+		if constexpr(verbose::terrain_edit_tool)
+		{
 			danikk_framework::formatLogInfo(
 				"Terrain edit result: action=% applied=% planet=% position=(%,%,%)",
 				action_name, applied, planet_id,
 				hit.position.x, hit.position.y, hit.position.z);
+		}
 		return WorldActionResult();
 	}
 
