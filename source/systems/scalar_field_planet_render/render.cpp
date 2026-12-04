@@ -111,8 +111,6 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::uploadPendingLodSamples()
 	{
-		const glm::ivec3 first(0);
-		const glm::ivec3 last(cells_per_lod);
 		for(int index = 0; index < active_lod_count; ++index)
 		{
 			LodWindow& lod = lod_windows[index];
@@ -121,8 +119,7 @@ namespace danikk_space_engine
 				continue;
 			}
 			uploadLodSamples(local_density_texture, ocean_floor_depth_texture, local_material_texture,
-				local_gradient_texture, index, first, last, lod.density, lod.ocean_floor_depth, lod.materials,
-				lod.gradient, first, last);
+				local_gradient_texture, index, lod.density, lod.ocean_floor_depth, lod.materials, lod.gradient);
 			lod.gpu_upload_pending = false;
 		}
 	}
@@ -133,10 +130,11 @@ namespace danikk_space_engine
 		CameraSystem& camera = getCameraSystem();
 		camera.setProjectionMode(CameraProjectionMode::near_clip, camera.near_clip_distance, camera.far_clip_distance);
 		glDepthRange(0.0, 1.0);
-		const PlanetData* planet = getPlanetSystem().findPlanet(sampled_planet_id);
 		GLint viewport[4];
 		glGetIntegerv(GL_VIEWPORT, viewport);
 		const glm::ivec2 viewport_size(viewport[2], viewport[3]);
+		std::unique_lock publication_lock(lodPublicationMutex());
+		const PlanetData* planet = getPlanetSystem().findPlanet(sampled_planet_id);
 		if(planet != nullptr && viewport_size.x > 0 && viewport_size.y > 0)
 		{
 			uploadPendingLodSamples();
@@ -165,12 +163,12 @@ namespace danikk_space_engine
 			glm::dvec3 parent_inner_minimum(0.0);
 			glm::dvec3 parent_inner_maximum(0.0);
 			const int planet_lod_level = planetLodLevel(planet_settings);
-			if(lod_windows[planet_lod_slot].density_state != 0)
+			if(lod_windows[planet_lod_slot].ready)
 			{
 				const double step = lodStep(planet_lod_level);
 				windows[planet_lod_slot] = glm::vec4(glm::vec3(camera_position / step + glm::dvec3(half_side)), static_cast<float>(step));
 				window_maximums[planet_lod_slot] = glm::vec3(cells_per_lod);
-				states[planet_lod_slot] = lod_windows[planet_lod_slot].density_state;
+				states[planet_lod_slot] = 1;
 				first_raycast_lod = planet_lod_slot;
 			}
 			const int local_lod_count = sampled_lod_base_level < 0
@@ -179,8 +177,8 @@ namespace danikk_space_engine
 			{
 				const LodWindow& lod = lod_windows[index];
 				const double step = lodStep(base_lod_level + index);
-				const glm::dvec3 offset = glm::transpose(terrain_basis) * (camera_position - lod.center);
-				if(lod.density_state == 0 || glm::any(glm::greaterThanEqual(glm::abs(offset), glm::dvec3(half_side * step))))
+				const glm::dvec3 offset = glm::transpose(terrain_basis) * (camera_position - lodWindowCenter(lod.center_block, terrain_basis, step));
+				if(!lod.ready || glm::any(glm::greaterThanEqual(glm::abs(offset), glm::dvec3(half_side * step))))
 				{
 					continue;
 				}
@@ -200,13 +198,14 @@ namespace danikk_space_engine
 				windows[index] = glm::vec4(glm::vec3(origin), static_cast<float>(step));
 				window_minimums[index] = glm::vec3(minimum);
 				window_maximums[index] = glm::vec3(maximum);
-				states[index] = lod.density_state;
+				states[index] = 1;
 				first_raycast_lod = index;
 				parent = index;
 				parent_inner_minimum = (minimum + glm::dvec3(transition_cells) - origin) * step;
 				parent_inner_maximum = (maximum - glm::dvec3(transition_cells) - origin) * step;
 			}
 
+			publication_lock.unlock();
 			resizeTerrainFramebuffer(glm::max(viewport_size / 2, glm::ivec2(1)));
 			glViewport(0, 0, terrain_framebuffer_size.x, terrain_framebuffer_size.y);
 			const GLfloat empty_color[4] = {};

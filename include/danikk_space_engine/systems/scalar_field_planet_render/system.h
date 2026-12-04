@@ -42,8 +42,8 @@ namespace danikk_space_engine
 		/** CPU-side samples and coverage state for one resident LOD window. */
 		struct LodWindow
 		{
-			/** Planet-local center of this window, in the current terrain basis. */
-			glm::dvec3 center = glm::dvec3(0.0);
+			/** Integer coordinates of the central block in the current terrain basis. */
+			glm::dvec3 center_block = glm::dvec3(0.0);
 			/** Encoded terrain density samples copied to the terrain density atlas. */
 			DynamicArray<uint16> density;
 			/** Encoded ocean floor depths ready for upload to the water atlas. */
@@ -52,8 +52,8 @@ namespace danikk_space_engine
 			DynamicArray<uint8> materials;
 			/** Packed density gradients corresponding to samples, copied to the gradient atlas. */
 			DynamicArray<uint16> gradient;
-			/** Bit mask for the combined terrain-and-fluid field; zero means invalid. */
-			int density_state = 0;
+			/** Whether the resident window contains a complete set of blocks. */
+			bool ready = false;
 			/** True after CPU samples are published and until render() uploads them to GPU atlases. */
 			bool gpu_upload_pending = false;
 		};
@@ -71,8 +71,10 @@ namespace danikk_space_engine
 			int lod_index = -1;
 			/** Absolute LOD level used to derive the sampling step. */
 			int lod_level = 0;
-			/** Planet-local center sampled by the job. */
-			glm::dvec3 center = glm::dvec3(0.0);
+			/** Integer coordinates of the central block being generated. */
+			glm::dvec3 target_center_block = glm::dvec3(0.0);
+			/** Mask of blocks that cannot be reused from the resident window. */
+			uint32 blocks_to_generate = 0;
 			/** Orientation of the cubic sample window. */
 			glm::dmat3 terrain_basis = glm::dmat3(1.0);
 			/** Distance in meters between neighboring scalar-field samples. */
@@ -89,8 +91,6 @@ namespace danikk_space_engine
 			DynamicArray<uint8> materials;
 			/** Worker output: packed density gradients used by the raycast shader for surface normals. */
 			DynamicArray<uint16> gradient;
-			/** Coverage classification for the combined terrain-and-fluid field. */
-			int density_state = 0;
 		};
 
 		/** Raycasts the active local terrain/material/gradient atlases into hit color and ray distance. */
@@ -154,9 +154,10 @@ namespace danikk_space_engine
 		void uploadPendingLodSamples();
 		/** Starts generation for one LOD slot unless its worker is already active. */
 		void scheduleLodGeneration(const PlanetData& planet, int lod, int lod_level,
-			const glm::dvec3& center, const glm::dmat3& basis);
+			const glm::dvec3& center_block, const glm::dmat3& basis, bool reuse_blocks);
 		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);
+		static void generateLodBlock(LodGenerationJob& job, const glm::ivec3& block);
 	};
 
 	ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();

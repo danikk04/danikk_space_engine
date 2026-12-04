@@ -68,7 +68,7 @@ namespace danikk_space_engine
 		}
 		GLint maximum_atlas_side = 0;
 		glGetIntegerv(GL_MAX_3D_TEXTURE_SIZE, &maximum_atlas_side);
-		const int required_volume_side = samples_per_lod * maximum_lod_count;
+		const int required_volume_side = samples_per_lod * active_lod_count;
 		if(maximum_atlas_side < required_volume_side)
 		{
 			danikk_space_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
@@ -92,7 +92,7 @@ namespace danikk_space_engine
 		const gl_point_index_t indices[] = {0, 1, 2};
 		fullscreen_mesh.setData(reinterpret_cast<const float*>(vertices), 3 * sizeof(DefaultVertex) / sizeof(float), indices, 3);
 		DefaultVertex::setAttributes();
-		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * maximum_lod_count);
+		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * active_lod_count);
 		allocateVolume(local_density_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(ocean_floor_depth_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(local_material_texture, GL_R8UI, GL_NEAREST, atlas_size);
@@ -155,6 +155,7 @@ namespace danikk_space_engine
 	void ScalarFieldPlanetRenderSystem::forgetPlanet(PlanetId planet_id)
 	{
 		waitForPlanetGeneration(planet_id);
+		const std::lock_guard publication_lock(lodPublicationMutex());
 		if(planet_id == sampled_planet_id)
 		{
 			resetWindow();

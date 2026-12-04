@@ -1,3 +1,5 @@
-const int samples_per_lod = 32;
+const int samples_per_block = 16;
+const int blocks_per_axis = 3;
+const int samples_per_lod = samples_per_block * blocks_per_axis;
 const int cells_per_lod = samples_per_lod - 1;
 const float water_trace_distance = 5.0;

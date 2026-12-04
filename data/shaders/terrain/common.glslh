@@ -7,10 +7,8 @@ layout(location = 0) out vec4 out_color;
 
 // Layout shared with ScalarFieldPlanetRenderSystem. Origins are in local sample units.
 const float transition_cells = 1.0;
-const int empty_density = 1;
-const int mixed_density = 3;
-// The longest chord is the diagonal of 31 cells, sampled every half cell.
-const int maximum_steps = 112;
+// 7/4 bounds sqrt(3), with one extra sample for a clipped endpoint.
+const int maximum_steps = (7 * cells_per_lod + 1) / 2 + 1;
 int nextReadyLod(int lod)
 {
 	for(int next = lod + 1; next < lod_count; ++next)

@@ -36,6 +36,7 @@ namespace danikk_space_engine
 				selected_height = height;
 			}
 		}
+		const std::lock_guard publication_lock(lodPublicationMutex());
 		if(selected_planet == nullptr)
 		{
 			if(sampled_planet_id != 0)
@@ -45,28 +46,25 @@ namespace danikk_space_engine
 			return;
 		}
 		const bool changed_planet = sampled_planet_id != selected_planet->id;
-		glm::dmat3 target_basis = terrain_basis;
-		if(changed_planet)
+		const int planet_lod_level = planetLodLevel(planets.getPlanetSettings(selected_planet->settings_id));
+		const int base_lod_level = glm::min(targetLodBaseLevel(selected_height), planet_lod_level);
+		const int local_lod_count = glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
+		glm::dmat3 target_basis = changed_planet ? glm::dmat3(1.0) : terrain_basis;
+		const double camera_radius = glm::length(window_center);
+		const glm::dvec3 radial_up = camera_radius > 1e-12 ? window_center / camera_radius : target_basis[1];
+		const double basis_alignment = std::cos(glm::radians(3.0));
+		if(changed_planet || sampled_lod_base_level < 0 || glm::dot(radial_up, target_basis[1]) < basis_alignment)
 		{
-			target_basis = makeTerrainBasis(window_center, glm::dmat3(1.0));
-		}
-		else
-		{
-			const double camera_radius = glm::length(window_center);
-			const glm::dvec3 radial_up = camera_radius > 1e-12 ? window_center / camera_radius : terrain_basis[1];
-			if(glm::dot(radial_up, terrain_basis[1]) < std::cos(glm::radians(3.0)))
-			{
-				target_basis = makeTerrainBasis(radial_up, terrain_basis);
-			}
+			const LodGenerationJob& pending = lod_generation_jobs[0];
+			const bool can_keep_pending_basis = local_lod_count > 0 && pending.planet_id == selected_planet->id
+				&& pending.lod_level == base_lod_level && glm::dot(radial_up, pending.terrain_basis[1]) >= basis_alignment;
+			target_basis = can_keep_pending_basis ? pending.terrain_basis : makeTerrainBasis(radial_up, target_basis);
 		}
 		if(changed_planet)
 		{
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
 		}
-		const int planet_lod_level = planetLodLevel(planets.getPlanetSettings(selected_planet->settings_id));
-		const int base_lod_level = glm::min(targetLodBaseLevel(selected_height), planet_lod_level);
-		const int local_lod_count = glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
 		pollLodGenerationJobs(*selected_planet);
 
 		LodGenerationJob& planet_job = lod_generation_jobs[planet_lod_slot];
@@ -79,9 +77,9 @@ namespace danikk_space_engine
 			{
 				publishLodSamples(planet_lod_slot);
 			}
-			else if(!matches || lod_windows[planet_lod_slot].density_state == 0)
+			else if(!matches || !lod_windows[planet_lod_slot].ready)
 			{
-				scheduleLodGeneration(*selected_planet, planet_lod_slot, planet_lod_level, glm::dvec3(0.0), glm::dmat3(1.0));
+				scheduleLodGeneration(*selected_planet, planet_lod_slot, planet_lod_level, glm::dvec3(0.0), glm::dmat3(1.0), false);
 			}
 		}
 
@@ -94,20 +92,16 @@ namespace danikk_space_engine
 		{
 			const LodWindow& lod = lod_windows[index];
 			const double step = lodStep(base_lod_level + index);
-			const glm::dvec3 offset = glm::abs(glm::transpose(target_basis) * (window_center - lod.center));
-			const bool keep_active_center = active_set_matches && lod.density_state != 0
-				&& !glm::any(glm::greaterThan(offset, glm::dvec3(movement_threshold * step)));
-			const glm::dvec3 center = keep_active_center
-				? lod.center : target_basis * (glm::round(glm::transpose(target_basis) * window_center / step) * step);
-			const bool active_window_is_current = keep_active_center;
+			const double block_side = samples_per_block * step;
+			const glm::dvec3 grid_camera = glm::transpose(target_basis) * window_center / block_side;
+			const glm::dvec3 center_block = glm::floor(grid_camera + glm::dvec3(0.5));
+			const bool active_window_is_current = active_set_matches && lod.ready && lod.center_block == center_block;
 			LodGenerationJob& job = lod_generation_jobs[index];
-			const bool job_matches_target = job.planet_id == selected_planet->id
+			const bool job_matches_set = job.planet_id == selected_planet->id
 				&& job.terrain_revision == selected_planet->terrain_revision
-				&& job.lod_level == base_lod_level + index && sameTerrainBasis(job.terrain_basis, target_basis)
-				&& glm::all(glm::equal(job.center, center));
-			const bool staged_samples_ready = !job.is_active && job_matches_target
-				&& job.density.size() == lod_sample_count && job.ocean_floor_depth.size() == lod_sample_count
-				&& job.materials.size() == lod_sample_count;
+				&& job.lod_level == base_lod_level + index && sameTerrainBasis(job.terrain_basis, target_basis);
+			const bool job_matches_target = job_matches_set && job.target_center_block == center_block;
+			const bool staged_samples_ready = !job.is_active && job_matches_set && job.density.size() == lod_sample_count;
 			if(active_window_is_current)
 			{
 				if(!job.is_active && job.planet_id != 0 && !job_matches_target)
@@ -120,8 +114,14 @@ namespace danikk_space_engine
 				}
 				continue;
 			}
-			if(staged_samples_ready)
+			if(staged_samples_ready && (job_matches_target || active_set_matches
+				|| glm::all(glm::lessThan(glm::abs(grid_camera - job.target_center_block), glm::dvec3(1.0)))))
 			{
+				if(active_set_matches)
+				{
+					publishLodSamples(index);
+					continue;
+				}
 				lod_has_staged_samples[index] = true;
 				continue;
 			}
@@ -135,7 +135,7 @@ namespace danikk_space_engine
 			job.ocean_floor_depth.clear();
 			job.materials.clear();
 			job.gradient.clear();
-			scheduleLodGeneration(*selected_planet, index, base_lod_level + index, center, target_basis);
+			scheduleLodGeneration(*selected_planet, index, base_lod_level + index, center_block, target_basis, active_set_matches && lod.ready);
 		}
 		if(all_lods_ready)
 		{
@@ -162,8 +162,8 @@ namespace danikk_space_engine
 		lod.ocean_floor_depth = static_cast<DynamicArray<uint16>&&>(job.ocean_floor_depth);
 		lod.materials = static_cast<DynamicArray<uint8>&&>(job.materials);
 		lod.gradient = static_cast<DynamicArray<uint16>&&>(job.gradient);
-		lod.center = job.center;
-		lod.density_state = job.density_state;
+		lod.center_block = job.target_center_block;
+		lod.ready = true;
 		lod.gpu_upload_pending = true;
 	}
 }
