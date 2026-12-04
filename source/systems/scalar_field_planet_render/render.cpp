@@ -36,6 +36,36 @@ namespace danikk_space_engine
 			return glm::min(camera_radius + outer_radius, camera_to_horizon + horizon_to_outer_surface);
 		}
 
+		int reclaimDetailSlot(DynamicArray<uint32>& entries, const glm::dvec3& center, const glm::dvec3& block)
+		{
+			const double distance = detailDistance(block - center);
+			for(int shell = detail_radius; shell > distance; --shell)
+			{
+				for(int z = -shell; z <= shell; ++z)
+				{
+					for(int y = -shell; y <= shell; ++y)
+					{
+						for(int x = -shell; x <= shell; ++x)
+						{
+							const glm::dvec3 offset(x, y, z);
+							if(detailDistance(offset) != shell)
+							{
+								continue;
+							}
+							uint32& entry = entries[detailIndex(center + offset)];
+							if(detailHasSlot(entry) && !detailIsDirty(entry))
+							{
+								const int slot = detailSlot(entry);
+								entry = detail_deferred;
+								return slot;
+							}
+						}
+					}
+				}
+			}
+			return -1;
+		}
+
 		void configureTerrainFramebuffer(uint32 framebuffer, uint32 color_texture, const glm::ivec2& size, uint32 water_texture = 0)
 		{
 			glTextureParameteri(color_texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -111,17 +141,114 @@ namespace danikk_space_engine
 
 	void ScalarFieldPlanetRenderSystem::uploadPendingLodSamples()
 	{
-		for(int index = 0; index < active_lod_count; ++index)
+		LodWindow& planet = lod_windows[planet_lod_slot];
+		if(planet.gpu_upload_pending)
 		{
-			LodWindow& lod = lod_windows[index];
-			if(!lod.gpu_upload_pending)
-			{
-				continue;
-			}
 			uploadLodSamples(local_density_texture, ocean_floor_depth_texture, local_material_texture,
-				local_gradient_texture, index, lod.density, lod.ocean_floor_depth, lod.materials, lod.gradient);
-			lod.gpu_upload_pending = false;
+				local_gradient_texture, planet.density, planet.ocean_floor_depth, planet.materials, planet.gradient);
+			planet.gpu_upload_pending = false;
 		}
+		uploadDetail();
+	}
+
+	void ScalarFieldPlanetRenderSystem::uploadDetail()
+	{
+		LodWindow& window = lod_windows[0];
+		LodGenerationJob& job = lod_generation_jobs[0];
+		if(!window.ready || (!window.gpu_upload_pending && (job.is_active || job.detail_blocks.isEmpty())))
+		{
+			return;
+		}
+		GLint alignment, row_length, image_height;
+		glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
+		glGetIntegerv(GL_UNPACK_ROW_LENGTH, &row_length);
+		glGetIntegerv(GL_UNPACK_IMAGE_HEIGHT, &image_height);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		if(!job.is_active && !job.detail_blocks.isEmpty())
+		{
+			if(job.planet_id == sampled_planet_id && job.terrain_revision == sampled_terrain_revision
+				&& sameTerrainBasis(job.terrain_basis, terrain_basis))
+			{
+				bool used[detail_slot_count] = {};
+				for(uint32 entry : detail_entries)
+				{
+					if(detailHasSlot(entry))
+					{
+						used[detailSlot(entry)] = true;
+					}
+				}
+				int slot = 0;
+				glPixelStorei(GL_UNPACK_ROW_LENGTH, block_sample_side);
+				glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, block_sample_side);
+				for(size_t i = 0; i < job.detail_blocks.size(); ++i)
+				{
+					const DetailBlock& block = job.detail_blocks[i];
+					if(!detailContains(window.center_block, block.coordinate))
+					{
+						continue;
+					}
+					uint32& resident_entry = detail_entries[detailIndex(block.coordinate)];
+					const int resident_slot = detailHasSlot(resident_entry) ? detailSlot(resident_entry) : -1;
+					uint32 entry = block.entry;
+					const bool mixed = (entry & 3u) == detail_mixed;
+					const bool water = (entry & detail_water) != 0;
+					if(mixed || water)
+					{
+						int available_slot = resident_slot;
+						if(available_slot < 0)
+						{
+							while(slot < detail_slot_count && used[slot])
+							{
+								++slot;
+							}
+							available_slot = slot < detail_slot_count ? slot++ : reclaimDetailSlot(detail_entries, window.center_block, block.coordinate);
+						}
+						if(available_slot < 0)
+						{
+							resident_entry = detail_deferred;
+							continue;
+						}
+						used[available_slot] = true;
+						const int side = detail_slot_side;
+						const int x = available_slot % slots_per_axis * side;
+						const int y = available_slot / slots_per_axis % slots_per_axis * side;
+						const int z = samples_per_lod + available_slot / (slots_per_axis * slots_per_axis) * side;
+						const size_t offset = i * block_sample_count + blockSampleIndex(block_halo, block_halo, block_halo);
+						if(mixed)
+						{
+							glTextureSubImage3D(local_density_texture, 0, x, y, z, side, side, side, GL_RED, GL_HALF_FLOAT, job.density.data() + offset);
+							glTextureSubImage3D(local_material_texture, 0, x, y, z, side, side, side, GL_RED_INTEGER, GL_UNSIGNED_BYTE, job.materials.data() + offset);
+							glTextureSubImage3D(local_gradient_texture, 0, x, y, z, side, side, side, GL_RGB, GL_HALF_FLOAT, job.gradient.data() + offset * 3);
+						}
+						if(water)
+						{
+							glTextureSubImage3D(ocean_floor_depth_texture, 0, x, y, z, side, side, side, GL_RED, GL_HALF_FLOAT, job.ocean_floor_depth.data() + offset);
+						}
+						entry |= uint32(available_slot) << detail_slot_shift;
+					}
+					else if(resident_slot >= 0)
+					{
+						used[resident_slot] = false;
+						slot = glm::min(slot, resident_slot);
+					}
+					resident_entry = entry;
+				}
+			}
+			job.detail_blocks.clear();
+		}
+		// Publish table entries after any new slots they reference have been uploaded.
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
+		uint32 gpu_entries[detail_count];
+		for(size_t i = 0; i < detail_entries.size(); ++i)
+		{
+			gpu_entries[i] = detail_entries[i] & ~(detail_dirty | detail_deferred);
+		}
+		glTextureSubImage3D(detail_table_texture, 0, 0, 0, 0, detail_side, detail_side, detail_side, GL_RED_INTEGER, GL_UNSIGNED_INT, gpu_entries);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, row_length);
+		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, image_height);
+		window.gpu_upload_pending = false;
 	}
 
 	void ScalarFieldPlanetRenderSystem::render()
@@ -152,16 +279,13 @@ namespace danikk_space_engine
 			const bool camera_inside_terrain = getPlanetSystem().getPlanetDensity(planet->id, camera_position,
 				PlanetTerrainMode::cave_field_with_edits) > 0.0;
 			const double terrain_ray_distance = terrainRayDistance(*planet, planet_settings, camera_position);
-			const int base_lod_level = glm::max(sampled_lod_base_level, 0);
 			constexpr int lod_count = active_lod_count;
 			glm::vec4 windows[maximum_lod_count] = {};
 			glm::vec3 window_minimums[maximum_lod_count] = {};
 			glm::vec3 window_maximums[maximum_lod_count] = {};
 			GLint states[maximum_lod_count] = {};
 			int first_raycast_lod = lod_count;
-			int parent = lod_count;
-			glm::dvec3 parent_inner_minimum(0.0);
-			glm::dvec3 parent_inner_maximum(0.0);
+			glm::ivec3 detail_ring_origin(0);
 			const int planet_lod_level = planetLodLevel(planet_settings);
 			if(lod_windows[planet_lod_slot].ready)
 			{
@@ -171,38 +295,20 @@ namespace danikk_space_engine
 				states[planet_lod_slot] = 1;
 				first_raycast_lod = planet_lod_slot;
 			}
-			const int local_lod_count = sampled_lod_base_level < 0
-				? 0 : glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
-			for(int index = local_lod_count - 1; index >= 0; --index)
+			const LodWindow& detail = lod_windows[0];
+			if(detail.ready)
 			{
-				const LodWindow& lod = lod_windows[index];
-				const double step = lodStep(base_lod_level + index);
-				const glm::dvec3 offset = glm::transpose(terrain_basis) * (camera_position - lodWindowCenter(lod.center_block, terrain_basis, step));
-				if(!lod.ready || glm::any(glm::greaterThanEqual(glm::abs(offset), glm::dvec3(half_side * step))))
+				const glm::dvec3 first_block = detail.center_block - double(detail_radius);
+				const glm::dvec3 origin = glm::transpose(terrain_basis) * camera_position - first_block * double(samples_per_block);
+				if(glm::all(glm::greaterThanEqual(origin, glm::dvec3(0.0)))
+					&& glm::all(glm::lessThan(origin, glm::dvec3(detail_side * samples_per_block))))
 				{
-					continue;
+					windows[0] = glm::vec4(glm::vec3(origin), 1.0f);
+					window_maximums[0] = glm::vec3(detail_side * samples_per_block);
+					detail_ring_origin = detailTablePosition(first_block);
+					states[0] = 1;
+					first_raycast_lod = 0;
 				}
-				const glm::dvec3 origin = offset / step + glm::dvec3(half_side);
-				glm::dvec3 minimum(0.0);
-				glm::dvec3 maximum(cells_per_lod);
-				if(parent < lod_count)
-				{
-					// Restrict the child to the region where the parent's raw field is used.
-					minimum = glm::max(minimum, origin + parent_inner_minimum / step);
-					maximum = glm::min(maximum, origin + parent_inner_maximum / step);
-					if(glm::any(glm::greaterThanEqual(minimum, origin)) || glm::any(glm::lessThanEqual(maximum, origin)))
-					{
-						continue;
-					}
-				}
-				windows[index] = glm::vec4(glm::vec3(origin), static_cast<float>(step));
-				window_minimums[index] = glm::vec3(minimum);
-				window_maximums[index] = glm::vec3(maximum);
-				states[index] = 1;
-				first_raycast_lod = index;
-				parent = index;
-				parent_inner_minimum = (minimum + glm::dvec3(transition_cells) - origin) * step;
-				parent_inner_maximum = (maximum - glm::dvec3(transition_cells) - origin) * step;
 			}
 
 			publication_lock.unlock();
@@ -216,6 +322,7 @@ namespace danikk_space_engine
 			glBindTextureUnit(1, local_material_texture);
 			glBindTextureUnit(11, local_gradient_texture);
 			glBindTextureUnit(13, ocean_floor_depth_texture);
+			glBindTextureUnit(15, detail_table_texture);
 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, local_terrain_framebuffer);
 			glClearBufferfv(GL_COLOR, 0, empty_color);
 			glClearBufferfv(GL_COLOR, 1, empty_color);
@@ -232,6 +339,7 @@ namespace danikk_space_engine
 				glUniform1iv(57, lod_count, states);
 				glUniform1i(89, first_raycast_lod);
 				glUniform1i(90, lod_count);
+				glUniform3i(176, detail_ring_origin.x, detail_ring_origin.y, detail_ring_origin.z);
 				glUniform1f(157, static_cast<float>(camera_radius - planet_settings.radius));
 				glUniform4f(156, sea_up.x, sea_up.y, sea_up.z, static_cast<float>(camera_radius));
 				glUniform1f(174, static_cast<float>(radial_density_step));

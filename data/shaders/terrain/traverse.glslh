@@ -19,7 +19,15 @@ bool intersectSeaSphere(vec3 direction, out vec2 interval)
 float rawOceanFloorDepth(int lod, vec3 position)
 {
 	vec3 texel = clamp(position, vec3(0.0), vec3(cells_per_lod));
-	texel.z += float(lod * samples_per_lod);
+	if(lod == 0)
+	{
+		uint entry = detailEntry(position);
+		if((entry & detail_water) == 0u)
+		{
+			return 0.0;
+		}
+		texel = detailTexel(position, entry);
+	}
 	return textureLod(ocean_floor_depth_atlas, (texel + 0.5) / vec3(textureSize(ocean_floor_depth_atlas, 0)), 0.0).r
 		* lod_windows[lod].w;
 }
@@ -27,8 +35,18 @@ float rawOceanFloorDepth(int lod, vec3 position)
 bool isWater(int lod, int parent, vec3 ray_offset)
 {
 	vec3 position = lodPosition(lod, ray_offset);
+	uint entry = lod == 0 ? detailEntry(position) : detail_mixed;
+	if((entry & detail_full_water) != 0u)
+	{
+		return true;
+	}
+	uint state = entry & 3u;
 	float floor_depth = rawOceanFloorDepth(lod, position);
-	if(parent < lod_count)
+	if(parent < lod_count && state == detail_pending)
+	{
+		floor_depth = rawOceanFloorDepth(parent, lodPosition(parent, ray_offset));
+	}
+	else if(parent < lod_count && state == detail_mixed)
 	{
 		float weight = transitionWeight(lod, parent, position, ray_offset);
 		if(weight > 0.0)
@@ -139,7 +157,34 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 			bool solid_before = traceDensity(lod, parent, direction * entry) > 0.0;
 			for(int index = 1; index <= maximum_steps && terrain_previous < end; ++index)
 			{
-				float distance = min(entry + float(index) * step, end);
+				float distance = min(terrain_previous + step, end);
+				if(lod == 0)
+				{
+					const float boundary_offset = 0.001;
+					vec3 grid_direction = transpose(terrain_basis) * direction;
+					vec3 probe = lodPosition(lod, direction * (terrain_previous + boundary_offset));
+					uint block_entry = detailEntry(probe);
+					uint state = block_entry & 3u;
+					float block_end = min(end, terrain_previous + detailBlockExit(probe, grid_direction) + 2.0 * boundary_offset);
+					ivec3 block = detailBlock(probe);
+					bool interior = parent >= lod_count || (all(greaterThan(block, ivec3(0))) && all(lessThan(block, ivec3(detail_side - 1))));
+					bool uniform_sign = interior && ((state == detail_empty && !solid_before) || (state == detail_solid && solid_before));
+					bool check_water = search_water && (block_entry & (detail_water | detail_full_water)) != 0u
+						&& block_end > water_previous && terrain_previous < water_limit;
+					if(uniform_sign && !check_water)
+					{
+						distance = block_end;
+					}
+					else if(state == detail_pending)
+					{
+						float fallback_step = parent < lod_count ? lod_windows[parent].w * 0.5 : block_end - terrain_previous;
+						distance = min(block_end, terrain_previous + fallback_step);
+					}
+					else
+					{
+						distance = min(distance, block_end);
+					}
+				}
 				if(distance <= terrain_previous)
 				{
 					break;
@@ -151,7 +196,29 @@ SurfaceHits raycastSurfaces(vec3 direction, float start, float limit)
 					hits.terrain_distance = refineTerrainEntry(lod, parent, direction, terrain_previous, distance);
 					hits.terrain_lod = lod;
 					hits.terrain_parent = parent;
-					water_limit = min(water_limit, hits.terrain_distance);
+					if(lod == 0 && (detailEntry(lodPosition(0, direction * hits.terrain_distance)) & 3u) != detail_mixed)
+					{
+						// Uniform blocks have no gradient or material slot. Use the context of a nearby surface sample.
+						float local_probe = max(terrain_previous, hits.terrain_distance - 0.006);
+						if((detailEntry(lodPosition(0, direction * local_probe)) & 3u) == detail_mixed)
+						{
+							hits.terrain_distance = local_probe;
+						}
+						else if(parent < lod_count)
+						{
+							hits.terrain_lod = parent;
+							hits.terrain_parent = lod_count;
+						}
+						else
+						{
+							hits.terrain_distance = 0.0;
+							hits.terrain_lod = lod_count;
+						}
+					}
+					if(hits.terrain_distance > 0.0)
+					{
+						water_limit = min(water_limit, hits.terrain_distance);
+					}
 				}
 
 				float water_distance = min(distance, water_limit);

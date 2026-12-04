@@ -19,8 +19,65 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	inline constexpr int samples_per_lod = samples_per_block * blocks_per_axis;
 	inline constexpr int cells_per_lod = samples_per_lod - 1;
 	inline constexpr double half_side = cells_per_lod * 0.5;
+	inline constexpr int detail_side = 17;
+	inline constexpr int detail_radius = detail_side / 2;
+	inline constexpr int detail_count = detail_side * detail_side * detail_side;
+	inline constexpr int detail_slot_side = samples_per_block + 1;
+	inline constexpr int atlas_side = 256;
+	inline constexpr int slots_per_axis = atlas_side / detail_slot_side;
+	inline constexpr int detail_slot_layers = 8;
+	inline constexpr int detail_slot_count = slots_per_axis * slots_per_axis * detail_slot_layers;
+	inline constexpr int atlas_depth = samples_per_lod + detail_slot_layers * detail_slot_side;
+	inline constexpr uint32 detail_pending = 0;
+	inline constexpr uint32 detail_empty = 1;
+	inline constexpr uint32 detail_solid = 2;
+	inline constexpr uint32 detail_mixed = 3;
+	inline constexpr uint32 detail_water = 4;
+	inline constexpr uint32 detail_full_water = 8;
+	// CPU-only flag. The status and slot remain valid until the replacement is uploaded.
+	inline constexpr uint32 detail_dirty = uint32(1) << 30;
+	inline constexpr uint32 detail_deferred = uint32(1) << 31;
+	inline constexpr unsigned detail_slot_shift = 4;
+
+	inline bool detailHasSlot(uint32 entry)
+	{
+		return (entry & 3u) == detail_mixed || (entry & detail_water) != 0;
+	}
+
+	inline int detailSlot(uint32 entry)
+	{
+		return int((entry & ~detail_dirty) >> detail_slot_shift);
+	}
+
+	inline bool detailIsDirty(uint32 entry)
+	{
+		return (entry & detail_dirty) != 0;
+	}
+
+	inline double detailDistance(const glm::dvec3& offset)
+	{
+		const glm::dvec3 distance = glm::abs(offset);
+		return glm::max(distance.x, glm::max(distance.y, distance.z));
+	}
+
+	inline bool detailContains(const glm::dvec3& center, const glm::dvec3& block)
+	{
+		return glm::all(glm::lessThanEqual(glm::abs(block - center), glm::dvec3(detail_radius)));
+	}
+
+	inline glm::ivec3 detailTablePosition(const glm::dvec3& block)
+	{
+		return glm::ivec3(glm::mod(block, double(detail_side)));
+	}
+
+	inline size_t detailIndex(const glm::dvec3& block)
+	{
+		const glm::ivec3 p = detailTablePosition(block);
+		return (p.z * detail_side + p.y) * detail_side + p.x;
+	}
+
 	inline constexpr int block_halo = 1;
-	inline constexpr int block_sample_side = samples_per_block + 2 * block_halo;
+	inline constexpr int block_sample_side = detail_slot_side + 2 * block_halo;
 	inline constexpr size_t block_sample_count = block_sample_side * block_sample_side * block_sample_side;
 	inline constexpr size_t lod_sample_count = samples_per_lod * samples_per_lod * samples_per_lod;
 	inline constexpr int transition_cells = 1;
@@ -85,18 +142,6 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		return true;
 	}
 
-	inline int targetLodBaseLevel(double height_above_surface)
-	{
-		if(height_above_surface < 0.0)
-		{
-			return 0;
-		}
-		// Preserve the altitude thresholds from the original 32-sample LOD.
-		constexpr double lod_altitude_scale = 31.0;
-		const double lod_window_distance = glm::max(height_above_surface, lod_altitude_scale) / lod_altitude_scale;
-		return glm::clamp(static_cast<int>(std::floor(std::log2(lod_window_distance))), 0, 52);
-	}
-
 	inline size_t blockSampleIndex(int x, int y, int z)
 	{
 		return static_cast<size_t>((z * block_sample_side + y) * block_sample_side + x);
@@ -105,11 +150,6 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	inline glm::ivec3 blockPosition(int index)
 	{
 		return glm::ivec3(index % blocks_per_axis, index / blocks_per_axis % blocks_per_axis, index / (blocks_per_axis * blocks_per_axis));
-	}
-
-	inline glm::dvec3 lodWindowCenter(const glm::dvec3& center_block, const glm::dmat3& basis, double step)
-	{
-		return basis * (center_block * (samples_per_block * step));
 	}
 
 	template<class T>
@@ -150,6 +190,6 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		const DynamicArray<uint8>& excavated, DynamicArray<uint8>& sample_mask,
 		DynamicArray<uint8>& exterior_mask, DynamicArray<uint8>& dirty_materials);
 	void uploadLodSamples(uint32 density_texture, uint32 ocean_floor_depth_texture, uint32 material_texture,
-		uint32 gradient_texture, int lod, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
+		uint32 gradient_texture, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
 		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient);
 }

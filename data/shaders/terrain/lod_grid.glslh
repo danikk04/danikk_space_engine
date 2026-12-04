@@ -49,3 +49,37 @@ bool intersectLodWindow(int lod, vec3 direction, inout float start, inout float 
 	}
 	return start < end;
 }
+
+ivec3 detailBlock(vec3 position)
+{
+	return clamp(ivec3(floor(position / float(samples_per_block))), ivec3(0), ivec3(detail_side - 1));
+}
+
+uint detailEntry(vec3 position)
+{
+	return texelFetch(detail_block_table, (detailBlock(position) + detail_ring_origin) % detail_side, 0).r;
+}
+
+ivec3 detailSlotOrigin(uint entry)
+{
+	int slot = int(entry >> 4u);
+	int width = detail_slots_per_axis;
+	return ivec3(slot % width, slot / width % width, slot / (width * width)) * detail_slot_side
+		+ ivec3(0, 0, samples_per_lod);
+}
+
+vec3 detailTexel(vec3 position, uint entry)
+{
+	vec3 local = position - vec3(detailBlock(position) * samples_per_block);
+	return vec3(detailSlotOrigin(entry)) + clamp(local, vec3(0.0), vec3(samples_per_block));
+}
+
+float detailBlockExit(vec3 position, vec3 direction)
+{
+	vec3 minimum = vec3(detailBlock(position) * samples_per_block);
+	bvec3 moving = greaterThan(abs(direction), vec3(1e-8));
+	vec3 boundary = mix(minimum, minimum + float(samples_per_block), greaterThan(direction, vec3(0.0)));
+	vec3 distance = (boundary - position) / mix(vec3(1.0), direction, moving);
+	distance = mix(vec3(1e20), distance, moving);
+	return max(0.0, min(distance.x, min(distance.y, distance.z)));
+}

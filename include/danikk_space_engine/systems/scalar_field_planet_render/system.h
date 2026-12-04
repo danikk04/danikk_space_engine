@@ -33,9 +33,9 @@ namespace danikk_space_engine
 
 	private:
 		/** Maximum number of LOD windows addressable in each 3D atlas. */
-		static constexpr int maximum_lod_count = 16;
+		static constexpr int maximum_lod_count = 2;
 		/** Total LOD slots, including the fixed planet grid. */
-		static constexpr int active_lod_count = 12;
+		static constexpr int active_lod_count = 2;
 		/** Atlas slot for the grid centered on the planet. Local slots are ordered before it. */
 		static constexpr int planet_lod_slot = active_lod_count - 1;
 
@@ -56,6 +56,15 @@ namespace danikk_space_engine
 			bool ready = false;
 			/** True after CPU samples are published and until render() uploads them to GPU atlases. */
 			bool gpu_upload_pending = false;
+		};
+
+		static constexpr int detail_batch_size = 24;
+		struct DetailBlock
+		{
+			/** Integer position in the planet-local block grid. */
+			glm::dvec3 coordinate = glm::dvec3(0.0);
+			/** Packed classification and water flag for the sampled block. */
+			uint32 entry = 0;
 		};
 
 		/** Worker input and staged output for one asynchronous LOD generation job. */
@@ -83,6 +92,8 @@ namespace danikk_space_engine
 			uint64 terrain_revision = 0;
 			/** Live planet data read by the worker; edits can race with generation (see warning in generation.cpp). */
 			const PlanetData* planet = nullptr;
+			/** Detail blocks awaiting generation or upload, ordered like the output buffers. */
+			Array<DetailBlock, detail_batch_size> detail_blocks;
 			/** Worker output: encoded terrain scalar-field values. */
 			DynamicArray<uint16> density;
 			/** Worker output: signed depth of the original terrain surface below sea level. */
@@ -111,6 +122,10 @@ namespace danikk_space_engine
 		uint32 local_material_texture = 0;
 		/** 3D atlas containing precomputed density gradients used for lighting normals. */
 		uint32 local_gradient_texture = 0;
+		/** GPU table mapping local block coordinates to statuses and atlas slots. */
+		uint32 detail_table_texture = 0;
+		/** CPU copy of the ring table, used for generation and slot allocation. */
+		DynamicArray<uint32> detail_entries;
 		/** Half-resolution raycast output: shaded color and linear hit distance in alpha. */
 		uint32 terrain_hit_color_texture = 0;
 		/** First water interval along the ray. A negative entry marks a submerged near plane. */
@@ -135,8 +150,6 @@ namespace danikk_space_engine
 		Array<LodGenerationJob, active_lod_count> lod_generation_jobs{LodGenerationJob{}, active_lod_count};
 		/** Terrain revision represented by the last fully current set of resident windows. */
 		uint64 sampled_terrain_revision = 0;
-		/** Base LOD level currently used to position and scale the active windows. */
-		int sampled_lod_base_level = -1;
 		/** Terrain edit regions awaiting refresh of overlapping sample windows. */
 		DynamicArray<PlanetTerrainDirtyRegion> pending_dirty_regions;
 
@@ -154,10 +167,15 @@ namespace danikk_space_engine
 		void uploadPendingLodSamples();
 		/** Starts generation for one LOD slot unless its worker is already active. */
 		void scheduleLodGeneration(const PlanetData& planet, int lod, int lod_level,
-			const glm::dvec3& center_block, const glm::dmat3& basis, bool reuse_blocks);
+			const glm::dvec3& center_block, const glm::dmat3& basis);
 		/** Worker entry point that samples density, surface materials, and density gradients. */
 		static void generateLod(void* argument);
 		static void generateLodBlock(LodGenerationJob& job, const glm::ivec3& block);
+		static uint32 sampleLodBlock(LodGenerationJob& job, const glm::dvec3& grid_first,
+			DynamicArray<uint16>& density, DynamicArray<uint16>& ocean, DynamicArray<uint8>& materials, DynamicArray<uint16>& gradient);
+		static void generateDetailBatch(void* argument);
+		void tickDetail(const PlanetData& planet, const glm::dvec3& camera_position);
+		void uploadDetail();
 	};
 
 	ScalarFieldPlanetRenderSystem& getScalarFieldPlanetRenderSystem();

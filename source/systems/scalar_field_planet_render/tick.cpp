@@ -21,7 +21,6 @@ namespace danikk_space_engine
 		const PlanetData* selected_planet = nullptr;
 		glm::dvec3 window_center(0.0);
 		double nearest_surface = std::numeric_limits<double>::infinity();
-		double selected_height = 0.0;
 		for(const PlanetData& planet : planets.getPlanets())
 		{
 			const WorldBody& body = bodies.getWorldBody(planet.world_body_id);
@@ -33,7 +32,6 @@ namespace danikk_space_engine
 				nearest_surface = distance;
 				selected_planet = &planet;
 				window_center = local_camera;
-				selected_height = height;
 			}
 		}
 		const std::lock_guard publication_lock(lodPublicationMutex());
@@ -45,26 +43,13 @@ namespace danikk_space_engine
 			}
 			return;
 		}
-		const bool changed_planet = sampled_planet_id != selected_planet->id;
-		const int planet_lod_level = planetLodLevel(planets.getPlanetSettings(selected_planet->settings_id));
-		const int base_lod_level = glm::min(targetLodBaseLevel(selected_height), planet_lod_level);
-		const int local_lod_count = glm::min(planet_lod_slot, planet_lod_level - base_lod_level);
-		glm::dmat3 target_basis = changed_planet ? glm::dmat3(1.0) : terrain_basis;
-		const double camera_radius = glm::length(window_center);
-		const glm::dvec3 radial_up = camera_radius > 1e-12 ? window_center / camera_radius : target_basis[1];
-		const double basis_alignment = std::cos(glm::radians(3.0));
-		if(changed_planet || sampled_lod_base_level < 0 || glm::dot(radial_up, target_basis[1]) < basis_alignment)
-		{
-			const LodGenerationJob& pending = lod_generation_jobs[0];
-			const bool can_keep_pending_basis = local_lod_count > 0 && pending.planet_id == selected_planet->id
-				&& pending.lod_level == base_lod_level && glm::dot(radial_up, pending.terrain_basis[1]) >= basis_alignment;
-			target_basis = can_keep_pending_basis ? pending.terrain_basis : makeTerrainBasis(radial_up, target_basis);
-		}
-		if(changed_planet)
+		if(sampled_planet_id != selected_planet->id)
 		{
 			resetWindow();
 			sampled_planet_id = selected_planet->id;
+			terrain_basis = makeTerrainBasis(window_center, glm::dmat3(1.0));
 		}
+		const int planet_lod_level = planetLodLevel(planets.getPlanetSettings(selected_planet->settings_id));
 		pollLodGenerationJobs(*selected_planet);
 
 		LodGenerationJob& planet_job = lod_generation_jobs[planet_lod_slot];
@@ -79,78 +64,136 @@ namespace danikk_space_engine
 			}
 			else if(!matches || !lod_windows[planet_lod_slot].ready)
 			{
-				scheduleLodGeneration(*selected_planet, planet_lod_slot, planet_lod_level, glm::dvec3(0.0), glm::dmat3(1.0), false);
+				scheduleLodGeneration(*selected_planet, planet_lod_slot, planet_lod_level, glm::dvec3(0.0), glm::dmat3(1.0));
 			}
 		}
 
-		const bool active_set_matches = sampled_lod_base_level == base_lod_level
-			&& sampled_terrain_revision == selected_planet->terrain_revision
-			&& sameTerrainBasis(terrain_basis, target_basis);
-		bool all_lods_ready = true;
-		bool lod_has_staged_samples[active_lod_count] = {};
-		for(int index = 0; index < local_lod_count; ++index)
+		tickDetail(*selected_planet, window_center);
+	}
+
+	void ScalarFieldPlanetRenderSystem::tickDetail(const PlanetData& planet, const glm::dvec3& camera_position)
+	{
+		LodWindow& window = lod_windows[0];
+		LodGenerationJob& job = lod_generation_jobs[0];
+		const double radius = glm::length(camera_position);
+		const glm::dvec3 up = radius > 1e-12 ? camera_position / radius : terrain_basis[1];
+		const bool basis_changed = glm::dot(up, terrain_basis[1]) < std::cos(glm::radians(3.0));
+		const bool edited = sampled_terrain_revision != planet.terrain_revision;
+		if(!window.ready || basis_changed)
 		{
-			const LodWindow& lod = lod_windows[index];
-			const double step = lodStep(base_lod_level + index);
-			const double block_side = samples_per_block * step;
-			const glm::dvec3 grid_camera = glm::transpose(target_basis) * window_center / block_side;
-			const glm::dvec3 center_block = glm::floor(grid_camera + glm::dvec3(0.5));
-			const bool active_window_is_current = active_set_matches && lod.ready && lod.center_block == center_block;
-			LodGenerationJob& job = lod_generation_jobs[index];
-			const bool job_matches_set = job.planet_id == selected_planet->id
-				&& job.terrain_revision == selected_planet->terrain_revision
-				&& job.lod_level == base_lod_level + index && sameTerrainBasis(job.terrain_basis, target_basis);
-			const bool job_matches_target = job_matches_set && job.target_center_block == center_block;
-			const bool staged_samples_ready = !job.is_active && job_matches_set && job.density.size() == lod_sample_count;
-			if(active_window_is_current)
+			detail_entries.resize(detail_count);
+			std::fill_n(detail_entries.data(), detail_count, detail_pending);
+			if(basis_changed)
 			{
-				if(!job.is_active && job.planet_id != 0 && !job_matches_target)
-				{
-					job.planet_id = 0;
-					job.density.clear();
-					job.ocean_floor_depth.clear();
-					job.materials.clear();
-					job.gradient.clear();
-				}
-				continue;
+				terrain_basis = makeTerrainBasis(up, terrain_basis);
 			}
-			if(staged_samples_ready && (job_matches_target || active_set_matches
-				|| glm::all(glm::lessThan(glm::abs(grid_camera - job.target_center_block), glm::dvec3(1.0)))))
-			{
-				if(active_set_matches)
-				{
-					publishLodSamples(index);
-					continue;
-				}
-				lod_has_staged_samples[index] = true;
-				continue;
-			}
-			all_lods_ready = false;
-			if(job.is_active)
-			{
-				continue;
-			}
-			job.planet_id = 0;
-			job.density.clear();
-			job.ocean_floor_depth.clear();
-			job.materials.clear();
-			job.gradient.clear();
-			scheduleLodGeneration(*selected_planet, index, base_lod_level + index, center_block, target_basis, active_set_matches && lod.ready);
+			window.ready = true;
+			window.gpu_upload_pending = true;
 		}
-		if(all_lods_ready)
+		const glm::dvec3 center = glm::floor(glm::transpose(terrain_basis) * camera_position / double(samples_per_block));
+		if(window.center_block != center)
 		{
-			for(int index = 0; index < local_lod_count; ++index)
+			for(int z = -detail_radius; z <= detail_radius; ++z)
 			{
-				if(!lod_has_staged_samples[index])
+				for(int y = -detail_radius; y <= detail_radius; ++y)
 				{
-					continue;
+					for(int x = -detail_radius; x <= detail_radius; ++x)
+					{
+						const glm::dvec3 block = center + glm::dvec3(x, y, z);
+						uint32& entry = detail_entries[detailIndex(block)];
+						if(!detailContains(window.center_block, block) || (entry & detail_deferred) != 0)
+						{
+							entry = detail_pending;
+						}
+					}
 				}
-				publishLodSamples(index);
 			}
-			terrain_basis = target_basis;
-			sampled_lod_base_level = base_lod_level;
-			sampled_terrain_revision = selected_planet->terrain_revision;
+			window.center_block = center;
+			window.gpu_upload_pending = true;
+		}
+		if(edited)
+		{
+			if(pending_dirty_regions.empty())
+			{
+				for(uint32& entry : detail_entries)
+				{
+					if((entry & 3u) != detail_pending)
+					{
+						entry |= detail_dirty;
+					}
+				}
+			}
+			const glm::dmat3 inverse_basis = glm::transpose(terrain_basis);
+			for(const PlanetTerrainDirtyRegion& region : pending_dirty_regions)
+			{
+				const glm::dvec3 local_center = inverse_basis * region.center;
+				// Include blocks that read the edit through their gradient and material halo.
+				const double extent = region.radius + block_halo;
+				const glm::dvec3 first = glm::ceil((local_center - extent) / double(samples_per_block)) - 1.0;
+				const glm::dvec3 last = glm::floor((local_center + extent) / double(samples_per_block));
+				const glm::ivec3 lower(glm::clamp(first - center, glm::dvec3(-detail_radius), glm::dvec3(detail_radius + 1)));
+				const glm::ivec3 upper(glm::clamp(last - center, glm::dvec3(-detail_radius - 1), glm::dvec3(detail_radius)));
+				for(int z = lower.z; z <= upper.z; ++z)
+				{
+					for(int y = lower.y; y <= upper.y; ++y)
+					{
+						for(int x = lower.x; x <= upper.x; ++x)
+						{
+							uint32& entry = detail_entries[detailIndex(center + glm::dvec3(x, y, z))];
+							entry = (entry & ~detail_deferred) | detail_dirty;
+						}
+					}
+				}
+			}
+			sampled_terrain_revision = planet.terrain_revision;
 			pending_dirty_regions.clear();
+		}
+		if(job.is_active || !job.detail_blocks.isEmpty())
+		{
+			return;
+		}
+		// Refresh visible edits before filling previously missing blocks.
+		for(int pass = 0; pass < 2 && job.detail_blocks.size() < detail_batch_size; ++pass)
+		{
+			if(pass == 0 && !std::any_of(detail_entries.begin(), detail_entries.end(), detailIsDirty))
+			{
+				continue;
+			}
+			for(int shell = 0; shell <= detail_radius && job.detail_blocks.size() < detail_batch_size; ++shell)
+			{
+				for(int z = -shell; z <= shell && job.detail_blocks.size() < detail_batch_size; ++z)
+				{
+					for(int y = -shell; y <= shell && job.detail_blocks.size() < detail_batch_size; ++y)
+					{
+						for(int x = -shell; x <= shell && job.detail_blocks.size() < detail_batch_size; ++x)
+						{
+							const glm::dvec3 offset(x, y, z);
+							if(detailDistance(offset) != shell)
+							{
+								continue;
+							}
+							const glm::dvec3 block = center + offset;
+							const uint32 entry = detail_entries[detailIndex(block)];
+							if(pass == 0 ? detailIsDirty(entry) : entry == detail_pending)
+							{
+								job.detail_blocks.push(DetailBlock{block, detail_pending});
+							}
+						}
+					}
+				}
+			}
+		}
+		if(!job.detail_blocks.isEmpty())
+		{
+			job.planet_id = planet.id;
+			job.terrain_revision = planet.terrain_revision;
+			job.planet = &planet;
+			job.lod_index = 0;
+			job.step = 1.0;
+			job.terrain_basis = terrain_basis;
+			job.task = danikk_framework::Task(&ScalarFieldPlanetRenderSystem::generateDetailBatch, &job);
+			job.is_active = true;
+			job.task.run();
 		}
 	}
 

@@ -68,7 +68,7 @@ namespace danikk_space_engine
 		}
 		GLint maximum_atlas_side = 0;
 		glGetIntegerv(GL_MAX_3D_TEXTURE_SIZE, &maximum_atlas_side);
-		const int required_volume_side = samples_per_lod * active_lod_count;
+		const int required_volume_side = glm::max(atlas_side, atlas_depth);
 		if(maximum_atlas_side < required_volume_side)
 		{
 			danikk_space_engine::formatFatalError("Scalar field renderer requires 3D textures of at least % texels per axis", required_volume_side);
@@ -92,18 +92,19 @@ namespace danikk_space_engine
 		const gl_point_index_t indices[] = {0, 1, 2};
 		fullscreen_mesh.setData(reinterpret_cast<const float*>(vertices), 3 * sizeof(DefaultVertex) / sizeof(float), indices, 3);
 		DefaultVertex::setAttributes();
-		const glm::ivec3 atlas_size(samples_per_lod, samples_per_lod, samples_per_lod * active_lod_count);
+		const glm::ivec3 atlas_size(atlas_side, atlas_side, atlas_depth);
 		allocateVolume(local_density_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(ocean_floor_depth_texture, GL_R16F, GL_LINEAR, atlas_size);
 		allocateVolume(local_material_texture, GL_R8UI, GL_NEAREST, atlas_size);
 		allocateVolume(local_gradient_texture, GL_RGB16F, GL_LINEAR, atlas_size);
+		allocateVolume(detail_table_texture, GL_R32UI, GL_NEAREST, glm::ivec3(detail_side));
 	}
 
 	void ScalarFieldPlanetRenderSystem::resetWindow()
 	{
 		sampled_planet_id = 0;
 		sampled_terrain_revision = 0;
-		sampled_lod_base_level = -1;
+		detail_entries.clear();
 		for(LodWindow& lod : lod_windows)
 		{
 			lod = LodWindow{};
@@ -136,6 +137,7 @@ namespace danikk_space_engine
 		releaseTerrainTexture(local_density_texture);
 		releaseTerrainTexture(ocean_floor_depth_texture);
 		releaseTerrainTexture(local_material_texture);
+		releaseTerrainTexture(detail_table_texture);
 		if(local_gradient_texture != 0)
 		{
 			glDeleteTextures(1, &local_gradient_texture);
@@ -185,6 +187,7 @@ namespace danikk_space_engine
 			job.planet_id = 0;
 			job.lod_index = -1;
 			job.planet = nullptr;
+			job.detail_blocks.clear();
 			job.density.clear();
 			job.ocean_floor_depth.clear();
 			job.materials.clear();

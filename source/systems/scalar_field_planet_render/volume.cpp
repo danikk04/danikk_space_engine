@@ -159,7 +159,7 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 	}
 
 	void uploadLodSamples(uint32 density_texture, uint32 ocean_floor_depth_texture, uint32 material_texture,
-		uint32 gradient_texture, int lod, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
+		uint32 gradient_texture, const DynamicArray<uint16>& density, const DynamicArray<uint16>& ocean_floor_depth,
 		const DynamicArray<uint8>& materials, const DynamicArray<uint16>& gradient)
 	{
 		PROFILER_WATCH();
@@ -173,7 +173,7 @@ namespace danikk_space_engine::scalar_field_planet_render_internal
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 		glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
 		const int side = samples_per_lod;
-		const int atlas_z = lod * side;
+		const int atlas_z = 0;
 		glTextureSubImage3D(density_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED, GL_HALF_FLOAT, density.data());
 		glTextureSubImage3D(ocean_floor_depth_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED, GL_HALF_FLOAT, ocean_floor_depth.data());
 		glTextureSubImage3D(material_texture, 0, 0, 0, atlas_z, side, side, side, GL_RED_INTEGER, GL_UNSIGNED_BYTE, materials.data());
