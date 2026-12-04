@@ -2,6 +2,10 @@
 
 #include "uniforms/terrain_lod_material.glslh"
 #include "terrain/lod_grid.glslh"
+#include "uniforms/terrain_water.glslh"
+#include "uniforms/terrain_water_trace.glslh"
+
+layout(location = 1) out vec2 out_water_interval;
 
 const float detail_fade_start = 256.0;
 const float detail_fade_end = 2048.0;
@@ -130,28 +134,6 @@ vec2 textureCoordinates(vec3 position, vec3 normal)
 	return position.xy;
 }
 
-bool findTerrain(vec3 direction, float start, float maximum_distance, out float hit_distance, out int hit_lod, out int hit_parent)
-{
-	for(int lod = first_raycast_lod; lod < lod_count && start < maximum_distance; )
-	{
-		int parent = nextReadyLod(lod);
-		float entry = start;
-		float end = maximum_distance;
-		if(intersectLodWindow(lod, direction, entry, end))
-		{
-			if(findSurface(lod, parent, direction, entry, end, lod_windows[lod].w * 0.5, maximum_steps, hit_distance))
-			{
-				hit_lod = lod;
-				hit_parent = parent;
-				return true;
-			}
-			start = end;
-		}
-		lod = parent;
-	}
-	return false;
-}
-
 vec3 materialColor(SurfaceMaterialBlend materials, vec2 uv, bool detailed)
 {
 	if(materials.first == 0u)
@@ -203,14 +185,14 @@ void main()
 	float forward_fraction = dot(direction, ray_forward);
 	float start = near_clip / forward_fraction;
 	float maximum_distance = max(far_clip / forward_fraction, terrain_ray_distance);
-	float distance;
-	int lod;
-	int parent;
-	if(!findTerrain(direction, start, maximum_distance, distance, lod, parent))
+	SurfaceHits hits = traceSurfaces(direction, start, maximum_distance);
+	out_water_interval = hits.water;
+	out_color = vec4(0.0);
+	if(hits.terrain_lod < lod_count)
 	{
-		discard;
+		vec3 position = direction * hits.terrain_distance;
+		vec3 normal = surfaceNormal(hits.terrain_lod, hits.terrain_parent, position, direction);
+		out_color = vec4(localTerrainColor(hits.terrain_lod, hits.terrain_parent, position, normal) * terrainBrightness(normal),
+			hits.terrain_distance);
 	}
-	vec3 position = direction * distance;
-	vec3 normal = surfaceNormal(lod, parent, position, direction);
-	out_color = vec4(localTerrainColor(lod, parent, position, normal) * terrainBrightness(normal), distance);
 }

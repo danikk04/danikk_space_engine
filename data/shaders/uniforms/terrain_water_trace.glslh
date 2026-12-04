@@ -1,0 +1,2 @@
+layout(location = 154) uniform int camera_inside_terrain;
+layout(binding = 13) uniform sampler3D ocean_floor_depth_atlas;

@@ -1,0 +1,3 @@
+layout(location = 157) uniform float camera_sea_altitude;
+layout(binding = 13) uniform sampler2D water_hit_texture;
+layout(binding = 14) uniform sampler2D scene_depth_texture;

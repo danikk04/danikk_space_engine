@@ -1,5 +1,5 @@
 in vec2 ray_ndc;
-out vec4 out_color;
+layout(location = 0) out vec4 out_color;
 
 #include "layout.glslh"
 #include "../uniforms/terrain_camera.glslh"

@@ -76,7 +76,7 @@ namespace danikk_space_engine
 
 		local_terrain_shader.load("scalar_field_planet_lod");
 		terrain_resolve_shader.load("scalar_field_planet");
-		water_terrain_shader.load("scalar_field_planet_water");
+		water_composite_shader.load("scalar_field_planet_water_composite");
 		terrain_composite_shader.load("scalar_field_planet_composite");
 		local_terrain_shader.use();
 		for(unsigned id = 0; id < material_layer_count; ++id)

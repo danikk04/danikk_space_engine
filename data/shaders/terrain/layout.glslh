@@ -1,2 +1,3 @@
 const int samples_per_lod = 32;
 const int cells_per_lod = samples_per_lod - 1;
+const float water_trace_distance = 5.0;

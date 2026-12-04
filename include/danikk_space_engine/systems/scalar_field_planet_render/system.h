@@ -98,7 +98,7 @@ namespace danikk_space_engine
 		/** Converts local hit color and ray distance into full-resolution scene color and depth. */
 		Shader terrain_resolve_shader;
 		/** Composites the fluid volume over the scene without writing depth. */
-		Shader water_terrain_shader;
+		Shader water_composite_shader;
 		/** Upscales and composites the half-resolution terrain color into the main framebuffer. */
 		Shader terrain_composite_shader;
 		/** Fullscreen triangle shared by the terrain, resolve, and composite passes. */
@@ -113,6 +113,8 @@ namespace danikk_space_engine
 		uint32 local_gradient_texture = 0;
 		/** Half-resolution raycast output: shaded color and linear hit distance in alpha. */
 		uint32 terrain_hit_color_texture = 0;
+		/** Ray entry and exit distances of the first visible water interval. */
+		uint32 water_hit_texture = 0;
 		/** Resolved terrain color sampled by the composite pass. */
 		uint32 terrain_resolved_color_texture = 0;
 		/** Framebuffer receiving the local scalar-field raycast output. */
