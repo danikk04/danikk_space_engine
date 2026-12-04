@@ -17,7 +17,6 @@ namespace danikk_space_engine
 
 	using ItemUseFunction = bool (*)(HumanId, InventorySlot&, const ItemDefinition&);
 	using ItemEquipFunction = bool (*)(HumanId, const ItemDefinition&);
-	using ItemDrawFunction = void (*)(ItemDefinition&, const mat4&);
 
 	/** @brief Shared behavior callbacks for one category of concrete items. */
 	struct ItemCategoryDefinition
@@ -26,7 +25,6 @@ namespace danikk_space_engine
 		ItemUseFunction use = nullptr; ///< Optional callback for using an inventory stack.
 		ItemEquipFunction equip = nullptr; ///< Optional callback when equipping an item.
 		ItemEquipFunction unequip = nullptr; ///< Optional callback when unequipping an item.
-		ItemDrawFunction draw = nullptr; ///< Callback used to render items in this category.
 	};
 
 	/** @brief Returns a registered category definition by its catalog index. */

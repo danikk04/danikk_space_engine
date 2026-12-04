@@ -2,8 +2,6 @@
 #include <cstdio>
 #include <limits>
 
-#include <danikk_space_engine/render/render_statistics.h>
-#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
 #include <danikk_space_engine/material.h>
@@ -169,12 +167,6 @@ namespace danikk_space_engine
 	/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
 	void writeWorldDebugInfo(const void*, String& text)
 	{
-		appendLocalizedText(text, LocalizationTextId::debug_mesh_count_label);
-		text << ' ';
-		formatAppend(text, "%\n", getActiveMeshCount());
-		appendLocalizedText(text, LocalizationTextId::debug_draw_calls_label);
-		text << ' ';
-		formatAppend(text, "%\n", getLastFrameDrawCallCount());
 		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
 		const ControllerSystem& controller = getControllerSystem();
 		appendLocalizedText(text, LocalizationTextId::debug_mode_label);

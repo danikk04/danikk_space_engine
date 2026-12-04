@@ -1,13 +1,8 @@
 #include <danikk_space_engine/systems/build_object/system.h>
 
 #include <danikk_framework/log.h>
-#include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/assets/collection.h>
-#include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_part/system.h>
-#include <danikk_space_engine/systems/build_part_mesh_generator/system.h>
-#include <danikk_space_engine/systems/world_body/world_body.h>
 
 namespace danikk_space_engine
 {
@@ -52,10 +47,6 @@ namespace danikk_space_engine
 		if(!build_objects.isOccupied(id)) return;
 		BuildObject& object = build_objects[id];
 		getBuildPartSystem().destroyBuildPartsForObject(id);
-		if(object.detail_mesh.mesh != nullptr)
-		{
-			destroyMeshRenderData(object.detail_mesh);
-		}
 		const WorldBodyId body_id = object.world_body_id;
 		if(body_id < world_body_to_build_object.size()
 			&& world_body_to_build_object[body_id] == id)
@@ -102,31 +93,7 @@ namespace danikk_space_engine
 
 	void BuildObjectSystem::render()
 	{
-		BuildPartMeshGenerator::rebuildNearestDirtyMesh();
-		const CameraSystem& camera = getCameraSystem();
-		const glm::dvec3 camera_position = camera.getWorldPosition();
-		getStaticAssetCollection().base3d_shader.use();
-		camera.applyProjection();
-		camera.applyViewMatrix();
-		for(BuildObjectId object_id = findActiveBuildObjectId(); object_id != UINT32_MAX;
-			object_id = findActiveBuildObjectId(object_id + 1))
-		{
-			const BuildObject& object = getBuildObject(object_id);
-			const WorldBodyId body_id = object.world_body_id;
-			if(!getWorldBodySystem().isWorldBodyActive(body_id)) continue;
-			const WorldBody& body = getWorldBodySystem().getWorldBody(body_id);
-			if(glm::length(body.position - camera_position) > 10000.0) continue;
-			if(object.detail_mesh.mesh == nullptr) continue;
-
-			const glm::dvec3 relative_position = body.position
-				+ body.rotation * object.detail_mesh_position - camera_position;
-			mat4 rotation(1.0f);
-			rotation[0] = vec4(vec3(body.rotation * glm::dvec3(1.0, 0.0, 0.0)), 0.0f);
-			rotation[1] = vec4(vec3(body.rotation * glm::dvec3(0.0, 1.0, 0.0)), 0.0f);
-			rotation[2] = vec4(vec3(body.rotation * glm::dvec3(0.0, 0.0, 1.0)), 0.0f);
-			drawMeshRenderData(object.detail_mesh,
-				glm::translate(mat4(1.0f), vec3(relative_position)) * rotation);
-		}
+		// Vulkan construction geometry will be rebuilt and drawn from BuildPart state.
 	}
 
 	BuildObjectSystem& getBuildObjectSystem() { static BuildObjectSystem system; return system; }

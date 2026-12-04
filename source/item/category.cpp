@@ -1,15 +1,10 @@
-#include <glad/glad.h>
-
 #include <danikk_space_engine/item/category.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/item/item.h>
-#include <danikk_space_engine/assets/collection.h>
 
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/item/definition.h>
-#include <danikk_space_engine/render/shader_layouts.h>
-#include <danikk_space_engine/render/shader.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
 #include <danikk_space_engine/systems/human/system.h>
@@ -70,21 +65,10 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/** @brief Draws the item's mesh using its texture or the default white texture. */
-		void drawWeapon(ItemDefinition& definition, const mat4& world_matrix)
-		{
-			if(definition.mesh.isNull()) formatFatalError("Weapon item has no loaded mesh: %", definition.name);
-			if(definition.texture.isNull()) getStaticAssetCollection().white_texture.bind();
-			else definition.texture.bind();
-			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&definition.render_color);
-			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
-			definition.mesh.draw();
-		}
-
 		const ItemCategoryDefinition item_categories[item_category_ids::count] =
 		{
 			{},
-			{"Weapon", useWeapon, equipWeapon, unequipWeapon, drawWeapon}
+			{"Weapon", useWeapon, equipWeapon, unequipWeapon}
 		};
 	}
 

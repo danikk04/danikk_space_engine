@@ -17,7 +17,6 @@ namespace danikk_space_engine
 	};
 
 	using WorldActionHandler = WorldActionResult(*)(const RaycastHit&, const vec3&, uint8);
-	using WorldActionEffectHandler = void(*)(const ControllerSystem&, const RaycastHit&);
 	using WorldActionInputHandler = bool(*)(ControllerSystem&, bool, bool, bool, float);
 	using WorldActionTickHandler = void(*)(ControllerSystem&, const RaycastHit&, bool,
 		bool, bool, bool, float, bool, const vec2&);
@@ -39,8 +38,6 @@ namespace danikk_space_engine
 		LocalizationTextId text_id = LocalizationTextId::action_none;
 		/** @brief Action callback; null marks the inert action at index zero. */
 		WorldActionHandler handler = nullptr;
-		/** @brief Optional world-space effect displayed while this action is selected. */
-		WorldActionEffectHandler effect = nullptr;
 		/** @brief Optional callback for action-specific input processing. */
 		WorldActionInputHandler input = nullptr;
 		/** @brief Optional callback for continuous action behavior. */

@@ -3,10 +3,7 @@
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/config.h>
-#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/human/human.h>
-#include <danikk_space_engine/effects/world_body_preview.h>
-#include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_framework/log.h>
 
@@ -78,22 +75,7 @@ namespace danikk_space_engine
 	/** @copydoc ControllerSystem::render */
 	void ControllerSystem::render() const
 	{
-		PROFILER_WATCH();
-		if(!settings.show_world_body_preview)
-		{
-			return;
-		}
-		if(getActiveAction().effect == nullptr)
-		{
-			return;
-		}
-
-		getStaticAssetCollection().base3d_shader.use(true);
-		const CameraSystem& camera = getCameraSystem();
-		camera.applyViewMatrix();
-		camera.applyProjection();
-		const RaycastHit hit = getRaycastSystem().castFromCamera();
-		getWorldActionSystem().drawEffect(active_action_id, *this, hit);
+		// Vulkan selection and placement previews will be drawn from the active action state.
 	}
 
 	ControllerSystem& getControllerSystem() { static ControllerSystem system; return system; }

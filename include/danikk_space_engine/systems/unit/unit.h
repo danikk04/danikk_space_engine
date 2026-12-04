@@ -43,9 +43,6 @@ namespace danikk_space_engine
 		/** @brief Owned implementation containing all group and tactical state. */
 		Impl* impl = nullptr;
 
-		void drawSelectionIndicators() const;
-		void drawOrderIndicators() const;
-		void drawActivityLabels() const;
 
 	public:
 		/** @brief Resets unit groups and logs subsystem initialization. */

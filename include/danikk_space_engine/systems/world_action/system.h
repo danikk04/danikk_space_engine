@@ -18,9 +18,6 @@ namespace danikk_space_engine
 		static WorldActionResult applyCreateBody(const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateSlope(const RaycastHit&, const vec3&, uint8);
 		static WorldActionResult applyCreateHuman(const RaycastHit&, const vec3&, uint8);
-		static void drawCubeEffect(const ControllerSystem&, const RaycastHit&);
-		static void drawSlopeEffect(const ControllerSystem&, const RaycastHit&);
-		static void drawHumanEffect(const ControllerSystem&, const RaycastHit&);
 		static bool handleBuildPartInput(ControllerSystem&, bool, bool, bool, float);
 		static void tickDragAction(ControllerSystem&, const RaycastHit&, bool,
 			bool, bool, bool, float, bool, const vec2&);
@@ -29,14 +26,11 @@ namespace danikk_space_engine
 			bool, bool, bool, float, bool, const vec2&);
 		static void tickHumanDrag(ControllerSystem&, const RaycastHit&, bool,
 			bool, bool, bool, float, bool);
-		static void drawHumanPlacementEffect(const RaycastHit&, HumanSkinId);
 		static bool handleHumanSpawnInput(ControllerSystem&, bool, bool, bool, float);
 		static bool getHumanSpawnHit(const RaycastHit&, const ControllerSystem&,
 			uint8, uint8, RaycastHit&);
 		static void spawnHumanGroup(const ControllerSystem&, const RaycastHit&,
 			HumanSkinId, FactionId);
-		static void drawHumanGroupPlacementEffect(const ControllerSystem&,
-			const RaycastHit&, HumanSkinId);
 
 	public:
 		WorldActionSystem() = default;
@@ -59,9 +53,6 @@ namespace danikk_space_engine
 		/** @brief Executes the selected action callback, if it defines one. */
 		WorldActionResult apply(WorldActionId id, const RaycastHit& hit,
 			const vec3& build_part_size, uint8 build_part_rotation_step) const;
-		/** @brief Draws the selected action's world-space preview effect, if defined. */
-		void drawEffect(WorldActionId id, const ControllerSystem& controller,
-			const RaycastHit& hit) const;
 		/** @brief Processes input through the selected action's optional input callback. */
 		bool handleInput(WorldActionId id, ControllerSystem& controller,
 			bool alt_pressed, bool control_pressed, bool shift_pressed, float scroll_delta) const;

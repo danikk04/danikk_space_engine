@@ -18,14 +18,11 @@ namespace danikk_space_engine
 			{all_category_id, LocalizationTextId::action_none, nullptr},
 			{tools_category_id, LocalizationTextId::action_extrude_terrain, applyTerrainExtrude},
 			{tools_category_id, LocalizationTextId::action_erase_terrain, applyTerrainErase},
-			{tools_category_id, LocalizationTextId::action_drag, nullptr, nullptr, nullptr,
+			{tools_category_id, LocalizationTextId::action_drag, nullptr, nullptr,
 				tickDragAction, dragActionOwnsCamera},
-			{parts_category_id, LocalizationTextId::action_cube, applyCreateBody, drawCubeEffect,
-				handleBuildPartInput},
-			{parts_category_id, LocalizationTextId::action_slope, applyCreateSlope, drawSlopeEffect,
-				handleBuildPartInput},
-			{human_category_id, LocalizationTextId::action_create_human, applyCreateHuman, drawHumanEffect,
-				handleHumanSpawnInput}
+			{parts_category_id, LocalizationTextId::action_cube, applyCreateBody, handleBuildPartInput},
+			{parts_category_id, LocalizationTextId::action_slope, applyCreateSlope, handleBuildPartInput},
+			{human_category_id, LocalizationTextId::action_create_human, applyCreateHuman, handleHumanSpawnInput}
 		};
 		count = sizeof(definitions) / sizeof(definitions[0]);
 		return definitions;
@@ -134,16 +131,6 @@ namespace danikk_space_engine
 			return action.handler(hit, build_part_size, build_part_rotation_step);
 		}
 		return WorldActionResult();
-	}
-
-	void WorldActionSystem::drawEffect(WorldActionId id, const ControllerSystem& controller,
-		const RaycastHit& hit) const
-	{
-		const WorldActionEffectHandler effect = getAction(id).effect;
-		if(effect != nullptr)
-		{
-			effect(controller, hit);
-		}
 	}
 
 	bool WorldActionSystem::handleInput(WorldActionId id, ControllerSystem& controller,

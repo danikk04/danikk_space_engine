@@ -4,8 +4,6 @@
 
 namespace danikk_space_engine
 {
-	class Font;
-
 	struct DrawStyle
 	{
 		vec4 color = vec4(1);
@@ -22,7 +20,6 @@ namespace danikk_space_engine
 
 	struct TextStyle : DrawStyle
 	{
-		Font* font = nullptr;
 		float char_height_px = 24.0f;
 		float char_width_px = 24.0f;
 		float char_spacing_px = 0.00f;
@@ -38,7 +35,6 @@ namespace danikk_space_engine
 	extern TextStyle default_text_style;
 
 
-	void setDefaultFont(Font& font);
 
 	void setDefaultCharSize(float height, float width);
 

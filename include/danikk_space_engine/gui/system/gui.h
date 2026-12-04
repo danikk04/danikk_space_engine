@@ -1,22 +1,16 @@
 #pragma once
 
 #include <danikk_space_engine/gui/system/data.h>
-#include <danikk_space_engine/gui/system/renderer.h>
 
 namespace danikk_space_engine
 {
 	class GUISystem
 	{
 		DynamicArray<GUIElementData> elements;
-		GUIRenderer renderer;
 
 		friend GUISystem& getGUISystem();
 		GUISystem() = default;
 		void recalculateLayout(GUIElementId id);
-		void renderElement(GUIElementId id);
-		void renderText(GUIElementId id);
-		void renderRectangle(GUIElementId id);
-		void renderGrid(GUIElementId id);
 		void handleClick(GUIElementId id, bool is_pushed);
 	public:
 		GUISystem(const GUISystem&) = delete;

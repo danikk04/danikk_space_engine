@@ -160,9 +160,7 @@ namespace danikk_space_engine
 
 	void UnitSystem::render() const
 	{
-		drawSelectionIndicators();
-		drawOrderIndicators();
-		drawActivityLabels();
+		// Vulkan unit indicators and activity labels will be drawn from current unit state.
 	}
 
 	/** @copydoc UnitSystem::collectNearbyHumanIds */

@@ -4,7 +4,6 @@
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/human/human.h>
-#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/faction/faction.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -197,22 +196,6 @@ namespace danikk_space_engine
 		}
 	}
 
-	void WorldActionSystem::drawHumanGroupPlacementEffect(const ControllerSystem& controller,
-		const RaycastHit& center_hit, HumanSkinId skin_id)
-	{
-		for(uint8 row = 0; row < controller.human_spawn_rows; ++row)
-		{
-			for(uint8 column = 0; column < controller.human_spawn_columns; ++column)
-			{
-				RaycastHit placement_hit;
-				if(getHumanSpawnHit(center_hit, controller, column, row, placement_hit))
-				{
-					drawHumanPlacementEffect(placement_hit, skin_id);
-				}
-			}
-		}
-	}
-
 	WorldActionResult WorldActionSystem::applyCreateHuman(const RaycastHit& hit, const vec3&, uint8)
 	{
 		const ControllerSystem& controller = getControllerSystem();
@@ -308,69 +291,4 @@ namespace danikk_space_engine
 		human->body_local_position = body_local_target;
 	}
 
-	void WorldActionSystem::drawHumanPlacementEffect(const RaycastHit& hit, HumanSkinId skin_id)
-	{
-		if(!hit.hit || !getWorldBodySystem().isWorldBodyActive(hit.body_id))
-		{
-			return;
-		}
-		const WorldBody& body = getWorldBodySystem().getWorldBody(hit.body_id);
-		const glm::dquat inverse_rotation = glm::conjugate(body.rotation);
-		const glm::dvec3 local_position = inverse_rotation * (hit.position - body.position);
-		vec3 up = vec3(inverse_rotation * glm::dvec3(hit.normal));
-		if(getPlanetSystem().isPlanetWorldBody(hit.body_id))
-		{
-			if(glm::length(local_position) <= 1e-6)
-			{
-				return;
-			}
-			up = vec3(glm::normalize(local_position));
-		}
-		if(glm::length(up) <= 1e-6f)
-		{
-			return;
-		}
-		up = glm::normalize(up);
-		const vec3 local_normal = vec3(inverse_rotation * glm::dvec3(hit.normal));
-		if(glm::dot(up, local_normal) < 0.5f)
-		{
-			return;
-		}
-		const glm::dvec3 forward_local = inverse_rotation
-			* (getCameraSystem().getWorldPosition() - hit.position);
-		const vec3 forward = glm::length(forward_local) > 1e-12
-			? vec3(glm::normalize(forward_local)) : vec3(0.0f);
-		HumanState preview_human;
-		preview_human.up = up;
-		preview_human.setInitialForward(forward);
-		preview_human.appearance.skin_id = skin_id;
-		const float height = preview_human.getHeight();
-		const glm::dvec3 feet_position = local_position + glm::dvec3(up) * 0.02;
-		const glm::dvec3 center_world = body.position
-			+ body.rotation * (feet_position + glm::dvec3(up) * (static_cast<double>(height) * 0.5));
-		const glm::dvec3 world_up = body.rotation * glm::dvec3(up);
-		glm::dvec3 world_forward = body.rotation * glm::dvec3(preview_human.getForward());
-		world_forward -= world_up * glm::dot(world_forward, world_up);
-		if(glm::length(world_forward) <= 1e-6)
-		{
-			return;
-		}
-		world_forward = glm::normalize(world_forward);
-		const glm::dvec3 world_right = glm::normalize(glm::cross(world_forward, world_up));
-		mat4 orientation(1.0f);
-		orientation[0] = glm::vec4(world_right, 0.0);
-		orientation[1] = glm::vec4(world_forward, 0.0);
-		orientation[2] = glm::vec4(world_up, 0.0);
-		const mat4 body_matrix = glm::translate(mat4(1.0f),
-			vec3(center_world - getCameraSystem().getWorldPosition())) * orientation;
-		const mat4 feet_matrix = body_matrix
-			* glm::translate(mat4(1.0f), vec3(0.0f, 0.0f, -0.5f))
-			* glm::scale(mat4(1.0f), vec3(height));
-		drawHumanAppearance(preview_human, feet_matrix, vec4(0.08f, 0.35f, 1.0f, 0.55f));
-	}
-
-	void WorldActionSystem::drawHumanEffect(const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawHumanGroupPlacementEffect(controller, hit, controller.selected_human_skin_id);
-	}
 }

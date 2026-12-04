@@ -1,5 +1,3 @@
-#include <glad/glad.h>
-
 #include <danikk_space_engine/systems/environment/environment.h>
 #include <danikk_framework/log.h>
 
@@ -15,9 +13,7 @@ namespace danikk_space_engine
 
 	void EnvironmentSystem::render() const
 	{
-		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
-		const glm::vec3 atmosphere_color = getPlanetSystem().getAtmosphereBackgroundColor(camera_position);
-		glClearColor(atmosphere_color.r, atmosphere_color.g, atmosphere_color.b, 1.0f);
+		// Vulkan environment rendering will set the atmospheric background and draw the sky.
 	}
 
 	/**

@@ -3,9 +3,6 @@
 #include <danikk_space_engine/systems/camera/camera.h>
 
 #include <danikk_space_engine/core/window.h>
-#include <glad/glad.h>
-#include <danikk_space_engine/render/shader.h>
-#include <danikk_space_engine/render/shader_layouts.h>
 #include <danikk_framework/log.h>
 
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -142,30 +139,6 @@ namespace danikk_space_engine
 	{
 		validateBinding();
 		body_local_position += displacement;
-	}
-
-	/** @copydoc CameraSystem::applyViewMatrix */
-	void CameraSystem::applyViewMatrix() const
-	{
-		PROFILER_WATCH();
-		validateBinding();
-		const mat4 view_matrix = glm::lookAt(vec3(0.0f), getFront(), getUp());
-		glUniformMatrix4fv(shader_layouts::standard_uniform::view, 1, GL_FALSE, (float*)&view_matrix);
-	}
-
-	/** @copydoc CameraSystem::applyProjection */
-	void CameraSystem::applyProjection() const
-	{
-		PROFILER_WATCH();
-		validateBinding();
-		if(vertical_fov_degrees <= 0.0f || vertical_fov_degrees >= 180.0f
-			|| projection_near_clip_distance <= 0.0f
-			|| projection_far_clip_distance <= projection_near_clip_distance
-			|| (projection_mode != CameraProjectionMode::near_clip
-				&& projection_mode != CameraProjectionMode::far_clip))
-			danikk_space_engine::formatFatalError("Camera has invalid projection parameters");
-		const mat4 projection_matrix = getProjectionMatrix();
-		glUniformMatrix4fv(shader_layouts::standard_uniform::projection, 1, GL_FALSE, (float*)&projection_matrix);
 	}
 
 	CameraSystem& getCameraSystem() { static CameraSystem system; return system; }

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <danikk_space_engine/render/mesh.h>
-#include <danikk_space_engine/render/texture.h>
 #include <danikk_space_engine/item/category.h>
 
 namespace danikk_space_engine
@@ -66,19 +64,16 @@ namespace danikk_space_engine
 		ItemDefinitionParameters() : weapon{} {}
 	};
 
-	/** @brief A concrete item with category, visual assets, stack limit, and parameters. */
+	/** @brief A concrete item with category, stack limit, and gameplay parameters. */
 	struct ItemDefinition
 	{
 		ItemCategoryId category_id = item_category_ids::none; ///< Category selecting shared behavior.
 		const char* name = ""; ///< Human-readable item name.
 		uint32 max_stack = 1; ///< Maximum identical items in an inventory stack.
-		Mesh mesh; ///< Mesh owned by this definition.
-		Texture texture; ///< Optional texture; null uses the default white texture.
-		vec4 render_color = vec4(1.0f); ///< Tint applied while rendering.
 		ItemDefinitionParameters parameters; ///< Numeric data interpreted by category.
 	};
 
-	/** @brief Loads visual assets and initializes the concrete item catalog. */
+	/** @brief Initializes the concrete item catalog. */
 	void loadItemCatalog();
 	/** @brief Returns a loaded concrete item definition. */
 	const ItemDefinition& getItemDefinition(ItemDefinitionId id);

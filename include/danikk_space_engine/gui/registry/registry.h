@@ -32,11 +32,8 @@ namespace danikk_space_engine
 		void bind();
 		/** @brief Refreshes visible actions and category highlighting in the world-action menu. */
 		void refreshWorldActionCatalog();
-		void drawHotbarCell(uint32 index, vec2 position, vec2 size);
 		void selectHotbarCell(uint32 index);
-		void drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size);
 		void selectWorldActionCategory(uint32 index);
-		void drawWorldActionItemCell(uint32 index, vec2 position, vec2 size);
 		void selectWorldActionItem(uint32 index);
 		void closeWorldActionCatalog();
 		/** @brief Ages messages, removes expired entries, and refreshes the visible list. */

@@ -13,8 +13,6 @@ namespace danikk_space_engine
 		debug_tps_label,
 		debug_ram_label,
 		debug_ram_unavailable,
-		debug_mesh_count_label,
-		debug_draw_calls_label,
 		debug_world_unavailable,
 		debug_mode_label,
 		mode_god,

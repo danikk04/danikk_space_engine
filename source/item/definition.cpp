@@ -11,15 +11,13 @@ namespace danikk_space_engine
 		bool item_catalog_loaded = false;
 	}
 
-	/** @brief Loads the MG-42 mesh and initializes the concrete item catalog. */
+	/** @brief Initializes the concrete item catalog. */
 	void loadItemCatalog()
 	{
 		ItemDefinition& mg42 = item_definitions[item_definition_ids::mg42];
 		mg42.category_id = item_category_ids::weapon;
 		mg42.name = "MG-42";
 		mg42.max_stack = 1;
-		mg42.mesh.loadObj("MG-42", "MG-42");
-		mg42.render_color = vec4(0.4f, 0.4f, 0.4f, 1.0f);
 		mg42.parameters.weapon = WeaponItemParameters{projectile_definition_ids::mg42_bullet, 25.0f, 0.0f, 0.0f, 240.0f, 1.0f};
 		item_catalog_loaded = true;
 	}

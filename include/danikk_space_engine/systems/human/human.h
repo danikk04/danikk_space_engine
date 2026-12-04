@@ -2,44 +2,14 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
-#include <danikk_space_engine/render/mesh.h>
 
 namespace danikk_space_engine
 {
-	/**
-	 * @brief Selects the geometry and texture path used to render a human.
-	 *
-	 * The Minecraft path uses the shared six-part cuboid rig and interprets `skin_id` as an
-	 * index in the loaded human-skin catalog. The model path is reserved; rendering currently
-	 * warns once and falls back to the default Minecraft-style appearance.
-	 */
-	enum class HumanRenderType : uint8
-	{
-		minecraft_style, ///< Render six block-shaped parts with a Minecraft skin atlas.
-		model_3d ///< Reserved path for a full model; currently falls back to the default human.
-	};
-
-	/**
-	 * @brief Selects a human rendering style and the skin or model used by that style.
-	 */
+	/** @brief Selects a human's visual appearance, retained as simulation-facing metadata. */
 	struct HumanAppearance
 	{
-		/** @brief Rendering path selected for this character. */
-		HumanRenderType render_type = HumanRenderType::minecraft_style;
-		/** @brief Skin or model index interpreted according to `render_type`. */
+		/** @brief Appearance ID used by human creation and faction selection. */
 		HumanSkinId skin_id = 0;
-	};
-
-	/** @brief Stable indices for the six independently transformed human body parts. */
-	enum class HumanPart : uint8
-	{
-		head, ///< Head and face region of the skin atlas.
-		torso, ///< Main body section.
-		right_arm, ///< Character's right arm.
-		left_arm, ///< Character's left arm.
-		right_leg, ///< Character's right leg.
-		left_leg, ///< Character's left leg.
-		count ///< Number of concrete parts and array length for HumanDefinition::parts.
 	};
 
 	/** @brief Selects whether the arms swing naturally or form a weapon-holding pose. */
@@ -58,40 +28,6 @@ namespace danikk_space_engine
 		lying_on_stomach ///< Horizontal pose with the face turned downward.
 	};
 
-	/**
-	 * @brief Describes one human body part mesh and its local transform.
-	 */
-	struct HumanPartDefinition
-	{
-		/** @brief Shared base mesh for this body part. */
-		Mesh mesh;
-		/** @brief Shared outer-layer mesh used for Minecraft skin overlays. */
-		Mesh overlay_mesh;
-		/** @brief Alternate three-pixel arm mesh; populated only for arm parts. */
-		Mesh slim_mesh;
-		/** @brief Alternate three-pixel arm overlay mesh; populated only for arm parts. */
-		Mesh slim_overlay_mesh;
-		/** @brief Part dimensions as proportions of the character's total height. */
-		vec3 size = vec3(1.0f);
-		/** @brief Local joint location about which animation rotates this part. */
-		vec3 pivot = vec3(0.0f);
-		/** @brief Offset from the joint to the part mesh center, in height-relative units. */
-		vec3 center_offset = vec3(0.0f);
-		/** @brief Tint used when the selected skin has no texture. */
-		vec3 color = vec3(1.0f);
-	};
-
-	/**
-	 * @brief Shared render geometry and proportions used by all human instances.
-	 *
-	 * The six entries are indexed by HumanPart. Meshes live here once and are reused by every
-	 * character; dimensions, pivots, and center offsets are expressed relative to body height.
-	 */
-	struct HumanDefinition
-	{
-		/** @brief Definitions indexed by HumanPart; meshes are shared and not copied per character. */
-		HumanPartDefinition parts[static_cast<size_t>(HumanPart::count)];
-	};
 
 	/**
 	 * @brief Stores a human character’s state, orientation, pose, and appearance.
@@ -198,18 +134,4 @@ namespace danikk_space_engine
 		bool displaced_by_human_collision = false;
 	};
 
-	/**
-	 * @brief Initializes shared human part dimensions, pivots, colors, and base/overlay meshes.
-	 * @param definition Definition object to populate for later shared rendering.
-	 */
-	void loadHumanDefinition(HumanDefinition& definition);
-
-	/**
-	 * @brief Dispatches the selected renderer and draws the shared body parts with the chosen skin.
-	 * @param human Character pose and appearance selection.
-	 * @param world_matrix Transform from character-local coordinates to render coordinates.
-	 * @param color_tint Multiplied with skin/part colors; alpha controls preview translucency.
-	 */
-	void drawHumanAppearance(const HumanState& human, const mat4& world_matrix,
-		const vec4& color_tint = vec4(1.0f));
 }

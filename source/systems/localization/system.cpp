@@ -91,8 +91,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_tps_label, "TPS");
 		setText(LocalizationTextId::debug_ram_label, "RAM");
 		setText(LocalizationTextId::debug_ram_unavailable, "unavailable");
-		setText(LocalizationTextId::debug_mesh_count_label, "Mesh count");
-		setText(LocalizationTextId::debug_draw_calls_label, "Draw calls");
 		setText(LocalizationTextId::debug_world_unavailable, "World unavailable");
 		setText(LocalizationTextId::debug_mode_label, "Mode");
 		setText(LocalizationTextId::mode_god, "God");
@@ -176,8 +174,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_tps_label, "TPS");
 		setText(LocalizationTextId::debug_ram_label, "ОЗУ");
 		setText(LocalizationTextId::debug_ram_unavailable, "недоступно");
-		setText(LocalizationTextId::debug_mesh_count_label, "Количество мешей");
-		setText(LocalizationTextId::debug_draw_calls_label, "Количество вызовов отрисовки");
 		setText(LocalizationTextId::debug_world_unavailable, "Мир недоступен");
 		setText(LocalizationTextId::debug_mode_label, "Режим");
 		setText(LocalizationTextId::mode_god, "Бог");

@@ -2,7 +2,6 @@
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/gui/registry/registry_impl.h>
-#include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
@@ -35,7 +34,6 @@ namespace danikk_space_engine
 		data->world_action_catalog.close_button = gui_system.createElement(GUIElementType::rectangle);
 		data->world_action_catalog.close_label = gui_system.createElement(GUIElementType::text);
 
-		data->message_log.text_style.font = &getStaticAssetCollection().base_font;
 		data->message_log.text_style.anchor = TextAnchor::multiline;
 		data->message_log.text_style.char_height_px = 15.0f;
 		data->message_log.text_style.char_width_px = 17.0f;
@@ -51,7 +49,6 @@ namespace danikk_space_engine
 		data->debug_overlay.text_style.char_height_px = 15.0f;
 		data->debug_overlay.text_style.char_width_px = 27.0f;
 
-		data->debug_overlay.text_style.font = &getStaticAssetCollection().base_font;
 		gui_system.getElement(data->debug_overlay.label).anchor = GUIAnchor::top_left;
 		gui_system.getText(data->debug_overlay.label).style = &data->debug_overlay.text_style;
 		gui_system.getElement(data->debug_overlay.label).offset_px = vec2(0.0f);
@@ -66,19 +63,16 @@ namespace danikk_space_engine
 		data->hotbar.selected_slot_border_style.color = vec4(0.78f, 0.79f, 0.80f, 1.0f);
 		data->hotbar.selected_slot_border_style.width_px = vec2(3.0f);
 
-		data->hotbar.slot_text_style.font = &getStaticAssetCollection().base_font;
 		data->hotbar.slot_text_style.anchor = TextAnchor::multiline;
 		data->hotbar.slot_text_style.char_width_px = 10.0f;
 		data->hotbar.slot_text_style.char_height_px = 11.0f;
 		data->hotbar.slot_text_style.color = vec4(0.78f, 0.79f, 0.80f, 1.0f);
 
-		data->hotbar.item_text_style.font = &getStaticAssetCollection().base_font;
 		data->hotbar.item_text_style.anchor = TextAnchor::center;
 		data->hotbar.item_text_style.char_width_px = 8.0f;
 		data->hotbar.item_text_style.char_height_px = 8.0f;
 		data->hotbar.item_text_style.color = vec4(0.88f, 0.89f, 0.90f, 1.0f);
 
-		data->selected_units.text_style.font = &getStaticAssetCollection().base_font;
 		data->selected_units.text_style.anchor = TextAnchor::multiline;
 		data->selected_units.text_style.char_width_px = 15.0f;
 		data->selected_units.text_style.char_height_px = 15.0f;
@@ -103,7 +97,6 @@ namespace danikk_space_engine
 		gui_system.getText(data->world_action_info_label).style = &data->selected_units.text_style;
 		gui_system.getElement(data->world_action_info_label).name = "world_action_info_label";
 
-		data->help_overlay.text_style.font = &getStaticAssetCollection().base_font;
 		data->help_overlay.text_style.anchor = TextAnchor::multiline;
 		data->help_overlay.text_style.char_width_px = 19.0f;
 		data->help_overlay.text_style.char_height_px = 22.0f;
@@ -119,7 +112,6 @@ namespace danikk_space_engine
 		gui_system.getElement(data->help_overlay.panel).flags.set(GUIElementFlags::visible, false);
 		gui_system.addChild(data->help_overlay.panel, help_text_id);
 
-		data->world_action_catalog.text_style.font = &getStaticAssetCollection().base_font;
 		data->world_action_catalog.text_style.anchor = TextAnchor::center;
 		data->world_action_catalog.text_style.char_width_px = 17.0f;
 		data->world_action_catalog.text_style.char_height_px = 17.0f;
@@ -133,7 +125,6 @@ namespace danikk_space_engine
 		GUIGridData& hotbar_grid = gui_system.getGrid(data->hotbar.grid);
 		hotbar_grid.column_count = gui_detail::Hotbar::column_count;
 		hotbar_grid.item_count = gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count;
-		hotbar_grid.draw_cell = std::bind(&GUIRegistry::drawHotbarCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		hotbar_grid.on_cell_click = std::bind(&GUIRegistry::selectHotbarCell, this, std::placeholders::_1);
 
 		gui_system.getRectangle(data->selected_units.panel).draw_style = &data->shared_styles.panel_fill;
@@ -152,7 +143,6 @@ namespace danikk_space_engine
 		GUIGridData& category_grid = gui_system.getGrid(data->world_action_catalog.category_grid);
 		category_grid.column_count = WorldActionSystem::getCategoryCount();
 		category_grid.item_count = WorldActionSystem::getCategoryCount();
-		category_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionCategoryCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		category_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionCategory, this, std::placeholders::_1);
 
 		GUIElementData& item_element = gui_system.getElement(data->world_action_catalog.item_grid);
@@ -161,7 +151,6 @@ namespace danikk_space_engine
 		GUIGridData& item_grid = gui_system.getGrid(data->world_action_catalog.item_grid);
 		item_grid.column_count = gui_detail::Hotbar::column_count;
 		item_grid.item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
-		item_grid.draw_cell = std::bind(&GUIRegistry::drawWorldActionItemCell, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 		item_grid.on_cell_click = std::bind(&GUIRegistry::selectWorldActionItem, this, std::placeholders::_1);
 
 		gui_system.getElement(data->world_action_catalog.close_button).anchor = GUIAnchor::down;

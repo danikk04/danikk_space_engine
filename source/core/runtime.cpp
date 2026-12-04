@@ -1,5 +1,3 @@
-#include <glad/glad.h>
-
 #include <danikk_framework/argv.h>
 #include <danikk_framework/datetime.h>
 #include <danikk_framework/filesystem.h>
@@ -8,9 +6,7 @@
 #include <danikk_framework/thread.h>
 #include <danikk_framework/trace.h>
 
-#include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/assets/data_loader.h>
-#include <danikk_space_engine/assets/minecraft_skin.h>
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
@@ -20,7 +16,7 @@
 #include <danikk_space_engine/gui/registry/registry.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
 #include <danikk_space_engine/material.h>
-#include <danikk_space_engine/render/render_statistics.h>
+#include <danikk_space_engine/item/definition.h>
 #include <danikk_space_engine/scenario/base.h>
 #include <danikk_space_engine/systems/bullet/system.h>
 #include <danikk_space_engine/systems/bullet_render/system.h>
@@ -66,8 +62,7 @@ namespace danikk_space_engine
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
-		launchCheckRSSDiff(getStaticAssetCollection().load());
-		launchCheckRSSDiff(getMinecraftSkinCollection().load());
+		launchCheckRSSDiff(loadItemCatalog());
 		launchCheckRSSDiff(loadMaterials());
 
 		getCameraSystem().init();
@@ -76,11 +71,9 @@ namespace danikk_space_engine
 		getBuildPartSystem().init();
 		getWorldBodySystem().init();
 		getBulletSystem().init();
-		getBulletRenderSystem().init();
 		getWorldActionSystem().init();
 		getUnitSystem().init();
 		getHumanSystem().init();
-		getHumanRenderSystem().init();
 		getFactionSystem().init();
 		getEnvironmentSystem().init();
 		getPhysicsSystem().init();
@@ -115,8 +108,6 @@ namespace danikk_space_engine
 		getFactionSystem().shutdown();
 		getUnitSystem().shutdown();
 		getHumanSystem().shutdown();
-		getHumanRenderSystem().shutdown();
-		getBulletRenderSystem().shutdown();
 		getGUISystem().shutdown();
 		getLocalizationSystem().shutdown();
 		getWindow().shutdown();
@@ -183,18 +174,7 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
-		PROFILER_WATCH();
-		beginRenderStatisticsFrame();
-		gui_registry.setWorldActionInfo(getWorldActionInfo(getControllerSystem()));
-		getCameraSystem().validateBinding();
-		getEnvironmentSystem().render();
-		getBuildObjectSystem().render();
-		getBulletRenderSystem().render();
-		getHumanRenderSystem().render();
-		getControllerSystem().render();
-		getUnitSystem().render();
-		glDepthRange(0.0, 1.0);
-		getGUISystem().render();
+		// Vulkan frame rendering will be assembled here from the simulation state.
 	}
 
 	float Runtime::gameTime() const

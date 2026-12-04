@@ -55,9 +55,9 @@ namespace danikk_space_engine::gui_detail
 		BorderDrawStyle slot_border_style;
 		/** @brief Highlight outline for the selected slot. */
 		BorderDrawStyle selected_slot_border_style;
-		/** @brief Font style for shortcut labels. */
+		/** @brief Text style for shortcut labels. */
 		TextStyle slot_text_style;
-		/** @brief Font style for assigned action names. */
+		/** @brief Text style for assigned action names. */
 		TextStyle item_text_style;
 		/** @brief Stable controller-owned slot assignments. */
 		const WorldActionId* entry_ids_source = nullptr;

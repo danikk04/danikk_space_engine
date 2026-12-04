@@ -14,5 +14,4 @@ namespace danikk_space_engine
 	/** @brief Invokes the item's category unequip callback. */
 	bool unequipItem(HumanId owner_human_id, ItemDefinitionId id);
 	/** @brief Dispatches the category draw callback with the supplied transform. */
-	void drawItem(ItemDefinitionId id, const mat4& world_matrix);
 }

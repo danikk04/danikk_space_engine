@@ -45,7 +45,6 @@ namespace danikk_space_engine
 		part.size = size;
 		BuildObject& object = getBuildObjectSystem().getBuildObject(build_object_id);
 		object.build_part_ids.push(id);
-		object.detail_mesh_dirty = true;
 		return id;
 	}
 
@@ -73,7 +72,6 @@ namespace danikk_space_engine
 			body.collision_radius = glm::max(body.collision_radius,
 				glm::length(body_local_position) + shape_radius);
 		}
-		object.detail_mesh_dirty = true;
 	}
 
 	void BuildPartSystem::destroyBuildPart(BuildPartId id)
@@ -89,7 +87,6 @@ namespace danikk_space_engine
 				for(size_t move = index + 1; move < object.build_part_ids.size(); ++move)
 					object.build_part_ids[move - 1] = object.build_part_ids[move];
 				object.build_part_ids.resize(object.build_part_ids.size() - 1);
-				object.detail_mesh_dirty = true;
 				break;
 			}
 		}

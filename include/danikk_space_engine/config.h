@@ -23,7 +23,6 @@ namespace danikk_space_engine
 	struct Settings
 	{
 		/** @brief Enables the translucent cube shown by Place -> Body; defaults to true. */
-		bool show_world_body_preview = true;
 		/** @brief Initial camera placement mode; defaults to sky for a fresh application start. */
 		DefaultCameraPosition default_camera_position = DefaultCameraPosition::sky;
 		/** @brief Minimum average or peak watched-scope time to include in frame and tick reports, in milliseconds. */
@@ -40,7 +39,6 @@ namespace danikk_space_engine
 	 * The file uses one `key=value` entry per line. `load()` leaves current field
 	 * values unchanged for absent keys and creates a zero-byte file when none exists;
 	 * on the normal first application start those values are the Settings defaults.
-	 * The keys are `show_world_body_preview`,
 	 * `default_camera_position` (`sky` or `ground`), `vsync` (defaults to false), `max_fps` (defaults to 0), and
 	 * `minimum_average_profile_time_ms` (defaults to 1.0 and applies independently to the frame and tick profilers). `save()` rewrites the file with all supported keys
 	 * and their current values, using lowercase `true`/`false` for booleans.

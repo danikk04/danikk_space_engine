@@ -45,12 +45,4 @@ namespace danikk_space_engine
 		return category.unequip != nullptr && category.unequip(owner_human_id, definition);
 	}
 
-	/** @brief Dispatches rendering to the category's draw callback. */
-	void drawItem(ItemDefinitionId id, const mat4& world_matrix)
-	{
-		const ItemDefinition& const_definition = getItemDefinition(id);
-		const ItemCategoryDefinition& category = getItemCategoryDefinition(const_definition.category_id);
-		if(category.draw == nullptr) formatFatalError("Item category % has no draw function", category.name);
-		category.draw(const_cast<ItemDefinition&>(const_definition), world_matrix);
-	}
 }

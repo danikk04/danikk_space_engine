@@ -1,10 +1,8 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/core/verbose.h>
 #include <danikk_space_engine/core/window.h>
-#include <glad/glad.h>
 
 #include <danikk_space_engine/gui/system/gui.h>
-#include <danikk_space_engine/gui/system/font.h>
 #include <new>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_framework/assert.h>
@@ -40,7 +38,7 @@ namespace danikk_space_engine
 		: child_ids(move(other.child_ids)), parent_id(other.parent_id), type(other.type), payload(), flags(other.flags),
 		  anchor(other.anchor), offset_px(other.offset_px), screen_pos_px(other.screen_pos_px), size_px(other.size_px),
 		  name(other.name), text_source(other.text_source),
-		  text_writer(other.text_writer), on_click(move(other.on_click)), draw_callback(move(other.draw_callback))
+		  text_writer(other.text_writer), on_click(move(other.on_click))
 	{
 		if(type == GUIElementType::text)
 		{
@@ -94,12 +92,10 @@ namespace danikk_space_engine
 	{
 		shutdown();
 		elements.pushCtor(GUIElementType::container);
-		renderer.init();
 	}
 
 	void GUISystem::shutdown()
 	{
-		renderer.shutdown();
 		elements.clear();
 	}
 
@@ -139,33 +135,24 @@ namespace danikk_space_engine
 
 	void GUISystem::drawRectangle(const GUIRectangleData& rectangle, const vec2& position, const vec2& size)
 	{
-		if(rectangle.draw_style != nullptr)
-		{
-			renderer.appendSolid(position, size, rectangle.draw_style->color);
-		}
-		if(rectangle.border_draw_style != nullptr && size.x > 0.0f && size.y > 0.0f)
-		{
-			const BorderDrawStyle& border = *rectangle.border_draw_style;
-			const vec2 width = glm::clamp(border.width_px, vec2(0.0f), size * 0.5f);
-			const float inner_height = size.y - width.y * 2.0f;
-			renderer.appendSolid(position, vec2(size.x, width.y), border.color);
-			renderer.appendSolid(position + vec2(0.0f, size.y - width.y), vec2(size.x, width.y), border.color);
-			renderer.appendSolid(position + vec2(0.0f, width.y), vec2(width.x, inner_height), border.color);
-			renderer.appendSolid(position + vec2(size.x - width.x, width.y), vec2(width.x, inner_height), border.color);
-		}
+		(void)rectangle;
+		(void)position;
+		(void)size;
+		// Vulkan GUI rectangle and border batches will be emitted here.
 	}
 
 	void GUISystem::drawText(const String& text, vec2 position_px, vec2 size_px, const TextStyle& style)
 	{
-		if(style.font != nullptr)
-		{
-			style.font->appendGUIText(renderer, text, position_px, size_px, style);
-		}
+		(void)text;
+		(void)position_px;
+		(void)size_px;
+		(void)style;
+		// Vulkan GUI text geometry will be emitted here.
 	}
 
 	void GUISystem::flushDrawCommands()
 	{
-		renderer.flush();
+		// Vulkan GUI draw batches will be submitted here.
 	}
 
 	void GUISystem::addChild(GUIElementId parent_id, GUIElementId child_id)
@@ -201,77 +188,6 @@ namespace danikk_space_engine
 		for(GUIElementId child_id : element.child_ids)
 		{
 			recalculateLayout(child_id);
-		}
-	}
-
-	void GUISystem::renderElement(GUIElementId id)
-	{
-		GUIElementData& element = getElement(id);
-		if(!element.flags.get(GUIElementFlags::visible))
-		{
-			return;
-		}
-		switch(element.type)
-		{
-			case GUIElementType::container:
-				break;
-			case GUIElementType::text:
-				renderText(id);
-				break;
-			case GUIElementType::rectangle:
-				renderRectangle(id);
-				break;
-			case GUIElementType::grid:
-				renderGrid(id);
-				break;
-		}
-		if(element.draw_callback != nullptr)
-		{
-			flushDrawCommands();
-			element.draw_callback(element.screen_pos_px, element.size_px);
-		}
-		for(GUIElementId child_id : element.child_ids)
-		{
-			renderElement(child_id);
-		}
-	}
-
-	void GUISystem::renderText(GUIElementId id)
-	{
-		GUIElementData& element = getElement(id);
-		GUITextData& text_data = getText(id);
-		if(element.text_writer != nullptr)
-		{
-			text_data.text.clear();
-			element.text_writer(element.text_source, text_data.text);
-		}
-		if(text_data.text.size() > 0 && text_data.style != nullptr)
-		{
-			drawText(text_data.text, element.screen_pos_px, element.size_px, *text_data.style);
-		}
-	}
-
-	void GUISystem::renderRectangle(GUIElementId id)
-	{
-		GUIElementData& element = getElement(id);
-		drawRectangle(getRectangle(id), element.screen_pos_px, element.size_px);
-	}
-
-	void GUISystem::renderGrid(GUIElementId id)
-	{
-		GUIElementData& element = getElement(id);
-		GUIGridData& grid = getGrid(id);
-		if(grid.draw_cell == nullptr || grid.column_count == 0)
-		{
-			return;
-		}
-		for(uint32 index = 0; index < grid.item_count; ++index)
-		{
-			const uint32 column = index % grid.column_count;
-			const uint32 row = index / grid.column_count;
-			const vec2 position = element.screen_pos_px + vec2(
-				column * (grid.cell_size_px.x + grid.cell_gap_px.x), element.size_px.y - grid.cell_size_px.y - row * (grid.cell_size_px.y + grid.cell_gap_px.y));
-			grid.draw_cell(index, position, grid.cell_size_px);
 		}
 	}
 
@@ -335,15 +251,6 @@ namespace danikk_space_engine
 
 	void GUISystem::render()
 	{
-		GUIElementData& root = getElement(gui_root_id);
-		root.size_px = vec2(getWindow().getWindowSize());
-		recalculateLayout(gui_root_id);
-		glDisable(GL_DEPTH_TEST);
-		for(GUIElementId child_id : root.child_ids)
-		{
-			renderElement(child_id);
-		}
-		flushDrawCommands();
-		glEnable(GL_DEPTH_TEST);
+		// Vulkan GUI rendering will draw the laid-out GUIElementData tree here.
 	}
 }

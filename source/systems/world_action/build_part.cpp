@@ -1,7 +1,6 @@
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/controller/controller.h>
-#include <danikk_space_engine/effects/world_body_preview.h>
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/build_object/system.h>
@@ -167,17 +166,4 @@ namespace danikk_space_engine
 		return WorldActionResult();
 	}
 
-	void WorldActionSystem::drawCubeEffect(const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawWorldBodyPlacementPreview(hit, BuildPartShape::cube,
-			controller.build_part_size, controller.build_part_size_axis,
-			controller.build_part_rotation_step);
-	}
-
-	void WorldActionSystem::drawSlopeEffect(const ControllerSystem& controller, const RaycastHit& hit)
-	{
-		drawWorldBodyPlacementPreview(hit, BuildPartShape::slope,
-			controller.build_part_size, controller.build_part_size_axis,
-			controller.build_part_rotation_step);
-	}
 }

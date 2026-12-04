@@ -2,7 +2,6 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
-#include <danikk_space_engine/render/texture.h>
 
 namespace danikk_space_engine
 {
@@ -22,35 +21,25 @@ namespace danikk_space_engine
 	}
 
 	/**
-	 * @brief Defines the render tint and texture associated with a material ID.
+	 * @brief Defines simulation-facing metadata associated with a material ID.
 	 *
 	 * The catalog stores definitions in a DynamicArray, so each MaterialId is its
 	 * current array index. The packed color constructor argument is decoded from
-	 * 0xRRGGBB into normalized RGB channels. A null texture name creates an empty
-	 * Texture; rendering code can then bind the white fallback texture while still
-	 * applying this definition's tint. A separately allocated wrapper keeps the
-	 * catalog entry movable without moving the Texture resource itself.
+	 * 0xRRGGBB into normalized RGB channels. GPU textures belong to the replacement renderer.
 	 */
 	struct MaterialDefinition
 	{
 		const char* name;
 		vec3 color;
-		Texture* texture = nullptr;
 
-		MaterialDefinition(const char* name, uint32 hexrgb_color, const char* texture_name);
-		MaterialDefinition(const MaterialDefinition&) = delete;
-		MaterialDefinition(MaterialDefinition&& other) noexcept;
-		MaterialDefinition& operator=(const MaterialDefinition&) = delete;
-		MaterialDefinition& operator=(MaterialDefinition&& other) noexcept;
-		~MaterialDefinition();
+		MaterialDefinition(const char* name, uint32 hexrgb_color);
 	};
 
 	/**
 	 * @brief Loads the built-in terrain and construction material definitions once.
 	 *
 	 * Repeated calls are no-ops after the first population. Insertion order defines
-	 * the MaterialId values and must stay aligned with default_materials. Textures
-	 * are loaded by asset name; the void material has no texture.
+	 * the MaterialId values and must stay aligned with default_materials.
 	 */
 	void loadMaterials();
 

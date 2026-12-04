@@ -11,11 +11,6 @@ namespace danikk_space_engine
 		color = vec4(0.0f, 0.0f, 0.0f, 1.0f);
 	}
 
-	void setDefaultFont(Font& font)
-	{
-		default_text_style.font = &font;
-	}
-
 	void setDefaultCharSize(float height, float width)
 	{
 		default_text_style.char_height_px = height;

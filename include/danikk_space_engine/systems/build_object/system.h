@@ -26,7 +26,7 @@ namespace danikk_space_engine
 		const BuildObject& getBuildObject(BuildObjectId id) const;
 
 		BuildObjectId findActiveBuildObjectId(BuildObjectId first_id = 0) const;
-		/** @brief Rebuilds one dirty mesh, then draws resident meshes within 10 km. */
+		/** @brief Placeholder for Vulkan construction rendering from BuildPart state. */
 		void render();
 	};
 
