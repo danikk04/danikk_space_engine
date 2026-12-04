@@ -3,6 +3,8 @@
 #include <danikk_space_engine/assets/collection.h>
 #include <danikk_space_engine/geometry/build_part.h>
 #include <danikk_space_engine/systems/localization/system.h>
+#include <danikk_space_engine/systems/controller/controller.h>
+#include <danikk_space_engine/core/input.h>
 
 #include <glad/glad.h>
 #include <danikk_framework/glm.h>
@@ -127,31 +129,130 @@ namespace danikk_space_engine
 	/** @brief Refreshes visible world actions and category highlighting. */
 	void GUI::refreshWorldActionCatalog()
 	{
-		for(uint32 index = 0; index < data->world_action_catalog.category_buttons.size(); ++index)
-		{
-			guiRectangle(data->world_action_catalog.category_buttons[index]).draw_style =
-				index == data->world_action_catalog.selected_category
-					? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
-		}
-		const uint32 item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
+		GUIGridData& category_grid = getGUISystem().getGrid(data->world_action_catalog.category_grid);
+		category_grid.selected_index = data->world_action_catalog.selected_category;
+		GUIGridData& item_grid = getGUISystem().getGrid(data->world_action_catalog.item_grid);
+		item_grid.item_count = WorldActionSystem::getActionCount(data->world_action_catalog.selected_category);
 		const uint32 selected_slot = data->hotbar.selected_slot_source == nullptr
 			? 0 : *data->hotbar.selected_slot_source;
 		const WorldActionId selected_entry_id = data->hotbar.entry_ids_source == nullptr
 			|| selected_slot >= gui_detail::Hotbar::column_count * gui_detail::Hotbar::row_count
 			? no_world_action : data->hotbar.entry_ids_source[selected_slot];
-		for(uint32 index = 0; index < data->world_action_catalog.item_buttons.size(); ++index)
+		item_grid.selected_index = UINT32_MAX;
+		for(uint32 index = 0; index < item_grid.item_count; ++index)
 		{
-			const bool has_item = index < item_count;
-			guiElement(data->world_action_catalog.item_buttons[index]).flags.set(GUIElementFlags::visible, has_item);
-			if(!has_item)
-			{
-				continue;
-			}
 			const WorldActionId entry_id = WorldActionSystem::getActionId(data->world_action_catalog.selected_category, index);
-			guiText(data->world_action_catalog.item_labels[index]).text = getLocalizationSystem().getText(
-				WorldActionSystem::getAction(entry_id).text_id);
-			guiRectangle(data->world_action_catalog.item_buttons[index]).draw_style = entry_id == selected_entry_id
-				? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill;
+			if(entry_id == selected_entry_id)
+			{
+				item_grid.selected_index = index;
+				break;
+			}
 		}
+	}
+
+	void GUI::drawHotbarCell(uint32 index, vec2 position, vec2 size)
+	{
+		const uint32 selected_slot = data->hotbar.selected_slot_source == nullptr ? 0 : *data->hotbar.selected_slot_source;
+		const GUIRectangleData background{
+			&data->hotbar.slot_fill_style,
+			index == selected_slot ? &data->hotbar.selected_slot_border_style : &data->hotbar.slot_border_style};
+		getGUISystem().drawRectangle(background, position, size);
+		String shortcut;
+		const uint32 row = index / gui_detail::Hotbar::column_count;
+		if(row == 1)
+		{
+			shortcut.append(getLocalizationSystem().getText(LocalizationTextId::hotbar_shift_modifier));
+			shortcut << '\n';
+		}
+		else if(row == 2)
+		{
+			shortcut.append(getLocalizationSystem().getText(LocalizationTextId::hotbar_control_modifier));
+			shortcut << '\n';
+		}
+		shortcut << "1234567890-+"[index % gui_detail::Hotbar::column_count];
+		data->hotbar.slot_text_style.draw(shortcut,
+			position + vec2(size.x * 0.08f, -size.y * 0.08f), size);
+		if(data->hotbar.entry_ids_source != nullptr)
+		{
+			const WorldActionId action_id = data->hotbar.entry_ids_source[index];
+			if(action_id != no_world_action)
+			{
+				String label;
+				label.append(getLocalizationSystem().getText(WorldActionSystem::getAction(action_id).text_id));
+				data->hotbar.item_text_style.draw(label, position + vec2(0.0f, size.y * 0.04f), vec2(size.x, size.y * 0.36f));
+			}
+		}
+	}
+
+	void GUI::selectHotbarCell(uint32 index)
+	{
+		if(data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source)
+		{
+			getControllerSystem().selectHotbarSlot(index);
+			refreshWorldActionCatalog();
+		}
+	}
+
+	void GUI::drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size)
+	{
+		const GUIGridData& grid = getGUISystem().getGrid(data->world_action_catalog.category_grid);
+		const GUIRectangleData background{
+			index == grid.selected_index ? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill,
+			&data->shared_styles.border};
+		getGUISystem().drawRectangle(background, position, size);
+		String label;
+		label.append(getLocalizationSystem().getText(WorldActionSystem::getCategory(index).text_id));
+		data->world_action_catalog.text_style.draw(label, position, size);
+	}
+
+	void GUI::selectWorldActionCategory(uint32 index)
+	{
+		if(index < WorldActionSystem::getCategoryCount())
+		{
+			data->world_action_catalog.selected_category = index;
+			refreshWorldActionCatalog();
+		}
+	}
+
+	void GUI::drawWorldActionItemCell(uint32 index, vec2 position, vec2 size)
+	{
+		if(index >= WorldActionSystem::getActionCount(data->world_action_catalog.selected_category))
+		{
+			return;
+		}
+		const GUIGridData& grid = getGUISystem().getGrid(data->world_action_catalog.item_grid);
+		const GUIRectangleData background{
+			index == grid.selected_index ? &data->shared_styles.selected_button_fill : &data->shared_styles.button_fill,
+			&data->shared_styles.border};
+		getGUISystem().drawRectangle(background, position, size);
+		const WorldActionId action_id = WorldActionSystem::getActionId(data->world_action_catalog.selected_category, index);
+		drawWorldActionCatalogPreview(data->world_action_catalog.preview_camera_front,
+			data->world_action_catalog.preview_camera_up, data->world_action_catalog.preview_vertical_fov_degrees,
+			action_id, position, size);
+		String label;
+		label.append(getLocalizationSystem().getText(WorldActionSystem::getAction(action_id).text_id));
+		data->hotbar.item_text_style.draw(label, position + vec2(0.0f, size.y * 0.04f), vec2(size.x, size.y * 0.36f));
+	}
+
+	void GUI::selectWorldActionItem(uint32 index)
+	{
+		if(index >= WorldActionSystem::getActionCount(data->world_action_catalog.selected_category))
+		{
+			return;
+		}
+		getControllerSystem().selectWorldAction(
+			WorldActionSystem::getActionId(data->world_action_catalog.selected_category, index));
+		closeWorldActionCatalog();
+		refreshWorldActionCatalog();
+	}
+
+	void GUI::closeWorldActionCatalog()
+	{
+		if(data->hotbar.catalog_open_source != nullptr)
+		{
+			*data->hotbar.catalog_open_source = false;
+		}
+		getGUISystem().getElement(data->world_action_catalog.panel).flags.set(GUIElementFlags::visible, false);
+		getInputController().setCursorCaptured(true);
 	}
 }

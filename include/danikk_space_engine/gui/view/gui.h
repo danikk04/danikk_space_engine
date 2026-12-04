@@ -1,11 +1,11 @@
 #pragma once
 
+#include <danikk_space_engine/default.h>
 #include <danikk_framework/string.h>
 #include <memory>
 
 namespace danikk_space_engine
 {
-	class ControllerSystem;
 	struct GUIData;
 	/**
 	 * @brief Manages the debug overlay, HUD panels, message list, hotbar, and world-action catalog.
@@ -24,13 +24,20 @@ namespace danikk_space_engine
 		GUI& operator=(const GUI&) = delete;
 	private:
 		/** @brief Defines GUI styles and elements using the controller's action catalog. */
-		void define(ControllerSystem& controller);
+		void define();
 		/** @brief Adds the GUI hierarchy to the engine GUI root. */
 		void compose();
 		/** @brief Binds GUI panels and previews to their source callbacks and singleton systems. */
 		void bind();
 		/** @brief Refreshes visible actions and category highlighting in the world-action menu. */
 		void refreshWorldActionCatalog();
+		void drawHotbarCell(uint32 index, vec2 position, vec2 size);
+		void selectHotbarCell(uint32 index);
+		void drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size);
+		void selectWorldActionCategory(uint32 index);
+		void drawWorldActionItemCell(uint32 index, vec2 position, vec2 size);
+		void selectWorldActionItem(uint32 index);
+		void closeWorldActionCatalog();
 		/** @brief Ages messages, removes expired entries, and refreshes the visible list. */
 		void updateMessages(float dt);
 	public:

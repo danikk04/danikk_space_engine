@@ -8,7 +8,7 @@ namespace danikk_space_engine
 	void GUI::init()
 	{
 		getGUISystem().init();
-		define(getControllerSystem());
+		define();
 		compose();
 		bind();
 		addMessage(getLocalizationSystem().getText(LocalizationTextId::notice_hello_world));

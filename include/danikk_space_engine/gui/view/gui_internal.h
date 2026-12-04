@@ -5,21 +5,6 @@
 
 namespace danikk_space_engine
 {
-	inline GUIElementData& guiElement(GUIElementId id)
-	{
-		return getGUISystem().getElement(id);
-	}
-
-	inline GUITextData& guiText(GUIElementId id)
-	{
-		return getGUISystem().getText(id);
-	}
-
-	inline GUIRectangleData& guiRectangle(GUIElementId id)
-	{
-		return getGUISystem().getRectangle(id);
-	}
-
 	/** @brief View-specific GUI state, styling, and live bindings hidden behind GUI's pimpl. */
 	struct GUIData
 	{

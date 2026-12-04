@@ -26,7 +26,8 @@ namespace danikk_space_engine
 	{
 		container,
 		text,
-		rectangle
+		rectangle,
+		grid
 	};
 
 	struct GUITextData
@@ -41,10 +42,22 @@ namespace danikk_space_engine
 		BorderDrawStyle* border_draw_style = nullptr;
 	};
 
+	struct GUIGridData
+	{
+		uint32 column_count = 1;
+		uint32 item_count = 0;
+		vec2 cell_size = vec2(0.0f);
+		vec2 cell_gap = vec2(0.0f);
+		uint32 selected_index = UINT32_MAX;
+		std::function<void(uint32, vec2, vec2)> draw_cell;
+		std::function<void(uint32)> on_cell_click;
+	};
+
 	union GUIElementPayload
 	{
 		GUITextData text;
 		GUIRectangleData rectangle;
+		GUIGridData grid;
 
 		GUIElementPayload() {}
 		~GUIElementPayload() {}
@@ -93,6 +106,7 @@ namespace danikk_space_engine
 		void renderElement(GUIElementId id);
 		void renderText(GUIElementId id);
 		void renderRectangle(GUIElementId id);
+		void renderGrid(GUIElementId id);
 		void handleClick(GUIElementId id, bool is_pushed);
 	public:
 		GUISystem(const GUISystem&) = delete;
@@ -104,6 +118,8 @@ namespace danikk_space_engine
 		GUIElementData& getElement(GUIElementId id);
 		GUITextData& getText(GUIElementId id);
 		GUIRectangleData& getRectangle(GUIElementId id);
+		GUIGridData& getGrid(GUIElementId id);
+		void drawRectangle(const GUIRectangleData& rectangle, const vec2& position, const vec2& size);
 		void addChild(GUIElementId parent_id, GUIElementId child_id);
 		void processInput();
 		void render();

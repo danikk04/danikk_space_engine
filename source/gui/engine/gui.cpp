@@ -32,6 +32,10 @@ namespace danikk_space_engine
 		{
 			new (&payload.rectangle) GUIRectangleData();
 		}
+		else if(type == GUIElementType::grid)
+		{
+			new (&payload.grid) GUIGridData();
+		}
 	}
 
 	GUIElementData::GUIElementData(GUIElementData&& other) noexcept
@@ -48,6 +52,10 @@ namespace danikk_space_engine
 		{
 			new (&payload.rectangle) GUIRectangleData(move(other.payload.rectangle));
 		}
+		else if(type == GUIElementType::grid)
+		{
+			new (&payload.grid) GUIGridData(move(other.payload.grid));
+		}
 	}
 
 	GUIElementData::~GUIElementData()
@@ -59,6 +67,10 @@ namespace danikk_space_engine
 		else if(type == GUIElementType::rectangle)
 		{
 			payload.rectangle.~GUIRectangleData();
+		}
+		else if(type == GUIElementType::grid)
+		{
+			payload.grid.~GUIGridData();
 		}
 	}
 
@@ -123,6 +135,31 @@ namespace danikk_space_engine
 		return element.payload.rectangle;
 	}
 
+	GUIGridData& GUISystem::getGrid(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		assert(element.type == GUIElementType::grid);
+		return element.payload.grid;
+	}
+
+	void GUISystem::drawRectangle(const GUIRectangleData& rectangle, const vec2& position, const vec2& size)
+	{
+		if(rectangle.draw_style != nullptr)
+		{
+			rectangle.draw_style->shader->use();
+			getStaticAssetCollection().white_texture.bind();
+			const mat4 world_matrix = create_pos_matrix(position, size, 0);
+			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
+			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
+			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&rectangle.draw_style->color);
+			getStaticAssetCollection().quad_mesh.draw();
+		}
+		if(rectangle.border_draw_style != nullptr)
+		{
+			rectangle.border_draw_style->draw(position, size);
+		}
+	}
+
 	void GUISystem::addChild(GUIElementId parent_id, GUIElementId child_id)
 	{
 		assert(parent_id < elements.size());
@@ -174,6 +211,9 @@ namespace danikk_space_engine
 			case GUIElementType::rectangle:
 				renderRectangle(id);
 				break;
+			case GUIElementType::grid:
+				renderGrid(id);
+				break;
 		}
 		if(element.draw_callback != nullptr)
 		{
@@ -203,20 +243,24 @@ namespace danikk_space_engine
 	void GUISystem::renderRectangle(GUIElementId id)
 	{
 		GUIElementData& element = getElement(id);
-		GUIRectangleData& rectangle = getRectangle(id);
-		if(rectangle.draw_style != nullptr)
+		drawRectangle(getRectangle(id), element.absolute_pos, element.absolute_size);
+	}
+
+	void GUISystem::renderGrid(GUIElementId id)
+	{
+		GUIElementData& element = getElement(id);
+		GUIGridData& grid = getGrid(id);
+		if(grid.draw_cell == nullptr || grid.column_count == 0)
 		{
-			rectangle.draw_style->shader->use();
-			getStaticAssetCollection().white_texture.bind();
-			const mat4 world_matrix = create_pos_matrix(element.absolute_pos, element.absolute_size, 0);
-			glUniformMatrix4fv(shader_layouts::standard_uniform::world, 1, 0, (float*)&world_matrix);
-			glUniformMatrix2fv(shader_layouts::standard_uniform::uv, 1, 0, (float*)&fill_uv_matrix);
-			glUniform4fv(shader_layouts::standard_uniform::color, 1, (float*)&rectangle.draw_style->color);
-			getStaticAssetCollection().quad_mesh.draw();
+			return;
 		}
-		if(rectangle.border_draw_style != nullptr)
+		for(uint32 index = 0; index < grid.item_count; ++index)
 		{
-			rectangle.border_draw_style->draw(element.absolute_pos, element.absolute_size);
+			const uint32 column = index % grid.column_count;
+			const uint32 row = index / grid.column_count;
+			const vec2 position = element.absolute_pos + vec2(
+				column * (grid.cell_size.x + grid.cell_gap.x), row * (grid.cell_size.y + grid.cell_gap.y));
+			grid.draw_cell(index, position, grid.cell_size);
 		}
 	}
 
@@ -233,6 +277,27 @@ namespace danikk_space_engine
 			&& cursor_pos.y < element.absolute_pos.y + element.absolute_size.y && !is_pushed)
 		{
 			element.on_click();
+		}
+		if(element.type == GUIElementType::grid && !is_pushed)
+		{
+			GUIGridData& grid = getGrid(id);
+			const vec2 local_pos = cursor_pos - element.absolute_pos;
+			const float step_x = grid.cell_size.x + grid.cell_gap.x;
+			const float step_y = grid.cell_size.y + grid.cell_gap.y;
+			if(grid.on_cell_click != nullptr && grid.column_count > 0 && step_x > 0.0f && step_y > 0.0f
+				&& local_pos.x >= 0.0f && local_pos.y >= 0.0f)
+			{
+				const uint32 column = static_cast<uint32>(local_pos.x / step_x);
+				const uint32 row = static_cast<uint32>(local_pos.y / step_y);
+				const float cell_x = local_pos.x - column * step_x;
+				const float cell_y = local_pos.y - row * step_y;
+				const uint64 index = static_cast<uint64>(row) * grid.column_count + column;
+				if(column < grid.column_count && cell_x < grid.cell_size.x && cell_y < grid.cell_size.y
+					&& index < grid.item_count)
+				{
+					grid.on_cell_click(static_cast<uint32>(index));
+				}
+			}
 		}
 		for(GUIElementId child_id : element.child_ids)
 		{

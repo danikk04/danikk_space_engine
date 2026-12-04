@@ -47,12 +47,8 @@ namespace danikk_space_engine::gui_detail
 	{
 		static constexpr uint32 column_count = 12;
 		static constexpr uint32 row_count = 3;
-		/** @brief Slot backgrounds indexed in row-major order. */
-		GUIElementId slots[column_count * row_count];
-		/** @brief Keyboard shortcut labels layered over the slot backgrounds. */
-		GUIElementId slot_labels[column_count * row_count];
-		/** @brief Bound action names layered inside the slots. */
-		GUIElementId item_labels[column_count * row_count];
+		/** @brief Single grid element that draws and hit-tests all hotbar cells. */
+		GUIElementId grid = no_gui_element;
 		/** @brief Background fill shared by all slots. */
 		DrawStyle slot_fill_style;
 		/** @brief Default outline for unselected slots. */
@@ -84,19 +80,14 @@ namespace danikk_space_engine::gui_detail
 	/** @brief World-action catalog window, category tabs, item cells, and preview camera binding. */
 	struct WorldActionCatalogWindow
 	{
-		static constexpr uint32 category_capacity = 16;
-		static constexpr uint32 item_capacity = 64;
 		/** @brief Full-screen modal background for the catalog. */
 		GUIElementId panel = no_gui_element;
 		/** @brief Catalog close button and its text child. */
 		GUIElementId close_button = no_gui_element;
 		GUIElementId close_label = no_gui_element;
-		/** @brief Category selector widgets. */
-		Array<GUIElementId, category_capacity> category_buttons;
-		Array<GUIElementId, category_capacity> category_labels;
-		/** @brief World-action entry cells and their labels/previews. */
-		Array<GUIElementId, item_capacity> item_buttons;
-		Array<GUIElementId, item_capacity> item_labels;
+		/** @brief Grid elements for category tabs and action entries. */
+		GUIElementId category_grid = no_gui_element;
+		GUIElementId item_grid = no_gui_element;
 		/** @brief Typography shared by category and close labels. */
 		TextStyle text_style;
 		/** @brief Category currently shown by the catalog. */
