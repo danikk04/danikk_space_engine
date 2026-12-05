@@ -3,7 +3,7 @@
 
 #include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/core/vulkan_context.h>
+#include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/system/renderer.h>

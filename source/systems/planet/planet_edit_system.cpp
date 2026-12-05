@@ -1,7 +1,7 @@
 #include <danikk_space_engine/core/verbose.h>
 #include <cmath>
 #include <danikk_framework/log.h>
-#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/material/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
@@ -25,7 +25,8 @@ namespace danikk_space_engine
 	{
 		if(!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)
 			|| !std::isfinite(radius) || radius <= 0.0 || !std::isfinite(force) || force < 0.0 || force > 1.0
-			|| (material_id != default_materials::void_material && material_id >= getMaterialCount()))
+			|| (material_id != default_materials::void_material
+				&& material_id >= getMaterialSystem().getMaterialCount()))
 		{
 			if constexpr(verbose::terrain_edit_system)
 			{

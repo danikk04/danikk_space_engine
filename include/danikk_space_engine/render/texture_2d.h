@@ -16,7 +16,8 @@ namespace danikk_space_engine::render
 		Texture2D(Texture2D&& other) noexcept;
 		Texture2D& operator=(Texture2D&& other) noexcept;
 
-		void init(uint32 width, uint32 height, VkFormat format, const void* pixels, size_t byte_count, VkFilter filter);
+		void init(uint32 width, uint32 height, VkFormat format, const void* pixels, size_t byte_count,
+			VkFilter filter, VkSamplerAddressMode address_mode = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
 		void shutdown();
 		VkImageView getView() const;
 		VkSampler getSampler() const;

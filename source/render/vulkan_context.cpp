@@ -8,7 +8,7 @@
 
 #include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/core/vulkan_context.h>
+#include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 
 using namespace danikk_framework;
@@ -112,7 +112,8 @@ namespace danikk_space_engine
 		}
 	}
 
-	void VulkanContext::render(Window& window, FrameRenderCallback frame_render_callback,
+	void VulkanContext::render(Window& window, FramePrepareCallback frame_prepare_callback,
+		FrameRenderCallback frame_render_callback,
 		SwapchainRebuildCallback swapchain_rebuild_callback)
 	{
 		if(!initialized)
@@ -149,7 +150,7 @@ namespace danikk_space_engine
 		}
 
 		checkResult(vkResetCommandBuffer(command_buffer, 0), "vkResetCommandBuffer");
-		recordClearCommandBuffer(command_buffer, image_index, frame_render_callback);
+		recordClearCommandBuffer(command_buffer, image_index, frame_prepare_callback, frame_render_callback);
 		checkResult(vkResetFences(device, 1, &frame_fence), "vkResetFences");
 
 		const VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -693,7 +694,7 @@ namespace danikk_space_engine
 	}
 
 	void VulkanContext::recordClearCommandBuffer(VkCommandBuffer command_buffer, uint32 image_index,
-		FrameRenderCallback frame_render_callback)
+		FramePrepareCallback frame_prepare_callback, FrameRenderCallback frame_render_callback)
 	{
 		VkCommandBufferBeginInfo begin_info{};
 		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -712,6 +713,10 @@ namespace danikk_space_engine
 		render_pass_info.renderArea.extent = swapchain_extent;
 		render_pass_info.clearValueCount = 1;
 		render_pass_info.pClearValues = &clear_value;
+		if(frame_prepare_callback != nullptr)
+		{
+			frame_prepare_callback(command_buffer, swapchain_extent, current_frame_index);
+		}
 		vkCmdBeginRenderPass(command_buffer, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
 		frame_render_callback(command_buffer, swapchain_extent);
 		vkCmdEndRenderPass(command_buffer);

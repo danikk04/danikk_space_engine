@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include <danikk_space_engine/generation/earth.h>
-#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/math/noise.h>
 #include <danikk_space_engine/systems/planet/system.h>
 

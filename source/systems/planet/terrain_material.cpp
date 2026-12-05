@@ -2,7 +2,7 @@
 #include <cmath>
 #include <limits>
 #include <danikk_space_engine/config.h>
-#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
 
 namespace danikk_space_engine

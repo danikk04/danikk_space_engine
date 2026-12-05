@@ -2,7 +2,8 @@
 #include <cmath>
 #include <istream>
 #include <ostream>
-#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/material/data.h>
+#include <danikk_space_engine/systems/material/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
 
 namespace danikk_space_engine
@@ -99,7 +100,7 @@ namespace danikk_space_engine
 		if(!input || !std::isfinite(loaded_radius) || loaded_radius <= 0.0
 			|| !std::isfinite(loaded_force) || loaded_force < 0.0 || loaded_force > 1.0
 			|| (loaded_material_id != default_materials::void_material
-				&& loaded_material_id >= getMaterialCount())
+				&& loaded_material_id >= getMaterialSystem().getMaterialCount())
 			|| !std::isfinite(loaded_center.x) || !std::isfinite(loaded_center.y)
 			|| !std::isfinite(loaded_center.z)) return false;
 		center = loaded_center;

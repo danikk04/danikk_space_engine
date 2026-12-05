@@ -4,7 +4,7 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
-#include <danikk_space_engine/material.h>
+#include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_space_engine/systems/human/damageable.h>

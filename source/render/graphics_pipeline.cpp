@@ -1,5 +1,5 @@
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/core/vulkan_context.h>
+#include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/render/graphics_pipeline.h>
 
 namespace danikk_space_engine::render
@@ -16,11 +16,13 @@ namespace danikk_space_engine::render
 	void GraphicsPipeline::init(const Shader& vertex_shader, const Shader& fragment_shader,
 		const VkVertexInputBindingDescription& vertex_binding,
 		const VkVertexInputAttributeDescription* vertex_attributes, uint32 vertex_attribute_count,
-		const VkDescriptorSetLayout* descriptor_set_layouts, uint32 descriptor_set_layout_count, bool alpha_blending_enabled)
+		const VkDescriptorSetLayout* descriptor_set_layouts, uint32 descriptor_set_layout_count, bool alpha_blending_enabled,
+		VkRenderPass requested_render_pass)
 	{
 		shutdown();
 		VkDevice device = getVulkanContext().getDevice();
-		VkRenderPass render_pass = getVulkanContext().getClearRenderPass();
+		VkRenderPass render_pass = requested_render_pass == VK_NULL_HANDLE
+			? getVulkanContext().getClearRenderPass() : requested_render_pass;
 		this->device = device;
 
 		VkPipelineLayoutCreateInfo layout_info{};
@@ -45,8 +47,8 @@ namespace danikk_space_engine::render
 
 		VkPipelineVertexInputStateCreateInfo vertex_input{};
 		vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-		vertex_input.vertexBindingDescriptionCount = 1;
-		vertex_input.pVertexBindingDescriptions = &vertex_binding;
+		vertex_input.vertexBindingDescriptionCount = vertex_attribute_count == 0 ? 0 : 1;
+		vertex_input.pVertexBindingDescriptions = vertex_attribute_count == 0 ? nullptr : &vertex_binding;
 		vertex_input.vertexAttributeDescriptionCount = vertex_attribute_count;
 		vertex_input.pVertexAttributeDescriptions = vertex_attributes;
 		VkPipelineInputAssemblyStateCreateInfo input_assembly{};

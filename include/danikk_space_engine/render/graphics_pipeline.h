@@ -18,7 +18,7 @@ namespace danikk_space_engine::render
 		void init(const Shader& vertex_shader, const Shader& fragment_shader,
 			const VkVertexInputBindingDescription& vertex_binding, const VkVertexInputAttributeDescription* vertex_attributes,
 			uint32 vertex_attribute_count, const VkDescriptorSetLayout* descriptor_set_layouts,
-			uint32 descriptor_set_layout_count, bool alpha_blending_enabled);
+			uint32 descriptor_set_layout_count, bool alpha_blending_enabled, VkRenderPass render_pass = VK_NULL_HANDLE);
 		void shutdown();
 		void bind(VkCommandBuffer command_buffer) const;
 		void bind(VkCommandBuffer command_buffer, VkDescriptorSet descriptor_set) const;

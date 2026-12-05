@@ -1,6 +1,5 @@
 sources = files(
 	'config.cpp',
-	'material.cpp',
 )
 
 subdir('core')

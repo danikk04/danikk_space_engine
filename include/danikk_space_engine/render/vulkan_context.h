@@ -9,6 +9,7 @@ namespace danikk_space_engine
 	class VulkanContext;
 	VulkanContext& getVulkanContext();
 	using FrameRenderCallback = void (*)(VkCommandBuffer command_buffer, const VkExtent2D& extent);
+	using FramePrepareCallback = void (*)(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index);
 	using SwapchainRebuildCallback = void (*)(bool is_rebuilding);
 
 	/** @brief Owns the Vulkan device and the window's clear-and-present path. */
@@ -18,7 +19,7 @@ namespace danikk_space_engine
 		void init(Window& window);
 		void shutdown();
 		void waitIdle() const;
-		void render(Window& window, FrameRenderCallback frame_render_callback,
+		void render(Window& window, FramePrepareCallback frame_prepare_callback, FrameRenderCallback frame_render_callback,
 			SwapchainRebuildCallback swapchain_rebuild_callback);
 		void executeImmediateCommands(void (*record_commands)(VkCommandBuffer, void*), void* user_data);
 		VkPhysicalDevice getPhysicalDevice() const;
@@ -44,7 +45,7 @@ namespace danikk_space_engine
 		void createRenderPass();
 		void createFramebuffers();
 		void recordClearCommandBuffer(VkCommandBuffer command_buffer, uint32 image_index,
-			FrameRenderCallback frame_render_callback);
+		FramePrepareCallback frame_prepare_callback, FrameRenderCallback frame_render_callback);
 		void checkResult(VkResult result, const char* operation) const;
 
 		VkInstance instance;						/** Vulkan instance used by the context. */

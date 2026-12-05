@@ -1,7 +1,7 @@
 #include <cstring>
 
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/core/vulkan_context.h>
+#include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/render/texture_2d.h>
 
 namespace danikk_space_engine::render
@@ -157,7 +157,7 @@ namespace danikk_space_engine::render
 	}
 
 	void Texture2D::init(uint32 texture_width, uint32 texture_height, VkFormat texture_format, const void* pixels,
-		size_t byte_count, VkFilter filter)
+		size_t byte_count, VkFilter filter, VkSamplerAddressMode address_mode)
 	{
 		shutdown();
 		if(texture_width == 0 || texture_height == 0 || pixels == nullptr || byte_count == 0)
@@ -238,9 +238,9 @@ namespace danikk_space_engine::render
 		sampler_info.magFilter = filter;
 		sampler_info.minFilter = filter;
 		sampler_info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-		sampler_info.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sampler_info.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sampler_info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		sampler_info.addressModeU = address_mode;
+		sampler_info.addressModeV = address_mode;
+		sampler_info.addressModeW = address_mode;
 		sampler_info.maxAnisotropy = 1.0f;
 		sampler_info.maxLod = 0.0f;
 		result = vkCreateSampler(device, &sampler_info, nullptr, &sampler);
