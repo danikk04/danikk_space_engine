@@ -17,7 +17,6 @@ threads = dependency('threads')
 include = include_directories('include', 'third_party/include')
 
 subdir('source')
-subdir('data/shaders')
 
 executable(
     'dse', 

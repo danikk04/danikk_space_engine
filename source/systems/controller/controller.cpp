@@ -2,7 +2,6 @@
 #include <danikk_space_engine/systems/world_action/system.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
-#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/human/human.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_framework/log.h>

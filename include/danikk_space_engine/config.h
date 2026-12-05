@@ -7,6 +7,10 @@
 
 namespace danikk_space_engine
 {
+	class Config;
+	class Settings;
+	Config& getConfig();
+	Settings& getSettings();
 
 	/** @brief Selects the default camera spawn location relative to the configured planet. */
 	enum class DefaultCameraPosition : uint8
@@ -18,23 +22,30 @@ namespace danikk_space_engine
 	};
 
 	/**
-	 * @brief Stores the process-wide settings and their defaults before configuration is loaded.
+	 * @brief Provides read-only access to the process-wide settings and their defaults.
 	 */
-	struct Settings
+	class Settings
 	{
-		/** @brief Enables the translucent cube shown by Place -> Body; defaults to true. */
-		/** @brief Initial camera placement mode; defaults to sky for a fresh application start. */
 		DefaultCameraPosition default_camera_position = DefaultCameraPosition::sky;
-		/** @brief Minimum average or peak watched-scope time to include in frame and tick reports, in milliseconds. */
 		float minimum_profile_time_ms = 1.0f;
-		/** @brief Synchronizes buffer swaps with the display refresh when enabled. */
 		bool vsync = false;
-		/** @brief Software frame-rate limit in frames per second. Zero disables the limit. */
 		uint32 max_fps = 0;
+
+		friend class Config;
+		friend Settings& getSettings();
+		Settings() = default;
+		Settings(const Settings&) = delete;
+		Settings& operator=(const Settings&) = delete;
+
+	public:
+		DefaultCameraPosition getDefaultCameraPosition() const;
+		float getMinimumProfileTimeMs() const;
+		bool isVSyncEnabled() const;
+		uint32 getMaxFPS() const;
 	};
 
 	/**
-	 * @brief Binds the singleton settings object to settings.cfg beside the executable.
+	 * @brief Owns settings.cfg parsing and serialization for the process-wide settings singleton.
 	 *
 	 * The file uses one `key=value` entry per line. `load()` leaves current field
 	 * values unchanged for absent keys and creates a zero-byte file when none exists;
@@ -49,13 +60,13 @@ namespace danikk_space_engine
 		danikk_framework::Config values;
 		danikk_framework::PathBuffer path;
 
-	public:
-		/**
-		 * @brief Resolves the executable directory and binds each supported setting key.
-		 * The settings file path is `<executable directory>/settings.cfg`.
-		 */
+		friend Config& getConfig();
+		/** @brief Resolves the executable directory and binds each supported setting key. */
 		Config();
+		Config(const Config&) = delete;
+		Config& operator=(const Config&) = delete;
 
+	public:
 		/**
 		 * @brief Reads and validates configuration entries, retaining current values for missing keys.
 		 * @return True when the file is read or successfully created empty; false on
@@ -72,8 +83,4 @@ namespace danikk_space_engine
 		bool save() const;
 	};
 
-	/** @brief Process-wide settings fields read by the GUI, tools, and startup scenario. */
-	extern Settings settings;
-	/** @brief Process-wide adapter that loads and saves `settings` to settings.cfg. */
-	extern Config config;
 }

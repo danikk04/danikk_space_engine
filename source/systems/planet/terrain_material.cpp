@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
 

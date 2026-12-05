@@ -7,7 +7,6 @@
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/render/planet_surface_renderer.h>
-#include <danikk_space_engine/render/texture_2d.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/material/system.h>
 #include <danikk_space_engine/systems/planet/data.h>
@@ -23,9 +22,8 @@ namespace danikk_space_engine::render
 		constexpr uint32 samples_per_lod = 48;
 		constexpr double base_voxel_step = 1.0;
 		constexpr double lod_window_half_extent = 23.5;
-		constexpr uint32 material_texture_binding_start = 3;
 		constexpr uint32 material_texture_count = default_materials::count;
-		constexpr uint32 uniform_binding = material_texture_binding_start + material_texture_count;
+		constexpr uint32 uniform_binding = 3;
 		constexpr uint32 upscale_texture_binding = uniform_binding + 1;
 		constexpr uint32 descriptor_binding_count = upscale_texture_binding + 1;
 		constexpr uint32 sampled_image_binding_count = uniform_binding + 1;
@@ -153,7 +151,7 @@ namespace danikk_space_engine::render
 		VkDevice device = getVulkanContext().getDevice();
 		if(!getMaterialSystem().isLoaded() || getMaterialSystem().getMaterialCount() != material_texture_count)
 		{
-			formatFatalError("PlanetRenderSystem requires loaded material textures");
+			formatFatalError("PlanetRenderSystem requires a loaded material catalog");
 		}
 		VkDescriptorSetLayoutBinding bindings[descriptor_binding_count]{};
 		for(uint32 index = 0; index < uniform_binding; ++index)
@@ -441,22 +439,39 @@ namespace danikk_space_engine::render
 		for(uint32 lod_index = 0; lod_index < PlanetRenderSystem::lod_count; ++lod_index)
 		{
 			PlanetRenderSystem::LodWindow& lod = planet_system.lod_windows[lod_index];
-			if(!lod.ready || !lod.upload_pending)
+			const int expected_lod = planet_system.sampled_base_lod + static_cast<int>(lod_index);
+			const bool replacement_matches = lod.replacement_upload_pending
+				&& lod.replacement_planet_id == planet_system.sampled_planet_id
+				&& lod.replacement_terrain_revision == planet_system.sampled_terrain_revision
+				&& lod.replacement_lod_level == expected_lod;
+			if(!replacement_matches && (!lod.ready || !lod.upload_pending))
 			{
 				continue;
 			}
 			const uint32 x = (lod_index & 1u) * samples_per_lod;
 			const uint32 y = ((lod_index >> 1u) & 1u) * samples_per_lod;
 			const uint32 z = ((lod_index >> 2u) & 1u) * samples_per_lod;
+			const danikk_framework::DynamicArray<float>& density = replacement_matches ? lod.replacement_density : lod.density;
+			const danikk_framework::DynamicArray<uint8>& materials = replacement_matches ? lod.replacement_materials : lod.materials;
+			const danikk_framework::DynamicArray<glm::vec4>& gradient = replacement_matches ? lod.replacement_gradient : lod.gradient;
 			density_texture.recordUploadRegion(command_buffer, frame_index, x, y, z,
-				samples_per_lod, samples_per_lod, samples_per_lod,
-				lod.density.data(), lod.density.size() * sizeof(float));
+				samples_per_lod, samples_per_lod, samples_per_lod, density.data(), density.size() * sizeof(float));
 			material_texture.recordUploadRegion(command_buffer, frame_index, x, y, z,
-				samples_per_lod, samples_per_lod, samples_per_lod,
-				lod.materials.data(), lod.materials.size() * sizeof(uint8));
+				samples_per_lod, samples_per_lod, samples_per_lod, materials.data(), materials.size() * sizeof(uint8));
 			gradient_texture.recordUploadRegion(command_buffer, frame_index, x, y, z,
-				samples_per_lod, samples_per_lod, samples_per_lod,
-				lod.gradient.data(), lod.gradient.size() * sizeof(glm::vec4));
+				samples_per_lod, samples_per_lod, samples_per_lod, gradient.data(), gradient.size() * sizeof(glm::vec4));
+			if(replacement_matches)
+			{
+				std::swap(lod.density, lod.replacement_density);
+				std::swap(lod.materials, lod.replacement_materials);
+				std::swap(lod.gradient, lod.replacement_gradient);
+				lod.origin = lod.replacement_origin;
+				lod.lod_level = lod.replacement_lod_level;
+				lod.planet_id = lod.replacement_planet_id;
+				lod.terrain_revision = lod.replacement_terrain_revision;
+				lod.ready = true;
+				lod.replacement_upload_pending = false;
+			}
 			lod.upload_pending = false;
 			break;
 		}
@@ -475,7 +490,6 @@ namespace danikk_space_engine::render
 		{
 			const PlanetRenderSystem::LodWindow& lod = planet_system.lod_windows[index];
 			has_ready_lod |= lod.ready && !lod.upload_pending && lod.planet_id == planet_system.sampled_planet_id
-				&& lod.terrain_revision == planet_system.sampled_terrain_revision
 				&& lod.lod_level == planet_system.sampled_base_lod + static_cast<int>(index);
 		}
 		if(planet_system.has_render_target && planet_system.sampled_planet_id != 0 && has_ready_lod)
@@ -553,7 +567,6 @@ namespace danikk_space_engine::render
 			const glm::dvec3 relative_origin = lod.origin - planet_system.sampled_camera_position;
 			uniforms.lod_origin_step[index] = glm::vec4(glm::vec3(relative_origin), static_cast<float>(step));
 			if(lod.ready && !lod.upload_pending && lod.planet_id == planet_system.sampled_planet_id
-				&& lod.terrain_revision == planet_system.sampled_terrain_revision
 				&& lod.lod_level == planet_system.sampled_base_lod + static_cast<int>(index))
 			{
 				mask |= (1 << index);
@@ -561,10 +574,6 @@ namespace danikk_space_engine::render
 			}
 		}
 		uniforms.lod_state = glm::ivec4(mask, active_count, raycast_extent.width, raycast_extent.height);
-		for(uint32 material_id = 0; material_id < material_texture_count; ++material_id)
-		{
-			uniforms.material_tints[material_id] = glm::vec4(getMaterialSystem().getMaterial(material_id).color, 1.0f);
-		}
 		void* mapped_data = nullptr;
 		const VkResult result = vkMapMemory(getVulkanContext().getDevice(), uniform_memories[frame_index],
 			0, sizeof(PlanetRenderUniforms), 0, &mapped_data);
@@ -579,12 +588,6 @@ namespace danikk_space_engine::render
 		image_infos[0] = {density_texture.getSampler(), density_texture.getView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		image_infos[1] = {material_texture.getSampler(), material_texture.getView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		image_infos[2] = {gradient_texture.getSampler(), gradient_texture.getView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-		for(uint32 material_id = 0; material_id < material_texture_count; ++material_id)
-		{
-			const render::Texture2D& texture = getMaterialSystem().getMaterial(material_id).texture;
-			image_infos[material_texture_binding_start + material_id] = {
-				texture.getSampler(), texture.getView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-		}
 		image_infos[uniform_binding] = {low_resolution_target.sampler, low_resolution_target.view,
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		VkDescriptorBufferInfo buffer_info{uniform_buffers[frame_index], 0, sizeof(PlanetRenderUniforms)};

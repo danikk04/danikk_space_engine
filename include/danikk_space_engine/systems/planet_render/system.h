@@ -27,12 +27,20 @@ namespace danikk_space_engine
 			danikk_framework::DynamicArray<float> density; 		/** CPU density samples awaiting raycast upload. */
 			danikk_framework::DynamicArray<uint8> materials; 		/** CPU material IDs aligned with density samples. */
 			danikk_framework::DynamicArray<glm::vec4> gradient; 	/** Precomputed density gradients used for surface lighting. */
+			danikk_framework::DynamicArray<float> replacement_density; 		/** Generated replacement samples retained until their GPU upload. */
+			danikk_framework::DynamicArray<uint8> replacement_materials; 	/** Replacement material IDs aligned with replacement density. */
+			danikk_framework::DynamicArray<glm::vec4> replacement_gradient; 	/** Replacement gradients aligned with replacement density. */
 			glm::dvec3 origin = glm::dvec3(0.0); 	/** Planet-local origin of sample coordinate (0, 0, 0). */
+			glm::dvec3 replacement_origin = glm::dvec3(0.0); 	/** Origin of the generated replacement window. */
 			int lod_level = -1; 			/** Absolute terrain LOD represented by this slot. */
+			int replacement_lod_level = -1; 	/** Absolute LOD represented by the replacement window. */
 			PlanetId planet_id = 0; 		/** Planet identity that produced these samples. */
+			PlanetId replacement_planet_id = 0; 	/** Planet identity that produced the replacement window. */
 			uint64 terrain_revision = 0; 		/** Edit revision sampled into the arrays. */
+			uint64 replacement_terrain_revision = 0; 	/** Edit revision sampled into the replacement arrays. */
 			bool ready = false; 			/** True after a generation task published its arrays. */
-			bool upload_pending = false; 		/** True until the frame thread uploads this volume. */
+			bool upload_pending = false; 		/** True while the frame thread restores this window to its atlas slot. */
+			bool replacement_upload_pending = false; 	/** True while the frame thread must upload and promote the replacement. */
 		};
 
 		struct LodGenerationJob

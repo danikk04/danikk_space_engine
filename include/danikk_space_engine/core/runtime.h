@@ -32,7 +32,6 @@ namespace danikk_space_engine
 
 		Runtime();
 
-		uint32 max_fps = 0;	/** Configured frame-rate limit. Zero leaves rendering uncapped. */
 		FrameLoop frame_loop;
 		TickLoop tick_loop;
 	};

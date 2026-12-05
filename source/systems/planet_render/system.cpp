@@ -34,12 +34,22 @@ namespace danikk_space_engine
 		{
 			return (static_cast<size_t>(z) * samples_per_lod + y) * samples_per_lod + x;
 		}
+
+		glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count)
+		{
+			const double step = std::ldexp(base_voxel_step, level);
+			const double block_size = block_sample_count * step;
+			const glm::dvec3 snapped_center = glm::floor(camera_position / block_size + glm::dvec3(0.5)) * block_size;
+			return snapped_center - glm::dvec3(23.5 * step);
+		}
 	}
 
 	PlanetRenderSystem::PlanetRenderSystem()
 		: sampled_planet_id(0), sampled_base_lod(0), sampled_camera_position(0.0),
 		  sampled_camera_height(0.0), sampled_terrain_revision(0), has_render_target(false)
 	{
+		lod_windows.resize(lod_count);
+		generation_jobs.resize(lod_count);
 	}
 
 	PlanetRenderSystem& getPlanetRenderSystem()
@@ -127,12 +137,56 @@ namespace danikk_space_engine
 				continue;
 			}
 			const double step = std::ldexp(base_voxel_step, level);
-			const glm::dvec3 block_size(block_samples * step);
-			const glm::dvec3 snapped_center = glm::floor(camera_position / block_size + glm::dvec3(0.5)) * block_size;
-			const glm::dvec3 origin = snapped_center - glm::dvec3(23.5 * step);
+			const glm::dvec3 origin = lodOrigin(level, camera_position, block_samples);
 			LodWindow& resident = lod_windows[index];
+			if(!resident.ready || resident.planet_id != planet.id
+				|| resident.terrain_revision != revision || resident.lod_level != level || resident.origin != origin)
+			{
+				for(uint32 cached_index = 0; cached_index < lod_count; ++cached_index)
+				{
+					if(cached_index == index)
+					{
+						continue;
+					}
+					LodWindow& cached = lod_windows[cached_index];
+					if(cached.ready && cached.planet_id == planet.id
+						&& cached.lod_level == level && cached.origin == origin)
+					{
+						std::swap(resident, cached);
+						resident.upload_pending = resident.ready;
+						cached.upload_pending = cached.ready;
+						break;
+					}
+					if(cached.replacement_upload_pending && cached.replacement_planet_id == planet.id
+						&& cached.replacement_terrain_revision == revision
+						&& cached.replacement_lod_level == level && cached.replacement_origin == origin)
+					{
+						std::swap(resident, cached);
+						resident.upload_pending = resident.ready;
+						cached.upload_pending = cached.ready;
+						break;
+					}
+				}
+			}
 			if(resident.ready && resident.planet_id == planet.id
-				&& resident.terrain_revision == revision && resident.origin == origin)
+				&& resident.terrain_revision == revision && resident.lod_level == level && resident.origin == origin)
+			{
+				continue;
+			}
+			if(resident.replacement_upload_pending && resident.replacement_planet_id == planet.id
+				&& resident.replacement_terrain_revision == revision && resident.replacement_lod_level == level
+				&& resident.replacement_origin == origin)
+			{
+				continue;
+			}
+			bool matching_job_exists = false;
+			for(const LodGenerationJob& candidate : generation_jobs)
+			{
+				matching_job_exists |= candidate.active && candidate.planet == &planet
+					&& candidate.terrain_revision == revision && candidate.lod_level == level
+					&& candidate.origin == origin;
+			}
+			if(matching_job_exists)
 			{
 				continue;
 			}
@@ -236,20 +290,21 @@ namespace danikk_space_engine
 			{
 				succeeded = false;
 			}
+			const int destination_index = job.lod_level - sampled_base_lod;
 			if(succeeded && job.planet != nullptr && job.planet->id == sampled_planet_id
 				&& job.terrain_revision == sampled_terrain_revision
-				&& job.lod_level == sampled_base_lod + static_cast<int>(index))
+				&& destination_index >= 0 && destination_index < static_cast<int>(lod_count)
+				&& job.origin == lodOrigin(job.lod_level, sampled_camera_position, block_samples))
 			{
-				LodWindow& resident = lod_windows[index];
-				resident.density = std::move(job.density);
-				resident.materials = std::move(job.materials);
-				resident.gradient = std::move(job.gradient);
-				resident.origin = job.origin;
-				resident.lod_level = job.lod_level;
-				resident.planet_id = job.planet->id;
-				resident.terrain_revision = job.terrain_revision;
-				resident.ready = true;
-				resident.upload_pending = true;
+				LodWindow& resident = lod_windows[destination_index];
+				resident.replacement_density = std::move(job.density);
+				resident.replacement_materials = std::move(job.materials);
+				resident.replacement_gradient = std::move(job.gradient);
+				resident.replacement_origin = job.origin;
+				resident.replacement_lod_level = job.lod_level;
+				resident.replacement_planet_id = job.planet->id;
+				resident.replacement_terrain_revision = job.terrain_revision;
+				resident.replacement_upload_pending = true;
 			}
 			job.active = false;
 			job.planet = nullptr;

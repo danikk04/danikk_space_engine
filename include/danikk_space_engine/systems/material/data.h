@@ -2,7 +2,6 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
-#include <danikk_space_engine/render/texture_2d.h>
 
 namespace danikk_space_engine
 {
@@ -21,14 +20,12 @@ namespace danikk_space_engine
 		inline constexpr MaterialId count = sand + 1;
 	}
 
-	/** @brief Material metadata, display tint, and its sampled Vulkan texture. */
+	/** @brief Material identity used by terrain generation and rendering. */
 	struct MaterialData
 	{
 		const char* system_name = nullptr; 	/** Stable lowercase key used by simulation and saves. */
-		glm::vec3 color = glm::vec3(1.0f); 	/** RGB tint multiplied with the material texture. */
-		render::Texture2D texture; 		/** Repeating albedo texture; white for materials without an image. */
 
 		MaterialData() = default;
-		MaterialData(const char* system_name, uint32 hexrgb_color);
+		MaterialData(const char* system_name);
 	};
 }

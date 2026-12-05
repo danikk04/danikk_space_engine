@@ -130,7 +130,7 @@ namespace danikk_space_engine
 		PlanetData& planet = getPlanetSystem().createPlanet(
 			planet_settings_ids::earth, planet_frame_id);
 		glm::dvec3 camera_body_local_position = findSkyCameraPosition(getPlanetSystem(), planet.id, planet_settings.radius);
-		if(settings.default_camera_position == DefaultCameraPosition::ground
+		if(getSettings().getDefaultCameraPosition() == DefaultCameraPosition::ground
 			&& !findGroundCameraPosition(planet.id, planet_settings, camera_body_local_position))
 		{
 			danikk_framework::formatLogWarning(

@@ -6,8 +6,37 @@
 
 namespace danikk_space_engine
 {
-	Settings settings;
-	Config config;
+	Settings& getSettings()
+	{
+		static Settings settings;
+		return settings;
+	}
+
+	Config& getConfig()
+	{
+		static Config config;
+		return config;
+	}
+
+	DefaultCameraPosition Settings::getDefaultCameraPosition() const
+	{
+		return default_camera_position;
+	}
+
+	float Settings::getMinimumProfileTimeMs() const
+	{
+		return minimum_profile_time_ms;
+	}
+
+	bool Settings::isVSyncEnabled() const
+	{
+		return vsync;
+	}
+
+	uint32 Settings::getMaxFPS() const
+	{
+		return max_fps;
+	}
 
 	namespace
 	{
@@ -50,6 +79,7 @@ namespace danikk_space_engine
 	Config::Config()
 		: path(danikk_framework::getExecutableDirectory())
 	{
+		Settings& settings = getSettings();
 		path.setFileName("settings.cfg");
 		values.bind("default_camera_position", &settings.default_camera_position, &parseDefaultCameraPosition);
 		values.bind("planet_mesh_generator", this, &ignoreRemovedSetting);
@@ -121,6 +151,7 @@ namespace danikk_space_engine
 	 */
 	bool Config::save() const
 	{
+		const Settings& settings = getSettings();
 		danikk_framework::String contents;
 		contents << "default_camera_position="
 			<< (settings.default_camera_position == DefaultCameraPosition::ground ? "ground" : "sky") << '\n';

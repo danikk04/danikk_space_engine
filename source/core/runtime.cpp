@@ -86,17 +86,16 @@ namespace danikk_space_engine
 		cwdToExd();
 		formatLogInfo("CWD : %", getExecutableDirectory().c_string());
 
-		config.load();
-		max_fps = settings.max_fps;
+		getConfig().load();
 		Window& window = getWindow();
-		launchCheckRSSDiff(window.init());
+		window.init();
 		getVulkanContext().init(window);
 		getStaticAssetCollection().load();
 		getGUIRenderer().init();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
-		launchCheckRSSDiff(loadItemCatalog());
+		loadItemCatalog();
 		getMaterialSystem().load();
 
 		getCameraSystem().init();
@@ -129,7 +128,7 @@ namespace danikk_space_engine
 		getPlanetRenderSystem().shutdown();
 		render::getPlanetSurfaceRenderer().shutdown();
 		getMaterialSystem().shutdown();
-		config.save();
+		getConfig().save();
 		danikk_framework::shutdownTaskPool();
 		getCameraSystem().shutdown();
 		getControllerSystem().shutdown();
@@ -167,7 +166,7 @@ namespace danikk_space_engine
 		frame_loop.start(*this);
 		Profiler& profiler = getThreadProfiler();
 		profiler.setCycleName("runtime controller");
-		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
+		profiler.setMinimumScopeTimeMilliseconds(getSettings().getMinimumProfileTimeMs());
 		try
 		{
 			while(!window.shouldClose() && !tick_loop.hasFailed() && !frame_loop.hasFailed())
@@ -250,7 +249,7 @@ namespace danikk_space_engine
 
 	uint32 Runtime::getTargetFPS() const
 	{
-		return max_fps;
+		return getSettings().getMaxFPS();
 	}
 
 	float Runtime::getTargetFrameDelay() const

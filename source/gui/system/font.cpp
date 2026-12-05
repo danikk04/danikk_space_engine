@@ -102,7 +102,7 @@ namespace danikk_space_engine
 			DataLoader& data_loader = getDataLoader();
 			String& asset_path = data_loader.getPath();
 			asset_path.clear();
-			asset_path << "fonts/" << font_name << ".rfmd";
+			asset_path << "fonts/" << font_name << "/metadata";
 			if(!data_loader.loadData())
 			{
 				formatFatalError("Cannot load font metadata %", asset_path);

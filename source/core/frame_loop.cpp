@@ -94,7 +94,7 @@ namespace danikk_space_engine
 		danikk_framework::thread_label = "FRAME";
 		Profiler& profiler = getThreadProfiler();
 		profiler.setCycleName("FRAME");
-		profiler.setMinimumScopeTimeMilliseconds(settings.minimum_profile_time_ms);
+		profiler.setMinimumScopeTimeMilliseconds(getSettings().getMinimumProfileTimeMs());
 		auto sample_start = Clock::now();
 		uint64 sample_frame_count = 0;
 		const uint32 max_fps = runtime->getTargetFPS();

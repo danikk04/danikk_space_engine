@@ -3,7 +3,6 @@
 #include <danikk_space_engine/render/graphics_pipeline.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/texture_3d.h>
-#include <danikk_space_engine/systems/material/data.h>
 #include <vulkan/vulkan.h>
 
 namespace danikk_space_engine
@@ -21,7 +20,6 @@ namespace danikk_space_engine
 			glm::vec4 camera_altitude; 		/** Camera altitude above the edited terrain surface. */
 			glm::vec4 lod_origin_step[8]; 		/** Camera-relative origin and voxel step for each active LOD. */
 			glm::ivec4 lod_state; 			/** Active LOD bit mask, active count, and reduced raycast dimensions. */
-			glm::vec4 material_tints[default_materials::count]; 	/** Per-material RGB texture tints. */
 		};
 
 		/** @brief Owns Vulkan resources and records the planet surface render passes. */

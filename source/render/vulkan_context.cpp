@@ -471,7 +471,7 @@ namespace danikk_space_engine
 		checkResult(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &present_mode_count, present_modes.begin()),
 			"vkGetPhysicalDeviceSurfacePresentModesKHR");
 		VkPresentModeKHR present_mode = VK_PRESENT_MODE_FIFO_KHR;
-		if(!settings.vsync)
+		if(!getSettings().isVSyncEnabled())
 		{
 			for(VkPresentModeKHR mode : present_modes)
 			{
