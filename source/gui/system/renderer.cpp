@@ -1,9 +1,7 @@
-#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
-#include <danikk_space_engine/assets/data_loader.h>
-#include <danikk_space_engine/assets/stb.h>
+#include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
@@ -15,24 +13,6 @@ namespace danikk_space_engine
 	namespace
 	{
 		constexpr uint32 frames_in_flight = 2;
-		constexpr uint32 glyph_width = 47;
-		constexpr uint32 glyph_height = 52;
-		constexpr uint32 glyph_cell_width = 48;
-		constexpr uint32 glyph_columns = 16;
-		constexpr uint32 glyph_rows = 10;
-		constexpr uint32 atlas_width = glyph_columns * glyph_cell_width;
-		constexpr uint32 atlas_height = glyph_rows * glyph_height;
-		constexpr uint32 latin_first_codepoint = 32;
-		constexpr uint32 latin_glyph_count = 95;
-		constexpr uint32 cyrillic_first_codepoint = 1040;
-		constexpr uint32 cyrillic_glyph_count = 64;
-
-		struct AtlasUploadData
-		{
-			VkImage image;
-			VkBuffer staging_buffer;
-			VkExtent2D extent;
-		};
 
 		uint32 findMemoryType(VkPhysicalDevice physical_device, uint32 allowed_types, VkMemoryPropertyFlags required_properties)
 		{
@@ -47,7 +27,7 @@ namespace danikk_space_engine
 					return index;
 				}
 			}
-			formatFatalError("Cannot find a compatible Vulkan memory type for GUI rendering");
+			formatFatalError("Cannot find a compatible Vulkan memory type for GUI vertex buffers");
 			return 0;
 		}
 
@@ -80,103 +60,6 @@ namespace danikk_space_engine
 			{
 				formatFatalError("Cannot bind GUI Vulkan buffer memory: VkResult %", static_cast<int32>(result));
 			}
-		}
-
-		void loadFontPage(const char* page_name, uint32 first_slot, uint32 glyph_count, DynamicArray<uint8>& atlas_pixels)
-		{
-			DataLoader& data_loader = getDataLoader();
-			String& asset_path = data_loader.getPath();
-			asset_path.clear();
-			asset_path << "fonts/archive/" << page_name << ".png";
-			if(!data_loader.loadData())
-			{
-				formatFatalError("Cannot load GUI font page %", asset_path);
-			}
-			MemoryBuffer& image_buffer = data_loader.getDataBuffer();
-			int image_width = 0;
-			int image_height = 0;
-			int image_channels = 0;
-			uint8* image_pixels = stb::load_from_memory(reinterpret_cast<const uint8*>(image_buffer.data()),
-				static_cast<int>(image_buffer.size()), &image_width, &image_height, &image_channels, 1);
-			if(image_pixels == nullptr || image_width <= 0 || image_height <= 0
-				|| image_width % static_cast<int>(glyph_width) != 0 || image_height % static_cast<int>(glyph_height) != 0
-				|| static_cast<uint64>(image_width / glyph_width) * (image_height / glyph_height) < glyph_count)
-			{
-				stb::image_free(image_pixels);
-				formatFatalError("Invalid GUI font glyph grid in page %", page_name);
-			}
-			const uint32 source_columns = static_cast<uint32>(image_width) / glyph_width;
-			for(uint32 glyph_index = 0; glyph_index < glyph_count; ++glyph_index)
-			{
-				const uint32 source_x = (glyph_index % source_columns) * glyph_width;
-				const uint32 source_y = (glyph_index / source_columns) * glyph_height;
-				const uint32 slot = first_slot + glyph_index;
-				const uint32 destination_x = (slot % glyph_columns) * glyph_cell_width;
-				const uint32 destination_y = (slot / glyph_columns) * glyph_height;
-				for(uint32 row = 0; row < glyph_height; ++row)
-				{
-					const uint8* source_row = image_pixels + (source_y + row) * image_width + source_x;
-					uint8* destination_row = atlas_pixels.data() + (destination_y + row) * atlas_width + destination_x;
-					memcpy(destination_row, source_row, glyph_width);
-				}
-			}
-			stb::image_free(image_pixels);
-		}
-
-		void recordAtlasUpload(VkCommandBuffer command_buffer, void* user_data)
-		{
-			const AtlasUploadData& upload = *static_cast<const AtlasUploadData*>(user_data);
-			VkImageMemoryBarrier to_transfer{};
-			to_transfer.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-			to_transfer.srcAccessMask = 0;
-			to_transfer.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			to_transfer.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-			to_transfer.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-			to_transfer.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			to_transfer.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			to_transfer.image = upload.image;
-			to_transfer.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			to_transfer.subresourceRange.baseMipLevel = 0;
-			to_transfer.subresourceRange.levelCount = 1;
-			to_transfer.subresourceRange.baseArrayLayer = 0;
-			to_transfer.subresourceRange.layerCount = 1;
-			vkCmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-				0, 0, nullptr, 0, nullptr, 1, &to_transfer);
-
-			VkBufferImageCopy copy_region{};
-			copy_region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			copy_region.imageSubresource.mipLevel = 0;
-			copy_region.imageSubresource.baseArrayLayer = 0;
-			copy_region.imageSubresource.layerCount = 1;
-			copy_region.imageExtent = {upload.extent.width, upload.extent.height, 1};
-			vkCmdCopyBufferToImage(command_buffer, upload.staging_buffer, upload.image,
-				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy_region);
-
-			VkImageMemoryBarrier to_shader{};
-			to_shader.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-			to_shader.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			to_shader.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-			to_shader.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-			to_shader.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-			to_shader.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			to_shader.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-			to_shader.image = upload.image;
-			to_shader.subresourceRange = to_transfer.subresourceRange;
-			vkCmdPipelineBarrier(command_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-				0, 0, nullptr, 0, nullptr, 1, &to_shader);
-		}
-
-		uint32 glyphSlot(uint32 codepoint)
-		{
-			if(codepoint >= latin_first_codepoint && codepoint < latin_first_codepoint + latin_glyph_count)
-			{
-				return codepoint - latin_first_codepoint;
-			}
-			if(codepoint >= cyrillic_first_codepoint && codepoint < cyrillic_first_codepoint + cyrillic_glyph_count)
-			{
-				return latin_glyph_count + codepoint - cyrillic_first_codepoint;
-			}
-			return UINT32_MAX;
 		}
 
 		uint32 decodeUtf8(const char*& current, const char* end)
@@ -234,9 +117,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	GUIRenderer::GUIRenderer() : font_atlas_image(VK_NULL_HANDLE), font_atlas_memory(VK_NULL_HANDLE),
-		font_atlas_view(VK_NULL_HANDLE), font_atlas_sampler(VK_NULL_HANDLE), descriptor_set_layout(VK_NULL_HANDLE),
-		descriptor_pool(VK_NULL_HANDLE), descriptor_set(VK_NULL_HANDLE)
+	GUIRenderer::GUIRenderer() : descriptor_set_layout(VK_NULL_HANDLE), descriptor_pool(VK_NULL_HANDLE)
 	{
 	}
 
@@ -254,7 +135,6 @@ namespace danikk_space_engine
 		}
 		vertex_shader.init("shaders/gui.vert.spv");
 		fragment_shader.init("shaders/gui.frag.spv");
-		createFontAtlas();
 		createDescriptorSet();
 		frame_vertex_buffers.clear();
 		for(uint32 index = 0; index < frames_in_flight; ++index)
@@ -284,36 +164,17 @@ namespace danikk_space_engine
 		}
 		frame_vertex_buffers.clear();
 		vertices.clear();
+		batches.clear();
 		if(descriptor_pool != VK_NULL_HANDLE)
 		{
 			vkDestroyDescriptorPool(device, descriptor_pool, nullptr);
 			descriptor_pool = VK_NULL_HANDLE;
-			descriptor_set = VK_NULL_HANDLE;
+			descriptor_sets.clear();
 		}
 		if(descriptor_set_layout != VK_NULL_HANDLE)
 		{
 			vkDestroyDescriptorSetLayout(device, descriptor_set_layout, nullptr);
 			descriptor_set_layout = VK_NULL_HANDLE;
-		}
-		if(font_atlas_sampler != VK_NULL_HANDLE)
-		{
-			vkDestroySampler(device, font_atlas_sampler, nullptr);
-			font_atlas_sampler = VK_NULL_HANDLE;
-		}
-		if(font_atlas_view != VK_NULL_HANDLE)
-		{
-			vkDestroyImageView(device, font_atlas_view, nullptr);
-			font_atlas_view = VK_NULL_HANDLE;
-		}
-		if(font_atlas_image != VK_NULL_HANDLE)
-		{
-			vkDestroyImage(device, font_atlas_image, nullptr);
-			font_atlas_image = VK_NULL_HANDLE;
-		}
-		if(font_atlas_memory != VK_NULL_HANDLE)
-		{
-			vkFreeMemory(device, font_atlas_memory, nullptr);
-			font_atlas_memory = VK_NULL_HANDLE;
 		}
 	}
 
@@ -327,106 +188,14 @@ namespace danikk_space_engine
 		graphics_pipeline.shutdown();
 	}
 
-	void GUIRenderer::createFontAtlas()
-	{
-		DynamicArray<uint8> atlas_pixels;
-		atlas_pixels.resize(static_cast<size_t>(atlas_width) * atlas_height);
-		memset(atlas_pixels.data(), 0, atlas_pixels.size());
-		loadFontPage("latin", 0, latin_glyph_count, atlas_pixels);
-		loadFontPage("cirillic", latin_glyph_count, cyrillic_glyph_count, atlas_pixels);
-
-		VkPhysicalDevice physical_device = getVulkanContext().getPhysicalDevice();
-		VkDevice device = getVulkanContext().getDevice();
-		const VkDeviceSize atlas_byte_size = atlas_pixels.size();
-		VkBuffer staging_buffer = VK_NULL_HANDLE;
-		VkDeviceMemory staging_memory = VK_NULL_HANDLE;
-		createBuffer(physical_device, device, atlas_byte_size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, staging_buffer, staging_memory);
-		void* mapped_data = nullptr;
-		VkResult result = vkMapMemory(device, staging_memory, 0, atlas_byte_size, 0, &mapped_data);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot map GUI font staging memory: VkResult %", static_cast<int32>(result));
-		}
-		memcpy(mapped_data, atlas_pixels.data(), atlas_pixels.size());
-		vkUnmapMemory(device, staging_memory);
-
-		VkImageCreateInfo image_info{};
-		image_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		image_info.imageType = VK_IMAGE_TYPE_2D;
-		image_info.format = VK_FORMAT_R8_UNORM;
-		image_info.extent = {atlas_width, atlas_height, 1};
-		image_info.mipLevels = 1;
-		image_info.arrayLayers = 1;
-		image_info.samples = VK_SAMPLE_COUNT_1_BIT;
-		image_info.tiling = VK_IMAGE_TILING_OPTIMAL;
-		image_info.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-		image_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		image_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		result = vkCreateImage(device, &image_info, nullptr, &font_atlas_image);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot create GUI font atlas image: VkResult %", static_cast<int32>(result));
-		}
-		VkMemoryRequirements image_requirements{};
-		vkGetImageMemoryRequirements(device, font_atlas_image, &image_requirements);
-		VkMemoryAllocateInfo allocation_info{};
-		allocation_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		allocation_info.allocationSize = image_requirements.size;
-		allocation_info.memoryTypeIndex = findMemoryType(physical_device, image_requirements.memoryTypeBits,
-			VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		result = vkAllocateMemory(device, &allocation_info, nullptr, &font_atlas_memory);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot allocate GUI font atlas memory: VkResult %", static_cast<int32>(result));
-		}
-		result = vkBindImageMemory(device, font_atlas_image, font_atlas_memory, 0);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot bind GUI font atlas memory: VkResult %", static_cast<int32>(result));
-		}
-
-		VkImageViewCreateInfo view_info{};
-		view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		view_info.image = font_atlas_image;
-		view_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		view_info.format = VK_FORMAT_R8_UNORM;
-		view_info.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		view_info.subresourceRange.baseMipLevel = 0;
-		view_info.subresourceRange.levelCount = 1;
-		view_info.subresourceRange.baseArrayLayer = 0;
-		view_info.subresourceRange.layerCount = 1;
-		result = vkCreateImageView(device, &view_info, nullptr, &font_atlas_view);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot create GUI font atlas view: VkResult %", static_cast<int32>(result));
-		}
-
-		VkSamplerCreateInfo sampler_info{};
-		sampler_info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		sampler_info.magFilter = VK_FILTER_NEAREST;
-		sampler_info.minFilter = VK_FILTER_NEAREST;
-		sampler_info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-		sampler_info.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sampler_info.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sampler_info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sampler_info.maxAnisotropy = 1.0f;
-		sampler_info.maxLod = 0.0f;
-		result = vkCreateSampler(device, &sampler_info, nullptr, &font_atlas_sampler);
-		if(result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot create GUI font sampler: VkResult %", static_cast<int32>(result));
-		}
-
-		AtlasUploadData upload_data{font_atlas_image, staging_buffer, VkExtent2D{atlas_width, atlas_height}};
-		getVulkanContext().executeImmediateCommands(recordAtlasUpload, &upload_data);
-		vkDestroyBuffer(device, staging_buffer, nullptr);
-		vkFreeMemory(device, staging_memory, nullptr);
-	}
-
 	void GUIRenderer::createDescriptorSet()
 	{
 		VkDevice device = getVulkanContext().getDevice();
+		const uint32 atlas_count = getStaticAssetCollection().gui_font.getAtlasCount();
+		if(atlas_count == 0)
+		{
+			formatFatalError("GUI font has no atlases");
+		}
 		VkDescriptorSetLayoutBinding texture_binding{};
 		texture_binding.binding = 0;
 		texture_binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -444,10 +213,10 @@ namespace danikk_space_engine
 
 		VkDescriptorPoolSize pool_size{};
 		pool_size.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		pool_size.descriptorCount = 1;
+		pool_size.descriptorCount = atlas_count;
 		VkDescriptorPoolCreateInfo pool_info{};
 		pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		pool_info.maxSets = 1;
+		pool_info.maxSets = atlas_count;
 		pool_info.poolSizeCount = 1;
 		pool_info.pPoolSizes = &pool_size;
 		result = vkCreateDescriptorPool(device, &pool_info, nullptr, &descriptor_pool);
@@ -456,28 +225,41 @@ namespace danikk_space_engine
 			formatFatalError("Cannot create GUI descriptor pool: VkResult %", static_cast<int32>(result));
 		}
 
+		DynamicArray<VkDescriptorSetLayout> layouts;
+		layouts.resize(atlas_count);
+		for(uint32 index = 0; index < atlas_count; ++index)
+		{
+			layouts[index] = descriptor_set_layout;
+		}
+		descriptor_sets.resize(atlas_count);
 		VkDescriptorSetAllocateInfo set_info{};
 		set_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 		set_info.descriptorPool = descriptor_pool;
-		set_info.descriptorSetCount = 1;
-		set_info.pSetLayouts = &descriptor_set_layout;
-		result = vkAllocateDescriptorSets(device, &set_info, &descriptor_set);
+		set_info.descriptorSetCount = atlas_count;
+		set_info.pSetLayouts = layouts.data();
+		result = vkAllocateDescriptorSets(device, &set_info, descriptor_sets.data());
 		if(result != VK_SUCCESS)
 		{
-			formatFatalError("Cannot allocate GUI descriptor set: VkResult %", static_cast<int32>(result));
+			formatFatalError("Cannot allocate GUI font descriptor sets: VkResult %", static_cast<int32>(result));
 		}
-		VkDescriptorImageInfo image_info{};
-		image_info.sampler = font_atlas_sampler;
-		image_info.imageView = font_atlas_view;
-		image_info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		VkWriteDescriptorSet write{};
-		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet = descriptor_set;
-		write.dstBinding = 0;
-		write.descriptorCount = 1;
-		write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.pImageInfo = &image_info;
-		vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+		DynamicArray<VkDescriptorImageInfo> image_infos;
+		image_infos.resize(atlas_count);
+		DynamicArray<VkWriteDescriptorSet> writes;
+		writes.resize(atlas_count);
+		for(uint32 index = 0; index < atlas_count; ++index)
+		{
+			const FontAtlas& font_atlas = getStaticAssetCollection().gui_font.getAtlas(index);
+			image_infos[index].sampler = font_atlas.getTexture().getSampler();
+			image_infos[index].imageView = font_atlas.getTexture().getView();
+			image_infos[index].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			writes[index].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			writes[index].dstSet = descriptor_sets[index];
+			writes[index].dstBinding = 0;
+			writes[index].descriptorCount = 1;
+			writes[index].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			writes[index].pImageInfo = &image_infos[index];
+		}
+		vkUpdateDescriptorSets(device, atlas_count, writes.data(), 0, nullptr);
 	}
 
 	void GUIRenderer::initializePipeline()
@@ -528,7 +310,7 @@ namespace danikk_space_engine
 	}
 
 	void GUIRenderer::appendQuad(const vec2& position_px, const vec2& size_px, const vec4& uv_rect, const vec4& color,
-		const VkExtent2D& extent)
+		uint32 atlas_index, const VkExtent2D& extent)
 	{
 		if(size_px.x <= 0.0f || size_px.y <= 0.0f || extent.width == 0 || extent.height == 0)
 		{
@@ -543,6 +325,15 @@ namespace danikk_space_engine
 		const vec2 uv_top_right(uv_rect.z, uv_rect.y);
 		const vec2 uv_bottom_right(uv_rect.z, uv_rect.w);
 		const vec2 uv_bottom_left(uv_rect.x, uv_rect.w);
+		const uint32 first_vertex = static_cast<uint32>(vertices.size());
+		if(!batches.empty() && batches.last().atlas_index == atlas_index)
+		{
+			batches.last().vertex_count += 6;
+		}
+		else
+		{
+			batches.push(GUIRenderBatch{atlas_index, first_vertex, 6});
+		}
 		vertices.push(GUIRenderVertex{top_left, uv_top_left, color});
 		vertices.push(GUIRenderVertex{top_right, uv_top_right, color});
 		vertices.push(GUIRenderVertex{bottom_right, uv_bottom_right, color});
@@ -558,17 +349,17 @@ namespace danikk_space_engine
 		const vec4 solid_uv(-1.0f);
 		if(rectangle.draw_style != nullptr)
 		{
-			appendQuad(position_px, size_px, solid_uv, rectangle.draw_style->color, extent);
+			appendQuad(position_px, size_px, solid_uv, rectangle.draw_style->color, 0, extent);
 		}
 		if(rectangle.border_draw_style != nullptr && size_px.x > 0.0f && size_px.y > 0.0f)
 		{
 			const BorderDrawStyle& border = *rectangle.border_draw_style;
 			const vec2 width = glm::min(border.width_px, size_px * 0.5f);
 			const float inner_height = glm::max(0.0f, size_px.y - 2.0f * width.y);
-			appendQuad(position_px, vec2(size_px.x, width.y), solid_uv, border.color, extent);
-			appendQuad(position_px + vec2(0.0f, size_px.y - width.y), vec2(size_px.x, width.y), solid_uv, border.color, extent);
-			appendQuad(position_px + vec2(0.0f, width.y), vec2(width.x, inner_height), solid_uv, border.color, extent);
-			appendQuad(position_px + vec2(size_px.x - width.x, width.y), vec2(width.x, inner_height), solid_uv, border.color, extent);
+			appendQuad(position_px, vec2(size_px.x, width.y), solid_uv, border.color, 0, extent);
+			appendQuad(position_px + vec2(0.0f, size_px.y - width.y), vec2(size_px.x, width.y), solid_uv, border.color, 0, extent);
+			appendQuad(position_px + vec2(0.0f, width.y), vec2(width.x, inner_height), solid_uv, border.color, 0, extent);
+			appendQuad(position_px + vec2(size_px.x - width.x, width.y), vec2(width.x, inner_height), solid_uv, border.color, 0, extent);
 		}
 	}
 
@@ -620,16 +411,11 @@ namespace danikk_space_engine
 				pen.y += glyph_size.y;
 				continue;
 			}
-			const uint32 slot = glyphSlot(character);
-			if(character != ' ' && slot != UINT32_MAX)
+			uint32 atlas_index = UINT32_MAX;
+			const FontGlyph* glyph = nullptr;
+			if(character != ' ' && getStaticAssetCollection().gui_font.findGlyph(character, atlas_index, glyph))
 			{
-				const uint32 column = slot % glyph_columns;
-				const uint32 row = slot / glyph_columns;
-				const float u0 = (column * glyph_cell_width + 0.5f) / atlas_width;
-				const float v0 = (row * glyph_height + 0.5f) / atlas_height;
-				const float u1 = (column * glyph_cell_width + glyph_width - 0.5f) / atlas_width;
-				const float v1 = (row * glyph_height + glyph_height - 0.5f) / atlas_height;
-				appendQuad(pen, glyph_size, vec4(u0, v0, u1, v1), style.color, extent);
+				appendQuad(pen, glyph_size, glyph->uv_rect, style.color, atlas_index, extent);
 			}
 			pen.x += advance;
 		}
@@ -693,6 +479,7 @@ namespace danikk_space_engine
 	void GUIRenderer::render(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 	{
 		vertices.clear();
+		batches.clear();
 		if(extent.width == 0 || extent.height == 0 || !graphics_pipeline.isInitialized())
 		{
 			return;
@@ -732,9 +519,16 @@ namespace danikk_space_engine
 		scissor.offset = {0, 0};
 		scissor.extent = extent;
 		vkCmdSetScissor(command_buffer, 0, 1, &scissor);
-		graphics_pipeline.bind(command_buffer, descriptor_set);
 		const VkDeviceSize offset = 0;
 		vkCmdBindVertexBuffers(command_buffer, 0, 1, &frame_buffer.buffer, &offset);
-		vkCmdDraw(command_buffer, static_cast<uint32>(vertices.size()), 1, 0, 0);
+		for(const GUIRenderBatch& batch : batches)
+		{
+			if(batch.atlas_index >= descriptor_sets.size())
+			{
+				formatFatalError("GUI render batch references missing font atlas %", batch.atlas_index);
+			}
+			graphics_pipeline.bind(command_buffer, descriptor_sets[batch.atlas_index]);
+			vkCmdDraw(command_buffer, batch.vertex_count, 1, batch.first_vertex, 0);
+		}
 	}
 }
