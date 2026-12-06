@@ -46,7 +46,7 @@ namespace danikk_space_engine
 		VkSurfaceKHR surface; ///< Window surface created by GLFW.
 		VkPhysicalDevice physical_device; ///< GPU selected for graphics and presentation.
 		VkDevice device; ///< Logical device used for output commands.
-		uint32 graphics_queue_family_index; ///< Queue family that supports graphics commands.
+		uint32 graphics_queue_family_index; ///< Queue family that supports graphics and compute commands.
 		uint32 present_queue_family_index; ///< Queue family that can present to the window surface.
 		VkQueue graphics_queue; ///< Queue that executes graphics commands.
 		VkQueue present_queue; ///< Queue that presents swapchain images.

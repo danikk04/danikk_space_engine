@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
@@ -34,12 +35,14 @@ namespace danikk_space_engine
 		gradient_texture.init(PlanetRenderSystem::samples_per_lod * 2, PlanetRenderSystem::samples_per_lod * 2,
 			PlanetRenderSystem::samples_per_lod * 2,
 			VK_FORMAT_R32G32B32A32_SFLOAT, VK_FILTER_LINEAR);
+		createTextureLodLevelBuffer();
 		vertex_shader.init("shaders/planet_surface.vert.spv");
 		fragment_shader.init("shaders/planet_surface.frag.spv");
 		upscale_fragment_shader.init("shaders/planet_upscale.frag.spv");
 		low_resolution_target.init(VK_FORMAT_R8G8B8A8_UNORM);
 		createDescriptors();
 		uniform_buffer.init(sizeof(PlanetRenderUniforms));
+		texture_lod_level_compute_pass.init(descriptor_sets.getLayout());
 		initializePipeline();
 	}
 
@@ -47,6 +50,7 @@ namespace danikk_space_engine
 	{
 		graphics_pipeline.shutdown();
 		upscale_pipeline.shutdown();
+		texture_lod_level_compute_pass.shutdown();
 		vertex_shader.shutdown();
 		fragment_shader.shutdown();
 		upscale_fragment_shader.shutdown();
@@ -56,6 +60,19 @@ namespace danikk_space_engine
 		density_texture.shutdown();
 		material_texture.shutdown();
 		gradient_texture.shutdown();
+		for(uint32 index = 0; index < frames_in_flight; ++index)
+		{
+			if(texture_lod_level_buffers[index] != VK_NULL_HANDLE)
+			{
+				vkDestroyBuffer(getVulkanContext().getDevice(), texture_lod_level_buffers[index], nullptr);
+				texture_lod_level_buffers[index] = VK_NULL_HANDLE;
+			}
+			if(texture_lod_level_memories[index] != VK_NULL_HANDLE)
+			{
+				vkFreeMemory(getVulkanContext().getDevice(), texture_lod_level_memories[index], nullptr);
+				texture_lod_level_memories[index] = VK_NULL_HANDLE;
+			}
+		}
 	}
 	void PlanetSurfaceRenderer::createDescriptors()
 	{
@@ -69,22 +86,76 @@ namespace danikk_space_engine
 			bindings[index].binding = index;
 			bindings[index].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			bindings[index].descriptorCount = 1;
-			bindings[index].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+			bindings[index].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
 		}
 		bindings[uniform_binding].binding = uniform_binding;
 		bindings[uniform_binding].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 		bindings[uniform_binding].descriptorCount = 1;
-		bindings[uniform_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+		bindings[uniform_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
 		bindings[upscale_texture_binding].binding = upscale_texture_binding;
 		bindings[upscale_texture_binding].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		bindings[upscale_texture_binding].descriptorCount = 1;
 		bindings[upscale_texture_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-		VkDescriptorPoolSize pool_sizes[2]{};
+		bindings[texture_lod_input_binding].binding = texture_lod_input_binding;
+		bindings[texture_lod_input_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		bindings[texture_lod_input_binding].descriptorCount = 1;
+		bindings[texture_lod_input_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
+		bindings[texture_lod_output_binding].binding = texture_lod_output_binding;
+		bindings[texture_lod_output_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		bindings[texture_lod_output_binding].descriptorCount = 1;
+		bindings[texture_lod_output_binding].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+		VkDescriptorPoolSize pool_sizes[3]{};
 		pool_sizes[0].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		pool_sizes[0].descriptorCount = frames_in_flight * sampled_image_binding_count;
 		pool_sizes[1].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 		pool_sizes[1].descriptorCount = frames_in_flight;
-		descriptor_sets.init(bindings, descriptor_binding_count, pool_sizes, 2);
+		pool_sizes[2].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		pool_sizes[2].descriptorCount = frames_in_flight * 2;
+		descriptor_sets.init(bindings, descriptor_binding_count, pool_sizes, 3);
+	}
+
+	void PlanetSurfaceRenderer::createTextureLodLevelBuffer()
+	{
+		const VkDevice device = getVulkanContext().getDevice();
+		for(uint32 index = 0; index < frames_in_flight; ++index)
+		{
+			VkBufferCreateInfo buffer_info{};
+			buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+			buffer_info.size = sizeof(float) * 4;
+			buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+			buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+			VkResult result = vkCreateBuffer(device, &buffer_info, nullptr, &texture_lod_level_buffers[index]);
+			if(result != VK_SUCCESS)
+			{
+				formatFatalError("Cannot create planet texture LOD level buffer: VkResult %", static_cast<int32>(result));
+			}
+			VkMemoryRequirements requirements{};
+			vkGetBufferMemoryRequirements(device, texture_lod_level_buffers[index], &requirements);
+			VkMemoryAllocateInfo allocation_info{};
+			allocation_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+			allocation_info.allocationSize = requirements.size;
+			allocation_info.memoryTypeIndex = getVulkanContext().findMemoryType(requirements.memoryTypeBits,
+				VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+			result = vkAllocateMemory(device, &allocation_info, nullptr, &texture_lod_level_memories[index]);
+			if(result != VK_SUCCESS)
+			{
+				formatFatalError("Cannot allocate planet texture LOD level memory: VkResult %", static_cast<int32>(result));
+			}
+			result = vkBindBufferMemory(device, texture_lod_level_buffers[index], texture_lod_level_memories[index], 0);
+			if(result != VK_SUCCESS)
+			{
+				formatFatalError("Cannot bind planet texture LOD level memory: VkResult %", static_cast<int32>(result));
+			}
+			float initial_values[4] = {};
+			void* mapped_data = nullptr;
+			result = vkMapMemory(device, texture_lod_level_memories[index], 0, sizeof(initial_values), 0, &mapped_data);
+			if(result != VK_SUCCESS)
+			{
+				formatFatalError("Cannot map planet texture LOD level memory: VkResult %", static_cast<int32>(result));
+			}
+			std::memcpy(mapped_data, initial_values, sizeof(initial_values));
+			vkUnmapMemory(device, texture_lod_level_memories[index]);
+		}
 	}
 
 	void PlanetSurfaceRenderer::ensureLowResolutionTarget(const VkExtent2D& framebuffer_extent)
@@ -136,11 +207,13 @@ namespace danikk_space_engine
 	{
 		graphics_pipeline.shutdown();
 		upscale_pipeline.shutdown();
+		texture_lod_level_compute_pass.releasePipeline();
 	}
 
 	void PlanetSurfaceRenderer::rebuildPipeline()
 	{
 		initializePipeline();
+		texture_lod_level_compute_pass.rebuildPipeline(descriptor_sets.getLayout());
 	}
 
 	void PlanetSurfaceRenderer::uploadPendingWindows(PlanetRenderSystem& planet_system, VkCommandBuffer command_buffer, uint32 frame_index)
@@ -238,6 +311,11 @@ namespace danikk_space_engine
 			vkCmdDraw(command_buffer, 3, 1, 0, 0);
 		}
 		vkCmdEndRenderPass(command_buffer);
+		if(graphics_pipeline.isInitialized() && planet_system.has_render_target && planet_system.sampled_planet_id != 0 && has_ready_lod)
+		{
+			texture_lod_level_compute_pass.record(command_buffer, descriptor_sets.getSet(frame_index),
+				texture_lod_level_buffers[frame_index]);
+		}
 	}
 
 	void PlanetSurfaceRenderer::updateUniforms(PlanetRenderSystem& planet_system, const VkExtent2D& framebuffer_extent, const VkExtent2D& raycast_extent)
@@ -305,6 +383,9 @@ namespace danikk_space_engine
 		image_infos[uniform_binding] = {low_resolution_target.getSampler(), low_resolution_target.getView(),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		VkDescriptorBufferInfo buffer_info{uniform_buffer.getBuffer(frame_index), 0, sizeof(PlanetRenderUniforms)};
+		const uint32 previous_frame_index = (frame_index + frames_in_flight - 1) % frames_in_flight;
+		VkDescriptorBufferInfo texture_lod_input_info{texture_lod_level_buffers[previous_frame_index], 0, sizeof(float) * 4};
+		VkDescriptorBufferInfo texture_lod_output_info{texture_lod_level_buffers[frame_index], 0, sizeof(float) * 4};
 		VkWriteDescriptorSet writes[descriptor_binding_count]{};
 		for(uint32 index = 0; index < uniform_binding; ++index)
 		{
@@ -327,6 +408,18 @@ namespace danikk_space_engine
 		writes[upscale_texture_binding].descriptorCount = 1;
 		writes[upscale_texture_binding].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		writes[upscale_texture_binding].pImageInfo = &image_infos[uniform_binding];
+		writes[texture_lod_input_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		writes[texture_lod_input_binding].dstSet = descriptor_sets.getSet(frame_index);
+		writes[texture_lod_input_binding].dstBinding = texture_lod_input_binding;
+		writes[texture_lod_input_binding].descriptorCount = 1;
+		writes[texture_lod_input_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		writes[texture_lod_input_binding].pBufferInfo = &texture_lod_input_info;
+		writes[texture_lod_output_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		writes[texture_lod_output_binding].dstSet = descriptor_sets.getSet(frame_index);
+		writes[texture_lod_output_binding].dstBinding = texture_lod_output_binding;
+		writes[texture_lod_output_binding].descriptorCount = 1;
+		writes[texture_lod_output_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		writes[texture_lod_output_binding].pBufferInfo = &texture_lod_output_info;
 		descriptor_sets.update(writes, descriptor_binding_count);
 	}
 

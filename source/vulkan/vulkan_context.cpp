@@ -147,7 +147,8 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			if((queue_families[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0)
+			if((queue_families[index].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))
+				== (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))
 			{
 				graphics_family = index;
 				has_graphics_queue = true;

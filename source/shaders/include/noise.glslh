@@ -1,0 +1,46 @@
+#pragma once
+
+float latticeHash3D(ivec3 cell)
+{
+	uvec3 value = uvec3(cell);
+	uint hash = value.x * 1597334677u ^ value.y * 3812015801u ^ value.z * 2798796415u;
+	hash ^= hash >> 16;
+	hash *= 2246822519u;
+	hash ^= hash >> 13;
+	hash *= 3266489917u;
+	hash ^= hash >> 16;
+	return float(hash & 0x00ffffffu) / 16777215.0;
+}
+
+float valueNoise3D(vec3 point, float frequency, ivec3 world_tile_origin)
+{
+	vec3 local_grid = point * frequency;
+	ivec3 cell;
+	ivec3 world_cell_offset;
+	vec3 fraction;
+	if(frequency >= 0.03125)
+	{
+		cell = ivec3(floor(local_grid));
+		world_cell_offset = world_tile_origin * int(round(32.0 * frequency));
+		fraction = fract(local_grid);
+	}
+	else
+	{
+		vec3 world_grid = local_grid + vec3(world_tile_origin) * (32.0 * frequency);
+		cell = ivec3(floor(world_grid));
+		world_cell_offset = ivec3(0);
+		fraction = fract(world_grid);
+	}
+	vec3 blend = fraction * fraction * (3.0 - 2.0 * fraction);
+	float corners[8];
+	for(int corner = 0; corner < 8; ++corner)
+	{
+		ivec3 offset = ivec3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
+		corners[corner] = latticeHash3D(world_cell_offset + cell + offset);
+	}
+	float x00 = mix(corners[0], corners[1], blend.x);
+	float x10 = mix(corners[2], corners[3], blend.x);
+	float x01 = mix(corners[4], corners[5], blend.x);
+	float x11 = mix(corners[6], corners[7], blend.x);
+	return mix(mix(x00, x10, blend.y), mix(x01, x11, blend.y), blend.z);
+}

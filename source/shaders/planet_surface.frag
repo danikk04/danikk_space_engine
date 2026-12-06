@@ -13,12 +13,17 @@ layout(std140, set = 0, binding = 3) uniform PlanetRenderData
 	vec4 lod_origin_step[8];
 	ivec4 lod_state;
 } render_data;
+layout(std430, set = 0, binding = 5) readonly buffer TextureLodInput
+{
+	vec4 value;
+} texture_lod_input;
 
 layout(location = 0) out vec4 output_color;
 
-#include "procedural_texture.glslh"
+#include "include/procedural_texture.glslh"
+#include "include/color.glslh"
 
-#include "raycast/raycast.glslh"
+#include "include/raycast/raycast.glslh"
 
 void main()
 {
@@ -37,14 +42,13 @@ void main()
 		output_color = vec4(0.01, 0.02, 0.04, 1.0);
 		return;
 	}
-	float lod_step = render_data.lod_origin_step[hit.lod].w;
+	float texture_lod = texture_lod_input.value.x;
 	vec3 hit_position = render_data.camera_altitude.yzw + direction * hit.distance;
-	vec3 hit_color = proceduralStoneTexture(hit_position, lod_step);
+	vec3 hit_color = srgbToLinearColor(terrainSurfaceColor(hit.material, hit_position, texture_lod));
 	if(hit.underwater)
 	{
 		vec3 water_position = render_data.camera_altitude.yzw + direction * (hit.distance - hit.water_distance);
-		float water_lod_step = render_data.lod_origin_step[hit.lod].w;
-		vec3 water_color = proceduralStoneColor(water_position, water_lod_step);
+		vec3 water_color = srgbToLinearColor(terrainSurfaceColor(4u, water_position, texture_lod));
 		if(hit.material == 4u)
 		{
 			output_color = vec4(water_color, 1.0);
