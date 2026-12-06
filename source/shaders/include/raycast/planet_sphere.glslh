@@ -2,17 +2,36 @@
 
 bool intersectPlanetBoundingSphere(vec3 direction, out float entry_distance, out float exit_distance)
 {
-	float sphere_b = dot(render_data.camera_position_radius.xyz, direction);
-	float sphere_c = dot(render_data.camera_position_radius.xyz, render_data.camera_position_radius.xyz)
-		- render_data.camera_position_radius.w * render_data.camera_position_radius.w;
-	float discriminant = sphere_b * sphere_b - sphere_c;
-	if(discriminant < 0.0)
+	float sphere_radius = render_data.camera_position_radius.w;
+	float relative_height = render_data.camera_radial_height.w / sphere_radius;
+	float camera_radius_scale = 1.0 + relative_height;
+	float radial_cosine = dot(render_data.camera_radial_height.xyz, direction);
+	float radius_difference_scale = relative_height * (2.0 + relative_height);
+	float discriminant_scale = radial_cosine * radial_cosine
+		- radius_difference_scale * (1.0 - radial_cosine * radial_cosine);
+	if(discriminant_scale < 0.0)
 	{
 		return false;
 	}
-	float sphere_root = sqrt(discriminant);
-	entry_distance = -sphere_b - sphere_root;
-	exit_distance = -sphere_b + sphere_root;
+	float half_b_scale = camera_radius_scale * radial_cosine;
+	float sphere_root_scale = sqrt(discriminant_scale);
+	float stable_root_scale = -half_b_scale - sign(half_b_scale) * sphere_root_scale;
+	float first_root_scale;
+	float second_root_scale;
+	if(abs(stable_root_scale) > 1e-8)
+	{
+		first_root_scale = stable_root_scale;
+		second_root_scale = radius_difference_scale / stable_root_scale;
+	}
+	else
+	{
+		first_root_scale = -half_b_scale - sphere_root_scale;
+		second_root_scale = -half_b_scale + sphere_root_scale;
+	}
+	float first_root = first_root_scale * sphere_radius;
+	float second_root = second_root_scale * sphere_radius;
+	entry_distance = min(first_root, second_root);
+	exit_distance = max(first_root, second_root);
 	if(exit_distance <= 0.0)
 	{
 		return false;

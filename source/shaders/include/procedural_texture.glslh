@@ -16,8 +16,8 @@ struct TextureNoise
 {
 	TextureNoiseLayer layers[texture_noise_layer_capacity];
 	int layer_count;
-	vec3 dark_color;
-	vec3 light_color;
+	uint dark_color;
+	uint light_color;
 };
 const int texture_noise_count = 1;
 const int stone_texture_noise_index = 0;
@@ -51,8 +51,8 @@ const TextureNoise texture_noises[texture_noise_count] = TextureNoise[texture_no
 		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise),
 		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise)),
 	14,
-	vec3(0.40784314),
-	vec3(0.56078434)));
+	0x686868u,
+	0x8F8F8Fu));
 
 float sampleNoiseBaseFunction(int function_type, vec3 point, float frequency, ivec3 world_tile_origin)
 {
@@ -110,8 +110,8 @@ vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
 		aggregate = 0.5;
 	}
 	float strata = smoothstep(0.42, 0.68, aggregate);
-	return mix(texture_noises[texture_noise_index].dark_color,
-		texture_noises[texture_noise_index].light_color, strata);
+	return mix(linearColorFromHex(texture_noises[texture_noise_index].dark_color),
+		linearColorFromHex(texture_noises[texture_noise_index].light_color), strata);
 }
 
 vec3 terrainSurfaceColor(uint material_id, vec3 point, float lod_level)

@@ -20,13 +20,19 @@ bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 n
 	grid = (ray_offset - lod_data.xyz) / lod_data.w;
 	if(any(lessThan(grid, vec3(0.0))) || any(greaterThanEqual(grid, vec3(47.0)))) return false;
 	ivec3 cell = ivec3(floor(grid));
-	uint step_bits = floatBitsToUint(lod_data.w);
-	int absolute_lod = int((step_bits >> 23u) & 0xffu) - 127;
-	int atlas_slot = absolute_lod & 7;
-	ivec3 atlas_offset = ivec3((atlas_slot & 1) * 48, ((atlas_slot >> 1) & 1) * 48, ((atlas_slot >> 2) & 1) * 48);
-	density_position = cell + atlas_offset;
-	vec3 atlas_coordinate = (grid + vec3(atlas_offset) + 0.5) / vec3(textureSize(density_atlas, 0));
-	density = textureLod(density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	ivec3 chunk_coordinate = cell / 16;
+	int chunk_index = (chunk_coordinate.z * 3 + chunk_coordinate.y) * 3 + chunk_coordinate.x;
+	int cache_slot = lod_chunk_cache.lod_chunk_cache_slots[lod * 27 + chunk_index];
+	if(cache_slot < 0) return false;
+	ivec3 cache_slot_coordinate = ivec3(cache_slot % 8, (cache_slot / 8) % 8, cache_slot / 64);
+	ivec3 atlas_offset = cache_slot_coordinate * 18;
+	vec3 chunk_grid = grid - vec3(chunk_coordinate * 16);
+	density_position = atlas_offset + ivec3(1) + ivec3(floor(chunk_grid));
+	vec3 atlas_coordinate = (vec3(atlas_offset + ivec3(1)) + chunk_grid + 0.5)
+		/ vec3(textureSize(terrain_density_atlas, 0));
+	float terrain_density = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	float fluid_density = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	density = max(terrain_density, fluid_density);
 	normal = normalize(textureLod(gradient_atlas, atlas_coordinate, 0.0).xyz);
 	return true;
 }
@@ -79,7 +85,7 @@ void blendParentLod(int lod, vec3 ray_offset, float distance, inout float densit
 {
 	float step = render_data.lod_origin_step[lod].w;
 	if(lod + 1 >= 8 || distance <= step * 12.0
-		|| (render_data.lod_state.x & (1 << (lod + 1))) == 0)
+		|| (render_data.active_lod_mask & (1 << (lod + 1))) == 0)
 	{
 		return;
 	}
@@ -187,7 +193,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 	bool has_previous_sample = false;
 	bool underwater_pass = false;
 	float water_entry_distance = 0.0;
-	int lod_cursor = render_data.lod_state.y;
+	int lod_cursor = render_data.minimum_active_lod;
 	for(int iteration = 0; iteration < 4096 && distance < maximum_distance; ++iteration)
 	{
 		int selected_lod = -1;
@@ -197,7 +203,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 		vec3 normal = vec3(0.0, 1.0, 0.0);
 		for(int lod = lod_cursor; lod < 8; ++lod)
 		{
-			if((render_data.lod_state.x & (1 << lod)) == 0)
+			if((render_data.active_lod_mask & (1 << lod)) == 0)
 			{
 				lod_cursor = lod + 1;
 				continue;

@@ -2,27 +2,36 @@
 
 layout(local_size_x = 32, local_size_y = 1, local_size_z = 1) in;
 
-layout(set = 0, binding = 0) uniform sampler3D density_atlas;
+layout(set = 0, binding = 0) uniform sampler3D terrain_density_atlas;
 layout(set = 0, binding = 1) uniform usampler3D material_atlas;
 layout(set = 0, binding = 2) uniform sampler3D gradient_atlas;
-layout(std140, set = 0, binding = 3) uniform PlanetRenderData
+layout(set = 0, binding = 3) uniform sampler3D fluid_density_atlas;
+layout(std140, set = 0, binding = 4) uniform PlanetRenderData
 {
 	vec4 camera_right_tan_fov;
 	vec4 camera_up_aspect;
 	vec4 camera_front_max_distance;
 	vec4 camera_position_radius;
+	vec4 camera_radial_height;
 	vec4 camera_altitude;
 	vec4 lod_origin_step[8];
-	ivec4 lod_state;
+	int active_lod_mask;
+	int minimum_active_lod;
+	int raycast_width;
+	int raycast_height;
 } render_data;
-layout(std430, set = 0, binding = 5) readonly buffer TextureLodInput
+layout(std430, set = 0, binding = 6) readonly buffer TextureLodInput
 {
 	vec4 value;
 } texture_lod_input;
-layout(std430, set = 0, binding = 6) writeonly buffer TextureLodOutput
+layout(std430, set = 0, binding = 7) writeonly buffer TextureLodOutput
 {
 	vec4 value;
 } texture_lod_output;
+layout(std430, set = 0, binding = 8) readonly buffer LodChunkCache
+{
+	int lod_chunk_cache_slots[216];
+} lod_chunk_cache;
 
 #include "include/raycast/raycast.glslh"
 
@@ -32,7 +41,7 @@ void main()
 {
 	uint ray_index = gl_LocalInvocationID.x;
 	float ray_lod = -1.0;
-	if(ray_index < 25u && render_data.lod_state.y >= 0)
+	if(ray_index < 25u && render_data.minimum_active_lod >= 0)
 	{
 		uint x = ray_index % 5u;
 		uint y = ray_index / 5u;
