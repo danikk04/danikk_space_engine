@@ -3,7 +3,7 @@
 #include <danikk_space_engine/default.h>
 #include <vulkan/vulkan.h>
 
-namespace danikk_space_engine::render
+namespace danikk_space_engine
 {
 	/** @brief Owns a sampled Vulkan 2D image and its sampler. */
 	class Texture2D

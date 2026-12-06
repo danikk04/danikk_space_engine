@@ -21,10 +21,10 @@ namespace danikk_space_engine
 		void init(uint32 width, uint32 height, const uint8* pixels, size_t pixel_count, DynamicArray<FontGlyph>&& glyphs);
 		void shutdown();
 		const FontGlyph* findGlyph(uint32 codepoint) const;
-		const render::Texture2D& getTexture() const;
+		const Texture2D& getTexture() const;
 
 	private:
-		render::Texture2D texture; 		/** GPU image holding this atlas's glyph pixels. */
+		Texture2D texture; 		/** GPU image holding this atlas's glyph pixels. */
 		DynamicArray<FontGlyph> glyphs; 	/** Sorted glyph metadata for codepoint lookup. */
 	};
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <danikk_framework/config.h>
-#include <danikk_framework/path_buffer.h>
 #include <danikk_framework/string.h>
 #include <danikk_space_engine/default.h>
 
@@ -58,7 +57,7 @@ namespace danikk_space_engine
 	class Config
 	{
 		danikk_framework::Config values;
-		danikk_framework::PathBuffer path;
+		danikk_framework::String path;
 
 		friend Config& getConfig();
 		/** @brief Resolves the executable directory and binds each supported setting key. */

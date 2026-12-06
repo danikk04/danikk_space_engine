@@ -4,7 +4,7 @@
 #include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/render/texture_2d.h>
 
-namespace danikk_space_engine::render
+namespace danikk_space_engine
 {
 	namespace
 	{

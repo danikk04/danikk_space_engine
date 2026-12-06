@@ -50,12 +50,12 @@ namespace danikk_space_engine
 	{
 		void prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
 		{
-			render::getPlanetSurfaceRenderer().prepareFrame(command_buffer, extent, frame_index);
+			getPlanetSurfaceRenderer().prepareFrame(command_buffer, extent, frame_index);
 		}
 
 		void recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 		{
-			render::getPlanetSurfaceRenderer().render(command_buffer, extent);
+			getPlanetSurfaceRenderer().render(command_buffer, extent);
 			getGUIRenderer().render(command_buffer, extent);
 		}
 
@@ -63,12 +63,12 @@ namespace danikk_space_engine
 		{
 			if(is_rebuilding)
 			{
-				render::getPlanetSurfaceRenderer().rebuildPipeline();
+				getPlanetSurfaceRenderer().rebuildPipeline();
 				getGUIRenderer().rebuildPipeline();
 			}
 			else
 			{
-				render::getPlanetSurfaceRenderer().releasePipeline();
+				getPlanetSurfaceRenderer().releasePipeline();
 				getGUIRenderer().releasePipeline();
 			}
 		}
@@ -100,7 +100,7 @@ namespace danikk_space_engine
 
 		getCameraSystem().init();
 		getPlanetSystem().init();
-		render::getPlanetSurfaceRenderer().init();
+		getPlanetSurfaceRenderer().init();
 		getBuildObjectSystem().init();
 		getBuildPartSystem().init();
 		getWorldBodySystem().init();
@@ -126,7 +126,7 @@ namespace danikk_space_engine
 		tick_loop.join();
 		getVulkanContext().waitIdle();
 		getPlanetRenderSystem().shutdown();
-		render::getPlanetSurfaceRenderer().shutdown();
+		getPlanetSurfaceRenderer().shutdown();
 		getMaterialSystem().shutdown();
 		getConfig().save();
 		danikk_framework::shutdownTaskPool();

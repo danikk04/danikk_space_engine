@@ -35,9 +35,9 @@ namespace danikk_space_engine
 			VkDeviceSize capacity = 0;
 		};
 
-		render::Shader vertex_shader;
-		render::Shader fragment_shader;
-		render::GraphicsPipeline graphics_pipeline;
+		Shader vertex_shader;
+		Shader fragment_shader;
+		GraphicsPipeline graphics_pipeline;
 		DynamicArray<GUIRenderVertex> vertices;
 		DynamicArray<GUIRenderBatch> batches;
 		Array<FrameVertexBuffer, 2> frame_vertex_buffers;

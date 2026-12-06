@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include <danikk_framework/filesystem.h>
 #include <danikk_framework/log.h>
 
 namespace danikk_space_engine
@@ -80,7 +81,7 @@ namespace danikk_space_engine
 		: path(danikk_framework::getExecutableDirectory())
 	{
 		Settings& settings = getSettings();
-		path.setFileName("settings.cfg");
+		path += "settings.cfg";
 		values.bind("default_camera_position", &settings.default_camera_position, &parseDefaultCameraPosition);
 		values.bind("planet_mesh_generator", this, &ignoreRemovedSetting);
 		values.bind("planet_render_mode", this, &ignoreRemovedSetting);

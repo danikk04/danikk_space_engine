@@ -6,7 +6,6 @@ project(
     ]
 )
 
-glslc = find_program('glslc')
 framework = subproject('danikk_framework').get_variable('dep')
 glfw = dependency('glfw3')
 vulkan = dependency('vulkan')

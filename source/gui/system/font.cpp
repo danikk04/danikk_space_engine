@@ -180,7 +180,7 @@ namespace danikk_space_engine
 		return nullptr;
 	}
 
-	const render::Texture2D& FontAtlas::getTexture() const
+	const Texture2D& FontAtlas::getTexture() const
 	{
 		return texture;
 	}

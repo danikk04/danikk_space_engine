@@ -7,10 +7,7 @@
 
 namespace danikk_space_engine
 {
-	namespace render
-	{
-		class PlanetSurfaceRenderer;
-	}
+	class PlanetSurfaceRenderer;
 
 	class PlanetData;
 
@@ -67,7 +64,7 @@ namespace danikk_space_engine
 		bool has_render_target; 			/** True while the camera is associated with a planet. */
 
 		friend PlanetRenderSystem& getPlanetRenderSystem();
-		friend class render::PlanetSurfaceRenderer;
+		friend class PlanetSurfaceRenderer;
 		PlanetRenderSystem();
 		PlanetRenderSystem(const PlanetRenderSystem&) = delete;
 		PlanetRenderSystem& operator=(const PlanetRenderSystem&) = delete;

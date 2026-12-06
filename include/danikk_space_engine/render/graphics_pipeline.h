@@ -4,7 +4,7 @@
 #include <danikk_space_engine/render/shader.h>
 #include <vulkan/vulkan.h>
 
-namespace danikk_space_engine::render
+namespace danikk_space_engine
 {
 	/** @brief Owns a graphics pipeline layout and pipeline for a compatible render pass. */
 	class GraphicsPipeline

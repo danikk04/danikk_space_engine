@@ -2,7 +2,7 @@
 #include <danikk_space_engine/render/vulkan_context.h>
 #include <danikk_space_engine/render/graphics_pipeline.h>
 
-namespace danikk_space_engine::render
+namespace danikk_space_engine
 {
 	GraphicsPipeline::GraphicsPipeline() : device(VK_NULL_HANDLE), layout(VK_NULL_HANDLE), pipeline(VK_NULL_HANDLE)
 	{

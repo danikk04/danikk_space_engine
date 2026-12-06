@@ -9,10 +9,8 @@ namespace danikk_space_engine
 {
 	class PlanetRenderSystem;
 
-	namespace render
+	struct PlanetRenderUniforms
 	{
-		struct PlanetRenderUniforms
-		{
 			glm::vec4 camera_right_tan_fov; 	/** Camera-right vector and tangent of half vertical FOV. */
 			glm::vec4 camera_up_aspect; 		/** Camera-up vector and framebuffer aspect ratio. */
 			glm::vec4 camera_front_max_distance; 	/** Camera-forward vector and ray distance limit. */
@@ -20,11 +18,11 @@ namespace danikk_space_engine
 			glm::vec4 camera_altitude; 		/** Camera altitude above the edited terrain surface. */
 			glm::vec4 lod_origin_step[8]; 		/** Camera-relative origin and voxel step for each active LOD. */
 			glm::ivec4 lod_state; 			/** Active LOD bit mask, active count, and reduced raycast dimensions. */
-		};
+	};
 
 		/** @brief Owns Vulkan resources and records the planet surface render passes. */
-		class PlanetSurfaceRenderer
-		{
+	class PlanetSurfaceRenderer
+	{
 			static constexpr uint32 frames_in_flight = 2;
 
 			struct LowResolutionTarget
@@ -77,8 +75,7 @@ namespace danikk_space_engine
 			void render(VkCommandBuffer command_buffer, const VkExtent2D& extent);
 			void releasePipeline();
 			void rebuildPipeline();
-		};
+	};
 
-		PlanetSurfaceRenderer& getPlanetSurfaceRenderer();
-	}
+	PlanetSurfaceRenderer& getPlanetSurfaceRenderer();
 }
