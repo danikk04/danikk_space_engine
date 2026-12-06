@@ -4,6 +4,7 @@
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_framework/thread.h>
 #include <danikk_space_engine/id.h>
+#include <cstddef>
 
 namespace danikk_space_engine
 {
@@ -71,6 +72,9 @@ namespace danikk_space_engine
 
 		void ensureGenerationJobs(const PlanetData& planet, int base_lod, const glm::dvec3& camera_position);
 		void pollGenerationJobs();
+		static int targetBaseLod(double height, int maximum_lod);
+		static size_t sampleIndex(uint32 x, uint32 y, uint32 z);
+		static glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count);
 		static void generateLod(void* argument);
 
 	public:

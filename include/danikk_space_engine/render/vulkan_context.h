@@ -19,6 +19,7 @@ namespace danikk_space_engine
 		void init(Window& window);
 		void shutdown();
 		void waitIdle() const;
+		uint32 findMemoryType(uint32 allowed_types, VkMemoryPropertyFlags required_properties) const;
 		void render(Window& window, FramePrepareCallback frame_prepare_callback, FrameRenderCallback frame_render_callback,
 			SwapchainRebuildCallback swapchain_rebuild_callback);
 		void executeImmediateCommands(void (*record_commands)(VkCommandBuffer, void*), void* user_data);

@@ -1,8 +1,11 @@
 #pragma once
 
 #include <danikk_space_engine/render/graphics_pipeline.h>
+#include <danikk_space_engine/render/descriptor_set_collection.h>
+#include <danikk_space_engine/render/render_target.h>
 #include <danikk_space_engine/render/shader.h>
 #include <danikk_space_engine/render/texture_3d.h>
+#include <danikk_space_engine/render/uniform_buffer.h>
 #include <vulkan/vulkan.h>
 
 namespace danikk_space_engine
@@ -24,16 +27,13 @@ namespace danikk_space_engine
 	class PlanetSurfaceRenderer
 	{
 			static constexpr uint32 frames_in_flight = 2;
-
-			struct LowResolutionTarget
+			enum : uint32
 			{
-				VkImage image = VK_NULL_HANDLE;
-				VkDeviceMemory memory = VK_NULL_HANDLE;
-				VkImageView view = VK_NULL_HANDLE;
-				VkSampler sampler = VK_NULL_HANDLE;
-				VkRenderPass render_pass = VK_NULL_HANDLE;
-				VkFramebuffer framebuffer = VK_NULL_HANDLE;
-				VkExtent2D extent = {};
+				uniform_binding = 3,
+				upscale_texture_binding = uniform_binding + 1,
+				descriptor_binding_count = upscale_texture_binding + 1,
+				sampled_image_binding_count = uniform_binding + 1,
+				framebuffer_scale = 4
 			};
 
 			Texture3D density_texture; 	/** GPU density atlas sampled by the planet raycast. */
@@ -44,19 +44,13 @@ namespace danikk_space_engine
 			GraphicsPipeline graphics_pipeline; 	/** Pipeline for the reduced-resolution planet raycast. */
 			Shader upscale_fragment_shader; 	/** Fragment shader sampling the reduced-resolution target. */
 			GraphicsPipeline upscale_pipeline; 	/** Pipeline that enlarges the raycast image into the swapchain. */
-			LowResolutionTarget low_resolution_target; 	/** Quarter-resolution color target used by both frame passes. */
-			VkDescriptorSetLayout descriptor_set_layout = VK_NULL_HANDLE; 	/** Bindings for LOD, material, and uniform resources. */
-			VkDescriptorPool descriptor_pool = VK_NULL_HANDLE; 	/** Per-frame descriptor allocator. */
-			VkDescriptorSet descriptor_sets[frames_in_flight] = {}; 	/** Descriptor sets for frames in flight. */
-			VkBuffer uniform_buffers[frames_in_flight] = {}; 	/** Per-frame camera and LOD uniform buffers. */
-			VkDeviceMemory uniform_memories[frames_in_flight] = {}; 	/** Allocations backing the uniform buffers. */
+			RenderTarget low_resolution_target; 	/** Quarter-resolution color target used by both frame passes. */
+			DescriptorSetCollection descriptor_sets; 	/** Per-frame descriptor layout, pool, and sets. */
+			UniformBuffer uniform_buffer; 	/** Per-frame camera and LOD uniform buffers. */
 			PlanetRenderUniforms frame_uniforms[frames_in_flight] = {}; 	/** CPU mirrors uploaded to the uniform buffers. */
 
 		void createDescriptors();
-		void createUniformBuffers();
-		void createLowResolutionRenderPass();
 		void ensureLowResolutionTarget(const VkExtent2D& framebuffer_extent);
-		void destroyLowResolutionTarget();
 		void updateLowResolutionTargetDescriptors();
 		void initializePipeline();
 		void uploadPendingWindows(PlanetRenderSystem& planet_system, VkCommandBuffer command_buffer, uint32 frame_index);

@@ -60,6 +60,7 @@ namespace danikk_space_engine
 		glfwSetCursorPosCallback(handle, cursorPositionCallback);
 		glfwSetMouseButtonCallback(handle, mouseButtonCallback);
 		glfwSetScrollCallback(handle, scrollCallback);
+		getInputController().setCursorCaptured(true);
 	}
 
 	void Window::shutdown()

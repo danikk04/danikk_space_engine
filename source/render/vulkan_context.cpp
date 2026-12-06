@@ -112,6 +112,23 @@ namespace danikk_space_engine
 		}
 	}
 
+	uint32 VulkanContext::findMemoryType(uint32 allowed_types, VkMemoryPropertyFlags required_properties) const
+	{
+		VkPhysicalDeviceMemoryProperties memory_properties{};
+		vkGetPhysicalDeviceMemoryProperties(physical_device, &memory_properties);
+		for(uint32 index = 0; index < memory_properties.memoryTypeCount; ++index)
+		{
+			const bool allowed = (allowed_types & (1u << index)) != 0;
+			const VkMemoryPropertyFlags properties = memory_properties.memoryTypes[index].propertyFlags;
+			if(allowed && (properties & required_properties) == required_properties)
+			{
+				return index;
+			}
+		}
+		formatFatalError("Cannot find a compatible Vulkan memory type");
+		return 0;
+	}
+
 	void VulkanContext::render(Window& window, FramePrepareCallback frame_prepare_callback,
 		FrameRenderCallback frame_render_callback,
 		SwapchainRebuildCallback swapchain_rebuild_callback)

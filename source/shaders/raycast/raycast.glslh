@@ -6,7 +6,10 @@ bool sampleField(int lod, vec3 ray_offset, out float density, out uint material,
 	vec3 grid = (ray_offset - lod_data.xyz) / lod_data.w;
 	if(any(lessThan(grid, vec3(0.0))) || any(greaterThanEqual(grid, vec3(47.0)))) return false;
 	ivec3 cell = ivec3(floor(grid));
-	ivec3 atlas_offset = ivec3((lod & 1) * 48, ((lod >> 1) & 1) * 48, ((lod >> 2) & 1) * 48);
+	uint step_bits = floatBitsToUint(lod_data.w);
+	int absolute_lod = int((step_bits >> 23u) & 0xffu) - 127;
+	int atlas_slot = absolute_lod & 7;
+	ivec3 atlas_offset = ivec3((atlas_slot & 1) * 48, ((atlas_slot >> 1) & 1) * 48, ((atlas_slot >> 2) & 1) * 48);
 	ivec3 density_position = cell + atlas_offset;
 	vec3 atlas_coordinate = (grid + vec3(atlas_offset) + 0.5) / vec3(textureSize(density_atlas, 0));
 	density = textureLod(density_atlas, atlas_coordinate, 0.0).r * lod_data.w;

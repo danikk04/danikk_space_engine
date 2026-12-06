@@ -14,34 +14,28 @@
 
 namespace danikk_space_engine
 {
-	namespace
+	int PlanetRenderSystem::targetBaseLod(double height, int maximum_lod)
 	{
-		constexpr uint32 samples_per_lod = 48;
-		constexpr uint32 sample_count_per_lod = samples_per_lod * samples_per_lod * samples_per_lod;
+		if(height <= 0.0)
+		{
+			return 0;
+		}
+		const double scale = glm::max(height, 31.0) / 31.0;
+		return glm::clamp(static_cast<int>(std::floor(std::log2(scale))), 0, maximum_lod);
+	}
+
+	size_t PlanetRenderSystem::sampleIndex(uint32 x, uint32 y, uint32 z)
+	{
+		return (static_cast<size_t>(z) * samples_per_lod + y) * samples_per_lod + x;
+	}
+
+	glm::dvec3 PlanetRenderSystem::lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count)
+	{
 		constexpr double base_voxel_step = 1.0;
-
-		int targetBaseLod(double height, int maximum_lod)
-		{
-			if(height <= 0.0)
-			{
-				return 0;
-			}
-			const double scale = glm::max(height, 31.0) / 31.0;
-			return glm::clamp(static_cast<int>(std::floor(std::log2(scale))), 0, maximum_lod);
-		}
-
-		size_t sampleIndex(uint32 x, uint32 y, uint32 z)
-		{
-			return (static_cast<size_t>(z) * samples_per_lod + y) * samples_per_lod + x;
-		}
-
-		glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count)
-		{
-			const double step = std::ldexp(base_voxel_step, level);
-			const double block_size = block_sample_count * step;
-			const glm::dvec3 snapped_center = glm::floor(camera_position / block_size + glm::dvec3(0.5)) * block_size;
-			return snapped_center - glm::dvec3(23.5 * step);
-		}
+		const double step = std::ldexp(base_voxel_step, level);
+		const double block_size = block_sample_count * step;
+		const glm::dvec3 snapped_center = glm::floor(camera_position / block_size + glm::dvec3(0.5)) * block_size;
+		return snapped_center - glm::dvec3(23.5 * step);
 	}
 
 	PlanetRenderSystem::PlanetRenderSystem()
@@ -129,6 +123,8 @@ namespace danikk_space_engine
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(planet.settings_id);
 		const double relief = settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
 		const int maximum_lod = static_cast<int>(std::ceil(std::log2(glm::max(1.0, (settings.radius + relief) / 23.5))));
+		constexpr double base_voxel_step = 1.0;
+		constexpr uint32 sample_count_per_lod = samples_per_lod * samples_per_lod * samples_per_lod;
 		for(uint32 index = 0; index < lod_count; ++index)
 		{
 			const int level = base_lod + static_cast<int>(index);
@@ -153,8 +149,6 @@ namespace danikk_space_engine
 						&& cached.lod_level == level && cached.origin == origin)
 					{
 						std::swap(resident, cached);
-						resident.upload_pending = resident.ready;
-						cached.upload_pending = cached.ready;
 						break;
 					}
 					if(cached.replacement_upload_pending && cached.replacement_planet_id == planet.id
@@ -162,8 +156,6 @@ namespace danikk_space_engine
 						&& cached.replacement_lod_level == level && cached.replacement_origin == origin)
 					{
 						std::swap(resident, cached);
-						resident.upload_pending = resident.ready;
-						cached.upload_pending = cached.ready;
 						break;
 					}
 				}
@@ -213,6 +205,7 @@ namespace danikk_space_engine
 	{
 		LodGenerationJob& job = *static_cast<LodGenerationJob*>(argument);
 		//warning This worker samples live PlanetData; terrain edits may mutate its octree concurrently.
+		constexpr uint32 sample_count_per_lod = samples_per_lod * samples_per_lod * samples_per_lod;
 		DynamicArray<uint8> material_mask(sample_count_per_lod, uint8(0));
 		DynamicArray<uint8> water_mask(sample_count_per_lod, uint8(0));
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(job.planet->settings_id);
