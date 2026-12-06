@@ -151,8 +151,9 @@ namespace danikk_space_engine
 			const int expected_lod = planet_system.sampled_base_lod + static_cast<int>(lod_index);
 			const bool replacement_matches = lod.replacement_upload_pending
 				&& lod.replacement_planet_id == planet_system.sampled_planet_id
-				&& lod.replacement_terrain_revision == planet_system.sampled_terrain_revision
-				&& lod.replacement_lod_level == expected_lod;
+				&& lod.replacement_lod_level == expected_lod
+				&& lod.replacement_origin == PlanetRenderSystem::lodOrigin(expected_lod,
+					planet_system.sampled_camera_position, PlanetRenderSystem::block_samples);
 			if(!replacement_matches && (!lod.ready || !lod.upload_pending))
 			{
 				continue;
@@ -183,6 +184,7 @@ namespace danikk_space_engine
 				lod.lod_level = lod.replacement_lod_level;
 				lod.planet_id = lod.replacement_planet_id;
 				lod.terrain_revision = lod.replacement_terrain_revision;
+				lod.has_positive_density = lod.replacement_has_positive_density;
 				lod.ready = true;
 				lod.replacement_upload_pending = false;
 			}
@@ -275,7 +277,7 @@ namespace danikk_space_engine
 			- glm::floor(planet_system.sampled_camera_position / 32.0) * 32.0;
 		uniforms.camera_altitude = glm::vec4(static_cast<float>(camera_height), glm::vec3(material_origin));
 		int mask = 0;
-		int active_count = 0;
+		int minimum_active_lod = -1;
 		for(uint32 index = 0; index < PlanetRenderSystem::lod_count; ++index)
 		{
 			const PlanetRenderSystem::LodWindow& lod = planet_system.lod_windows[index];
@@ -283,13 +285,17 @@ namespace danikk_space_engine
 			const glm::dvec3 relative_origin = lod.origin - planet_system.sampled_camera_position;
 			uniforms.lod_origin_step[index] = glm::vec4(glm::vec3(relative_origin), static_cast<float>(step));
 			if(lod.ready && !lod.upload_pending && lod.planet_id == planet_system.sampled_planet_id
-				&& lod.lod_level == planet_system.sampled_base_lod + static_cast<int>(index))
+				&& lod.lod_level == planet_system.sampled_base_lod + static_cast<int>(index)
+				&& lod.has_positive_density)
 			{
 				mask |= (1 << index);
-				++active_count;
+				if(minimum_active_lod < 0)
+				{
+					minimum_active_lod = static_cast<int>(index);
+				}
 			}
 		}
-		uniforms.lod_state = glm::ivec4(mask, active_count, raycast_extent.width, raycast_extent.height);
+		uniforms.lod_state = glm::ivec4(mask, minimum_active_lod, raycast_extent.width, raycast_extent.height);
 		uniform_buffer.upload(frame_index, &uniforms, sizeof(PlanetRenderUniforms));
 
 		VkDescriptorImageInfo image_infos[sampled_image_binding_count]{};

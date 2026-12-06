@@ -110,7 +110,7 @@ namespace danikk_space_engine
 			try
 			{
 				runtime->render();
-				getInputController().endFrame();
+				getInputController().processFrameInput();
 				const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch());
 				timestamp_ms.store(static_cast<uint32>(elapsed_ms.count()));
 			}

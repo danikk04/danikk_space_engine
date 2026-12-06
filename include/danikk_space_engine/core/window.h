@@ -2,6 +2,7 @@
 
 #include <danikk_space_engine/default.h>
 #include <vulkan/vulkan.h>
+#include <mutex>
 
 struct GLFWwindow;
 
@@ -43,6 +44,7 @@ namespace danikk_space_engine
 		static void keyCallback(GLFWwindow* handle, int key, int scan_code, int action, int modifiers);
 
 		GLFWwindow* handle;
+		mutable std::mutex state_mutex;
 		ivec2 window_size;
 		ivec2 framebuffer_size;
 		float ratio;

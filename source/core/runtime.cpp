@@ -92,6 +92,7 @@ namespace danikk_space_engine
 		getVulkanContext().init(window);
 		getStaticAssetCollection().load();
 		getGUIRenderer().init();
+		getPlanetRenderSystem();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -176,11 +177,7 @@ namespace danikk_space_engine
 					const auto scope = Watcher::create("glfwWaitEventsTimeout");
 					window.waitEventsTimeout(1.0f / 120.0f);
 				}
-				gui_registry.tick();
-				if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
-				{
-					window.requestClose();
-				}
+				getInputController().applyPendingWindowChanges();
 				profiler.endCycle();
 			}
 		}
@@ -202,6 +199,12 @@ namespace danikk_space_engine
 
 	void Runtime::tick()
 	{
+		getInputController().beginTick();
+		gui_registry.tick();
+		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::escape))
+		{
+			getWindow().requestClose();
+		}
 		getCameraSystem().validateBinding();
 		PROFILER_WATCH();
 		getBulletSystem().tick();

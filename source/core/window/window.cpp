@@ -61,6 +61,7 @@ namespace danikk_space_engine
 		glfwSetMouseButtonCallback(handle, mouseButtonCallback);
 		glfwSetScrollCallback(handle, scrollCallback);
 		getInputController().setCursorCaptured(true);
+		getInputController().applyPendingWindowChanges();
 	}
 
 	void Window::shutdown()
@@ -110,27 +111,36 @@ namespace danikk_space_engine
 		double cursor_x = 0.0;
 		double cursor_y = 0.0;
 		glfwGetCursorPos(handle, &cursor_x, &cursor_y);
+		ivec2 current_window_size;
+		{
+			std::lock_guard lock(state_mutex);
+			current_window_size = window_size;
+		}
 		getInputController().handleWindowSizeEvent(static_cast<float>(cursor_x), static_cast<float>(cursor_y),
-			static_cast<float>(window_size.x), static_cast<float>(window_size.y));
+			static_cast<float>(current_window_size.x), static_cast<float>(current_window_size.y));
 	}
 
 	ivec2 Window::getWindowSize() const
 	{
+		std::lock_guard lock(state_mutex);
 		return window_size;
 	}
 
 	ivec2 Window::getFramebufferSize() const
 	{
+		std::lock_guard lock(state_mutex);
 		return framebuffer_size;
 	}
 
 	vec2 Window::getPixelSize() const
 	{
+		std::lock_guard lock(state_mutex);
 		return vec2(1.0f / framebuffer_size.x, 1.0f / framebuffer_size.y);
 	}
 
 	float Window::getRatio() const
 	{
+		std::lock_guard lock(state_mutex);
 		return ratio;
 	}
 
@@ -142,10 +152,13 @@ namespace danikk_space_engine
 			return;
 		}
 		Window& window = getWindow();
-		window.framebuffer_size = ivec2(width, height);
-		if(width > 0 && height > 0)
 		{
-			window.ratio = static_cast<float>(width) / static_cast<float>(height);
+			std::lock_guard lock(window.state_mutex);
+			window.framebuffer_size = ivec2(width, height);
+			if(width > 0 && height > 0)
+			{
+				window.ratio = static_cast<float>(width) / static_cast<float>(height);
+			}
 		}
 	}
 
@@ -156,7 +169,10 @@ namespace danikk_space_engine
 			return;
 		}
 		Window& window = getWindow();
-		window.window_size = ivec2(width, height);
+		{
+			std::lock_guard lock(window.state_mutex);
+			window.window_size = ivec2(width, height);
+		}
 		double cursor_x = 0.0;
 		double cursor_y = 0.0;
 		glfwGetCursorPos(callback_handle, &cursor_x, &cursor_y);

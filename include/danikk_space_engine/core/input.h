@@ -1,6 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
+#include <mutex>
 
 namespace danikk_space_engine
 {
@@ -152,13 +153,15 @@ namespace danikk_space_engine
 		void setCursorCaptured(bool captured);
 		vec2 getCursorPos() const;
 		vec2 getCursorPosPx() const;
-		vec2 getCursorDelta() const;
-		void endFrame();
+		vec2 getCursorDelta();
+		void processFrameInput();
+		void applyPendingWindowChanges();
 		float consumeMouseScrollDelta();
 
 	private:
 		friend InputController& getInputController();
 		friend class Window;
+		friend class Runtime;
 
 		struct ButtonState
 		{
@@ -177,6 +180,7 @@ namespace danikk_space_engine
 		void handleMouseScrollEvent(float delta);
 		void handleCursorPositionEvent(float x, float y, float width, float height);
 		void handleWindowSizeEvent(float x, float y, float width, float height);
+		void beginTick();
 		void updateButtonState(ButtonState& button, int action);
 		int getKeyboardState(int button) const;
 		int getMouseState(int button) const;
@@ -187,6 +191,8 @@ namespace danikk_space_engine
 		float mouse_sensivity;
 		float mouse_scroll_delta;
 		bool cursor_captured;
+		bool cursor_capture_change_pending;
+		mutable std::mutex input_mutex;
 		ButtonState mouse_button_states[8];
 		ButtonState keyboard_button_states[349];
 	};
