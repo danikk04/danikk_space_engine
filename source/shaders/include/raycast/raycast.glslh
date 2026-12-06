@@ -30,10 +30,17 @@ bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 n
 	density_position = atlas_offset + ivec3(1) + ivec3(floor(chunk_grid));
 	vec3 atlas_coordinate = (vec3(atlas_offset + ivec3(1)) + chunk_grid + 0.5)
 		/ vec3(textureSize(terrain_density_atlas, 0));
+#if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
+	float terrain_density = texelFetch(terrain_density_atlas, density_position, 0).r * lod_data.w;
+	float fluid_density = texelFetch(fluid_density_atlas, density_position, 0).r * lod_data.w;
+	density = max(terrain_density, fluid_density);
+	normal = normalize(texelFetch(gradient_atlas, density_position, 0).xyz);
+#else
 	float terrain_density = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
 	float fluid_density = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
 	density = max(terrain_density, fluid_density);
 	normal = normalize(textureLod(gradient_atlas, atlas_coordinate, 0.0).xyz);
+#endif
 	return true;
 }
 
@@ -61,6 +68,67 @@ uint sampleFieldMaterial(vec3 grid, ivec3 density_position)
 	return material;
 }
 
+void sampleFieldMaterialBlend(int lod, vec3 ray_offset, out uint first, out uint second,
+	out float second_weight)
+{
+	first = 0u;
+	second = 0u;
+	second_weight = 0.0;
+	float unused_density;
+	vec3 unused_normal;
+	vec3 grid;
+	ivec3 density_position;
+	if(!sampleFieldGeometry(lod, ray_offset, unused_density, unused_normal, grid, density_position))
+	{
+		return;
+	}
+#if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
+	first = sampleFieldMaterial(grid, density_position);
+	return;
+#endif
+	ivec3 cell = ivec3(floor(grid));
+	float material_weights[9];
+	for(int material = 0; material < 9; ++material)
+	{
+		material_weights[material] = 0.0;
+	}
+	vec3 fraction = grid - vec3(cell);
+	for(int corner = 0; corner < 8; ++corner)
+	{
+		ivec3 offset = ivec3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
+		uint material = texelFetch(material_atlas, density_position + offset, 0).r;
+		if(material == 0u || material == 4u || material >= 9u)
+		{
+			continue;
+		}
+		vec3 axis_weight = mix(vec3(1.0) - fraction, fraction, vec3(offset));
+		material_weights[material] += axis_weight.x * axis_weight.y * axis_weight.z;
+	}
+	float first_weight = 0.0;
+	float second_sample_weight = 0.0;
+	for(uint material = 1u; material < 9u; ++material)
+	{
+		float weight = material_weights[material];
+		if(weight > first_weight)
+		{
+			second = first;
+			second_sample_weight = first_weight;
+			first = material;
+			first_weight = weight;
+		}
+		else if(weight > second_sample_weight)
+		{
+			second = material;
+			second_sample_weight = weight;
+		}
+	}
+	float total_weight = first_weight + second_sample_weight;
+	if(second != 0u && total_weight > 0.0)
+	{
+		second_weight = second_sample_weight / total_weight;
+	}
+}
+
 bool sampleField(int lod, vec3 ray_offset, out float density, out uint material, out vec3 normal)
 {
 	vec3 grid;
@@ -83,6 +151,9 @@ float densityCrossingFraction(float previous_density, float density)
 void blendParentLod(int lod, vec3 ray_offset, float distance, inout float density, inout uint material,
 	inout vec3 normal, bool resolve_material)
 {
+#if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
+	return;
+#else
 	float step = render_data.lod_origin_step[lod].w;
 	if(lod + 1 >= 8 || distance <= step * 12.0
 		|| (render_data.active_lod_mask & (1 << (lod + 1))) == 0)
@@ -104,6 +175,7 @@ void blendParentLod(int lod, vec3 ray_offset, float distance, inout float densit
 			material = sampleFieldMaterial(parent_grid, parent_density_position);
 		}
 	}
+#endif
 }
 
 void refineDensityCrossing(vec3 direction, int lod, float distance_a, float density_a, uint material_a,

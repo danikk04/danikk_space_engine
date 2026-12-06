@@ -144,10 +144,10 @@ namespace danikk_space_engine
 				{
 					if(assigned[index] == 0 && (sample_mask.empty() || sample_mask[index] != 0))
 					{
+						const glm::dvec3 position = first_position + basis * (glm::dvec3(x, y, z) * step);
 						MaterialId material = default_materials::stone;
 						if(!exterior_mask.empty() && exterior_mask[index] != 0)
 						{
-							const glm::dvec3 position = first_position + basis * (glm::dvec3(x, y, z) * step);
 							const double radius = glm::length(position);
 							const glm::dvec3 direction = radius > 0.0 ? position / radius : glm::dvec3(0.0, 0.0, 1.0);
 							const double surface_height = planet.terrain_generator.sampleSurfaceHeight(direction);
@@ -159,7 +159,6 @@ namespace danikk_space_engine
 						}
 						else
 						{
-							const glm::dvec3 position = first_position + basis * (glm::dvec3(x, y, z) * step);
 							material = planet.terrain_generator.sampleMaterial(position);
 						}
 						if(material != default_materials::void_material)

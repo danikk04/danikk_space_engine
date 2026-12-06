@@ -10,7 +10,7 @@
 #include <danikk_space_engine/systems/material/system.h>
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/systems/planet_render/system.h>
+#include <danikk_space_engine/render/planet_render_system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
 
