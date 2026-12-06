@@ -1,34 +1,40 @@
 #pragma once
 
+#include "planet_sphere.glslh"
+
 struct RaycastHit
 {
 	bool hit;
 	uint material;
 	int lod;
 	float distance;
-	vec3 position;
 	vec3 normal;
 	bool underwater;
 	float water_distance;
-	vec3 water_entry_position;
-	vec3 water_entry_normal;
-	int water_entry_lod;
 };
 
-bool sampleField(int lod, vec3 ray_offset, out float density, out uint material, out vec3 normal)
+bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 normal,
+	out vec3 grid, out ivec3 density_position)
 {
 	vec4 lod_data = render_data.lod_origin_step[lod];
-	vec3 grid = (ray_offset - lod_data.xyz) / lod_data.w;
+	grid = (ray_offset - lod_data.xyz) / lod_data.w;
 	if(any(lessThan(grid, vec3(0.0))) || any(greaterThanEqual(grid, vec3(47.0)))) return false;
 	ivec3 cell = ivec3(floor(grid));
 	uint step_bits = floatBitsToUint(lod_data.w);
 	int absolute_lod = int((step_bits >> 23u) & 0xffu) - 127;
 	int atlas_slot = absolute_lod & 7;
 	ivec3 atlas_offset = ivec3((atlas_slot & 1) * 48, ((atlas_slot >> 1) & 1) * 48, ((atlas_slot >> 2) & 1) * 48);
-	ivec3 density_position = cell + atlas_offset;
+	density_position = cell + atlas_offset;
 	vec3 atlas_coordinate = (grid + vec3(atlas_offset) + 0.5) / vec3(textureSize(density_atlas, 0));
 	density = textureLod(density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
-	material = 0u;
+	normal = normalize(textureLod(gradient_atlas, atlas_coordinate, 0.0).xyz);
+	return true;
+}
+
+uint sampleFieldMaterial(vec3 grid, ivec3 density_position)
+{
+	ivec3 cell = ivec3(floor(grid));
+	uint material = 0u;
 	float nearest_material_distance = 4.0;
 	for(int corner = 0; corner < 8; ++corner)
 	{
@@ -46,7 +52,18 @@ bool sampleField(int lod, vec3 ray_offset, out float density, out uint material,
 			nearest_material_distance = material_distance;
 		}
 	}
-	normal = normalize(textureLod(gradient_atlas, atlas_coordinate, 0.0).xyz);
+	return material;
+}
+
+bool sampleField(int lod, vec3 ray_offset, out float density, out uint material, out vec3 normal)
+{
+	vec3 grid;
+	ivec3 density_position;
+	if(!sampleFieldGeometry(lod, ray_offset, density, normal, grid, density_position))
+	{
+		return false;
+	}
+	material = sampleFieldMaterial(grid, density_position);
 	return true;
 }
 
@@ -58,7 +75,7 @@ float densityCrossingFraction(float previous_density, float density)
 }
 
 void blendParentLod(int lod, vec3 ray_offset, float distance, inout float density, inout uint material,
-	inout vec3 normal)
+	inout vec3 normal, bool resolve_material)
 {
 	float step = render_data.lod_origin_step[lod].w;
 	if(lod + 1 >= 8 || distance <= step * 12.0
@@ -67,16 +84,18 @@ void blendParentLod(int lod, vec3 ray_offset, float distance, inout float densit
 		return;
 	}
 	float parent_density;
-	uint parent_material;
 	vec3 parent_normal;
-	if(sampleField(lod + 1, ray_offset, parent_density, parent_material, parent_normal))
+	vec3 parent_grid;
+	ivec3 parent_density_position;
+	if(sampleFieldGeometry(lod + 1, ray_offset, parent_density, parent_normal,
+		parent_grid, parent_density_position))
 	{
 		float transition = smoothstep(step * 12.0, step * 24.0, distance);
 		density = mix(density, parent_density, transition);
 		normal = normalize(mix(normal, parent_normal, transition));
-		if(transition >= 0.5)
+		if(resolve_material && transition >= 0.5)
 		{
-			material = parent_material;
+			material = sampleFieldMaterial(parent_grid, parent_density_position);
 		}
 	}
 }
@@ -100,19 +119,21 @@ void refineDensityCrossing(vec3 direction, int lod, float distance_a, float dens
 	{
 		float middle_distance = (outside_distance + inside_distance) * 0.5;
 		float middle_density;
-		uint middle_material;
 		vec3 middle_normal;
-		if(!sampleField(lod, direction * middle_distance, middle_density, middle_material, middle_normal))
+		vec3 middle_grid;
+		ivec3 middle_density_position;
+		if(!sampleFieldGeometry(lod, direction * middle_distance, middle_density, middle_normal,
+			middle_grid, middle_density_position))
 		{
 			break;
 		}
+		uint unused_material = 0u;
 		blendParentLod(lod, direction * middle_distance, middle_distance,
-			middle_density, middle_material, middle_normal);
+			middle_density, unused_material, middle_normal, false);
 		if(middle_density > 0.0)
 		{
 			inside_distance = middle_distance;
 			inside_density = middle_density;
-			inside_material = middle_material;
 			inside_normal = middle_normal;
 		}
 		else
@@ -128,6 +149,19 @@ void refineDensityCrossing(vec3 direction, int lod, float distance_a, float dens
 	hit_distance = mix(outside_distance, inside_distance, refined_fraction);
 	hit_material = inside_material;
 	hit_normal = normalize(mix(outside_normal, inside_normal, refined_fraction));
+	float final_inside_density;
+	uint final_inside_material;
+	vec3 final_inside_normal;
+	if(sampleField(lod, direction * inside_distance, final_inside_density,
+		final_inside_material, final_inside_normal))
+	{
+		blendParentLod(lod, direction * inside_distance, inside_distance,
+			final_inside_density, final_inside_material, final_inside_normal, true);
+		if(final_inside_density > 0.0)
+		{
+			hit_material = final_inside_material;
+		}
+	}
 }
 
 RaycastHit raycastPlanetSurface(vec3 direction)
@@ -137,30 +171,15 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 	result.material = 0u;
 	result.lod = -1;
 	result.distance = 0.0;
-	result.position = vec3(0.0);
 	result.normal = vec3(0.0, 1.0, 0.0);
 	result.underwater = false;
 	result.water_distance = 0.0;
-	result.water_entry_position = vec3(0.0);
-	result.water_entry_normal = vec3(0.0, 1.0, 0.0);
-	result.water_entry_lod = -1;
-	float sphere_b = dot(render_data.camera_position_radius.xyz, direction);
-	float sphere_c = dot(render_data.camera_position_radius.xyz, render_data.camera_position_radius.xyz)
-		- render_data.camera_position_radius.w * render_data.camera_position_radius.w;
-	float sphere_discriminant = sphere_b * sphere_b - sphere_c;
-	if(sphere_discriminant < 0.0)
+	float distance;
+	float maximum_distance;
+	if(!intersectPlanetBoundingSphere(direction, distance, maximum_distance))
 	{
 		return result;
 	}
-	float sphere_root = sqrt(sphere_discriminant);
-	float sphere_near = -sphere_b - sphere_root;
-	float sphere_far = -sphere_b + sphere_root;
-	if(sphere_far <= 0.0)
-	{
-		return result;
-	}
-	float distance = max(sphere_near, 0.0);
-	float maximum_distance = min(sphere_far, render_data.camera_front_max_distance.w);
 	float previous_density = -1.0;
 	float previous_distance = distance;
 	uint previous_material = 0u;
@@ -168,9 +187,6 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 	bool has_previous_sample = false;
 	bool underwater_pass = false;
 	float water_entry_distance = 0.0;
-	vec3 water_entry_position = vec3(0.0);
-	vec3 water_entry_normal = vec3(0.0, 1.0, 0.0);
-	int water_entry_lod = -1;
 	int lod_cursor = render_data.lod_state.y;
 	for(int iteration = 0; iteration < 4096 && distance < maximum_distance; ++iteration)
 	{
@@ -210,7 +226,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 			has_previous_sample = false;
 			continue;
 		}
-		blendParentLod(selected_lod, direction * distance, distance, density, material, normal);
+		blendParentLod(selected_lod, direction * distance, distance, density, material, normal, true);
 		if(!has_previous_sample)
 		{
 			previous_density = density;
@@ -221,9 +237,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 			if(underwater_pass)
 			{
 				water_entry_distance = distance;
-				water_entry_position = render_data.camera_altitude.yzw + direction * distance;
-				water_entry_normal = normal;
-				water_entry_lod = selected_lod;
+				result.lod = selected_lod;
 			}
 			has_previous_sample = true;
 			distance += max(step * 0.5, 0.25);
@@ -234,6 +248,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 		float crossing_fraction = densityCrossingFraction(previous_density, density);
 		float crossing_distance = mix(previous_distance, distance, crossing_fraction);
 		uint crossing_material = previous_density > 0.0 ? previous_material : material;
+		uint surface_material = has_density_crossing ? crossing_material : material;
 		vec3 crossing_normal = normalize(mix(previous_normal, normal, crossing_fraction));
 		if(has_density_crossing)
 		{
@@ -249,50 +264,36 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 			{
 				result.hit = true;
 				result.material = 4u;
-				result.lod = water_entry_lod;
 				result.distance = water_entry_distance;
-				result.position = water_entry_position;
-				result.normal = water_entry_normal;
 				result.underwater = true;
-				result.water_distance = water_distance;
-				result.water_entry_position = water_entry_position;
-				result.water_entry_normal = water_entry_normal;
-				result.water_entry_lod = water_entry_lod;
 				return result;
 			}
-			if(material != 4u && density > 0.0)
+			if(surface_material != 4u && density > 0.0)
 			{
 				result.hit = true;
-				result.material = has_density_crossing ? crossing_material : material;
+				result.material = surface_material;
 				result.lod = selected_lod;
 				result.distance = has_density_crossing ? crossing_distance : distance;
-				result.position = render_data.camera_altitude.yzw + direction * result.distance;
 				result.normal = has_density_crossing ? crossing_normal : normal;
 				result.underwater = true;
-				result.water_distance = water_distance;
-				result.water_entry_position = water_entry_position;
-				result.water_entry_normal = water_entry_normal;
-				result.water_entry_lod = water_entry_lod;
+				result.water_distance = max(result.distance - water_entry_distance, 0.0);
 				return result;
 			}
 		}
 		else if(previous_density <= 0.0 && density > 0.0)
 		{
-			if(crossing_material == 4u)
+			if(surface_material == 4u)
 			{
 				underwater_pass = true;
 				water_entry_distance = crossing_distance;
-				water_entry_position = render_data.camera_altitude.yzw + direction * crossing_distance;
-				water_entry_normal = crossing_normal;
-				water_entry_lod = selected_lod;
+				result.lod = selected_lod;
 			}
 			else
 			{
 				result.hit = true;
-				result.material = crossing_material;
+				result.material = surface_material;
 				result.lod = selected_lod;
 				result.distance = crossing_distance;
-				result.position = render_data.camera_altitude.yzw + direction * crossing_distance;
 				result.normal = crossing_normal;
 				return result;
 			}

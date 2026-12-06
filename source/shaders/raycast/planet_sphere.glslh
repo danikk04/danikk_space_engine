@@ -1,0 +1,23 @@
+#pragma once
+
+bool intersectPlanetBoundingSphere(vec3 direction, out float entry_distance, out float exit_distance)
+{
+	float sphere_b = dot(render_data.camera_position_radius.xyz, direction);
+	float sphere_c = dot(render_data.camera_position_radius.xyz, render_data.camera_position_radius.xyz)
+		- render_data.camera_position_radius.w * render_data.camera_position_radius.w;
+	float discriminant = sphere_b * sphere_b - sphere_c;
+	if(discriminant < 0.0)
+	{
+		return false;
+	}
+	float sphere_root = sqrt(discriminant);
+	entry_distance = -sphere_b - sphere_root;
+	exit_distance = -sphere_b + sphere_root;
+	if(exit_distance <= 0.0)
+	{
+		return false;
+	}
+	entry_distance = max(entry_distance, 0.0);
+	exit_distance = min(exit_distance, render_data.camera_front_max_distance.w);
+	return entry_distance < exit_distance;
+}

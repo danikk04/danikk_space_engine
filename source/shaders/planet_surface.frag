@@ -38,23 +38,22 @@ void main()
 		return;
 	}
 	float lod_step = render_data.lod_origin_step[hit.lod].w;
-	vec3 hit_color = proceduralStoneTexture(hit.position, lod_step);
+	vec3 hit_position = render_data.camera_altitude.yzw + direction * hit.distance;
+	vec3 hit_color = proceduralStoneTexture(hit_position, lod_step);
 	if(hit.underwater)
 	{
-		float water_lod_step = render_data.lod_origin_step[hit.water_entry_lod].w;
-		vec3 water_color = proceduralStoneColor(hit.water_entry_position, water_lod_step);
+		vec3 water_position = render_data.camera_altitude.yzw + direction * (hit.distance - hit.water_distance);
+		float water_lod_step = render_data.lod_origin_step[hit.lod].w;
+		vec3 water_color = proceduralStoneColor(water_position, water_lod_step);
 		if(hit.material == 4u)
 		{
 			output_color = vec4(water_color, 1.0);
 			return;
 		}
-		float light = 0.32 + 0.68 * max(dot(normalize(-hit.normal), normalize(vec3(0.3, 0.8, 0.4))), 0.0);
-		hit_color *= light;
 		float transparency = 1.0 - smoothstep(100.0, 200.0, render_data.camera_altitude.x);
 		float water_blend = mix(1.0, 0.5 + 0.1 * hit.water_distance, transparency);
 		output_color = vec4(mix(hit_color, water_color, water_blend), 1.0);
 		return;
 	}
-	float light = 0.32 + 0.68 * max(dot(normalize(-hit.normal), normalize(vec3(0.3, 0.8, 0.4))), 0.0);
-	output_color = vec4(hit_color * light, 1.0);
+	output_color = vec4(hit_color, 1.0);
 }
