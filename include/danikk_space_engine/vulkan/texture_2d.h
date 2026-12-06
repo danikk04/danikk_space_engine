@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns a sampled Vulkan 2D image and its sampler. */
+	/// @brief Owns a sampled Vulkan 2D image and its sampler.
 	class Texture2D
 	{
 	public:
@@ -26,13 +26,13 @@ namespace danikk_space_engine
 		VkFormat getFormat() const;
 
 	private:
-		VkDevice device; 			/** Logical device used to create and release the image resources. */
-		VkImage image; 			/** Vulkan image containing the texture texels. */
-		VkDeviceMemory memory; 		/** Device-local allocation bound to the image. */
-		VkImageView view; 			/** Image view used by shader descriptors. */
-		VkSampler sampler; 			/** Filtering and address modes used to sample the image. */
-		uint32 width; 			/** Image width in texels. */
-		uint32 height; 			/** Image height in texels. */
-		VkFormat format; 			/** Pixel format used to create the image and view. */
+		VkDevice device; ///< Logical device used to create and release the image resources.
+		VkImage image; ///< Vulkan image containing the texture texels.
+		VkDeviceMemory memory; ///< Device-local allocation bound to the image.
+		VkImageView view; ///< Image view used by shader descriptors.
+		VkSampler sampler; ///< Filtering and address modes used to sample the image.
+		uint32 width; ///< Image width in texels.
+		uint32 height; ///< Image height in texels.
+		VkFormat format; ///< Pixel format used to create the image and view.
 	};
 }

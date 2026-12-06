@@ -7,7 +7,7 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc WorldBodySystem::destroyWorldBody */
+	/// @copydoc WorldBodySystem::destroyWorldBody
 	void WorldBodySystem::destroyWorldBody(WorldBodyId id)
 	{
 		if(!isWorldBodyActive(id)) return;
@@ -18,7 +18,7 @@ namespace danikk_space_engine
 		world_bodies.erase(id);
 	}
 
-	/** @copydoc WorldBodySystem::destroyAllWorldBodies */
+	/// @copydoc WorldBodySystem::destroyAllWorldBodies
 	void WorldBodySystem::destroyAllWorldBodies()
 	{
 		for(WorldBodyId id = findActiveWorldBodyId(); id != UINT32_MAX; id = findActiveWorldBodyId(id + 1))
@@ -27,7 +27,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc WorldBodySystem::clear */
+	/// @copydoc WorldBodySystem::clear
 	void WorldBodySystem::clear()
 	{
 		for(WorldBodyId id = findActiveWorldBodyId(); id != UINT32_MAX; id = findActiveWorldBodyId(id + 1))

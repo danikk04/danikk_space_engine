@@ -2,7 +2,7 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc WorldBodySystem::createWorldBody */
+	/// @copydoc WorldBodySystem::createWorldBody
 	WorldBodyId WorldBodySystem::createWorldBody()
 	{
 		const size_t index = world_bodies.emplace();

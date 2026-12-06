@@ -23,20 +23,20 @@ namespace danikk_space_engine
 	{
 	}
 
-	/** @brief Stores the death timestamp only once, preserving the original death moment. */
+	/// @brief Stores the death timestamp only once, preserving the original death moment.
 	void HumanState::startDeathTimestamp(uint32 timestamp_ms)
 	{
 		if(death_timestamp_ms != 0) return;
 		death_timestamp_ms = timestamp_ms;
 	}
 
-	/** @brief Resets death state when health is restored. */
+	/// @brief Resets death state when health is restored.
 	void HumanState::clearDeathTimestamp()
 	{
 		death_timestamp_ms = 0;
 	}
 
-	/** @brief Computes elapsed death time with modulo-safe subtraction across uint32 wraparound. */
+	/// @brief Computes elapsed death time with modulo-safe subtraction across uint32 wraparound.
 	uint32 HumanState::getDeathElapsedMilliseconds() const
 	{
 		return death_timestamp_ms != 0 ? danikk_space_engine::getRuntime().getTimeStampMsTick() - death_timestamp_ms : 0;

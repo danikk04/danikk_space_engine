@@ -23,7 +23,7 @@ namespace danikk_space_engine::unit_system_internal
 {
 	namespace
 	{
-		/** @brief Current-tick assignments used to spread a faction's fire across valid targets. */
+		/// @brief Current-tick assignments used to spread a faction's fire across valid targets.
 		struct TargetAllocation
 		{
 			HumanId target_human_id = static_cast<HumanId>(-1);
@@ -32,7 +32,7 @@ namespace danikk_space_engine::unit_system_internal
 			float expected_damage_per_second = 0.0f;
 		};
 
-		/** @brief Finds the first weapon stack in an NPC's inventory. */
+		/// @brief Finds the first weapon stack in an NPC's inventory.
 		InventorySlot* findWeapon(HumanData& human)
 		{
 			for(InventorySlot& item : human.inventory.slots)
@@ -41,7 +41,7 @@ namespace danikk_space_engine::unit_system_internal
 			return nullptr;
 		}
 
-		/** @brief Estimates hit chance from target angular size and the two independent spread sources. */
+		/// @brief Estimates hit chance from target angular size and the two independent spread sources.
 		float estimateHitProbability(float target_height, double distance, float spread_degrees)
 		{
 			if(distance <= 0.001) return 1.0f;
@@ -51,7 +51,7 @@ namespace danikk_space_engine::unit_system_internal
 			return glm::clamp(ratio * ratio, 0.02f, 1.0f);
 		}
 
-		/** @brief Returns expected weapon damage per second, or zero when no firearm is available. */
+		/// @brief Returns expected weapon damage per second, or zero when no firearm is available.
 		float estimateWeaponDamagePerSecond(HumanData& human)
 		{
 			InventorySlot* weapon = findWeapon(human);
@@ -60,7 +60,7 @@ namespace danikk_space_engine::unit_system_internal
 			return glm::max(0.0f, parameters.damage) * glm::max(0.0f, parameters.rounds_per_minute) / 60.0f;
 		}
 
-		/** @brief Estimates damage per second after accounting for this shooter and target size. */
+		/// @brief Estimates damage per second after accounting for this shooter and target size.
 		float estimateExpectedDamagePerSecond(HumanData& owner,
 			const HumanState& human, float target_height, double distance)
 		{
@@ -73,7 +73,7 @@ namespace danikk_space_engine::unit_system_internal
 				parameters.damage * parameters.rounds_per_minute / 60.0f * hit_probability);
 		}
 
-		/** @brief Counts current-tick allies already allocated to one target. */
+		/// @brief Counts current-tick allies already allocated to one target.
 		const TargetAllocation* findAllocation(const DynamicArray<TargetAllocation>& allocations,
 			const UnitSighting& sighting)
 		{
@@ -83,7 +83,7 @@ namespace danikk_space_engine::unit_system_internal
 			return nullptr;
 		}
 
-		/** @brief Scores a visible or remembered hostile using hit chance, threat, urgency, and team focus. */
+		/// @brief Scores a visible or remembered hostile using hit chance, threat, urgency, and team focus.
 		float scoreTarget(const UnitSighting& sighting, HumanData& own_data,
 			const HumanState& human, const UnitTarget& previous_target, const glm::dvec3& own_position,
 			const glm::dvec3& target_position, const WorldBody& body,
@@ -139,7 +139,7 @@ namespace danikk_space_engine::unit_system_internal
 			return score / (1.0f + static_cast<float>(distance) * 0.015f);
 		}
 
-		/** @brief Adds one unit's planned firepower to the current target allocation. */
+		/// @brief Adds one unit's planned firepower to the current target allocation.
 		void recordAllocation(DynamicArray<TargetAllocation>& allocations,
 			const UnitSighting& sighting, float expected_damage_per_second)
 		{
@@ -160,8 +160,8 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Finds the inventory component on an NPC's point, if one is attached. */
-	/** @brief Fills one unit's attack, movement, look, and equipment commands from faction intel. */
+	/// @brief Finds the inventory component on an NPC's point, if one is attached.
+	/// @brief Fills one unit's attack, movement, look, and equipment commands from faction intel.
 	void assignOrder(UnitGroup& system, HumanData& human_data,
 		UnitAgentState& agent, HumanState& human,
 		DynamicArray<TargetAllocation>& allocations)
@@ -247,7 +247,7 @@ namespace danikk_space_engine::unit_system_internal
 		recordAllocation(allocations, *best, assigned_damage);
 	}
 
-	/** @brief Assigns commands to every active NPC using the latest faction intelligence. */
+	/// @brief Assigns commands to every active NPC using the latest faction intelligence.
 	void assignOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();

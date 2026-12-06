@@ -9,11 +9,11 @@ namespace danikk_space_engine
 	class MaterialSystem;
 	MaterialSystem& getMaterialSystem();
 
-	/** @brief Owns the built-in material identity catalog for the application lifetime. */
+	/// @brief Owns the built-in material identity catalog for the application lifetime.
 	class MaterialSystem
 	{
-		danikk_framework::Array<MaterialData, default_materials::count> materials; 	/** Stable ID-indexed material catalog. */
-		bool loaded = false; 					/** True after the built-in material catalog is populated. */
+		danikk_framework::Array<MaterialData, default_materials::count> materials; ///< Stable ID-indexed material catalog.
+		bool loaded = false; ///< True after the built-in material catalog is populated.
 
 		friend MaterialSystem& getMaterialSystem();
 		MaterialSystem() = default;

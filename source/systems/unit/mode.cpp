@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Applies group-wide combat entry and exit rules after perception updates. */
+	/// @brief Applies group-wide combat entry and exit rules after perception updates.
 	void updateGroupMode(UnitGroup& group, float dt)
 	{
 		PROFILER_WATCH();

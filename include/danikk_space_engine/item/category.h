@@ -7,7 +7,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Category IDs index the registered category definitions. */
+	/// @brief Category IDs index the registered category definitions.
 	namespace item_category_ids
 	{
 		inline constexpr ItemCategoryId none = 0;
@@ -18,7 +18,7 @@ namespace danikk_space_engine
 	using ItemUseFunction = bool (*)(HumanId, InventorySlot&, const ItemDefinition&);
 	using ItemEquipFunction = bool (*)(HumanId, const ItemDefinition&);
 
-	/** @brief Shared behavior callbacks for one category of concrete items. */
+	/// @brief Shared behavior callbacks for one category of concrete items.
 	struct ItemCategoryDefinition
 	{
 		const char* name = ""; ///< Human-readable category name.
@@ -27,6 +27,6 @@ namespace danikk_space_engine
 		ItemEquipFunction unequip = nullptr; ///< Optional callback when unequipping an item.
 	};
 
-	/** @brief Returns a registered category definition by its catalog index. */
+	/// @brief Returns a registered category definition by its catalog index.
 	const ItemCategoryDefinition& getItemCategoryDefinition(ItemCategoryId id);
 }

@@ -15,7 +15,7 @@ namespace danikk_space_engine::unit_system_internal
 		constexpr double unit_spatial_query_half_extent = 64.0;
 	}
 
-	/** @brief Rebuilds the flat tactical index from HumanSystem's authoritative array. */
+	/// @brief Rebuilds the flat tactical index from HumanSystem's authoritative array.
 	void rebuildUnitSpatialIndex(UnitSpatialIndex& index)
 	{
 		PROFILER_WATCH();
@@ -30,7 +30,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Collects nearby hostile humans from the flat HumanSystem array. */
+	/// @brief Collects nearby hostile humans from the flat HumanSystem array.
 	void collectEnemyTargets(WorldBodyId body_id, FactionId faction,
 		const UnitSpatialIndex&, UnitAgentState& agent)
 	{
@@ -53,7 +53,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Collects humans within an axis-aligned body-local range. */
+	/// @brief Collects humans within an axis-aligned body-local range.
 	void collectNearbyHumanIds(const UnitSpatialIndex&, WorldBodyId body_id,
 		const glm::dvec3& center, double half_extent,
 		DynamicArray<HumanId>& result)
@@ -71,7 +71,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Copies human IDs and owning bodies from the tactical index. */
+	/// @brief Copies human IDs and owning bodies from the tactical index.
 	void collectHumanIds(const UnitSpatialIndex& index,
 		DynamicArray<HumanId>& human_ids, DynamicArray<WorldBodyId>& body_ids)
 	{

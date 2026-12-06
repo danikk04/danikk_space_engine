@@ -7,9 +7,7 @@
 namespace danikk_space_engine::collision_internal
 {
 
-	/**
-	 * @brief Stores the mass, local center of mass, and scalar inertia used by rigid-body impulses.
-	 */
+	/// @brief Stores the mass, local center of mass, and scalar inertia used by rigid-body impulses.
 	struct BodyMassProperties
 	{
 		double mass = 0.0;
@@ -17,12 +15,10 @@ namespace danikk_space_engine::collision_internal
 		double scalar_inertia = 0.0;
 	};
 
-	/**
-	 * @brief Stores one BuildPart's transformed vertices, face normals, edges, and broadphase radius.
-	 */
+	/// @brief Stores one BuildPart's transformed vertices, face normals, edges, and broadphase radius.
 	struct BuildPartCollider
 	{
-		/** @brief Vertices are body-relative rotated offsets to preserve precision at large world positions. */
+		/// @brief Vertices are body-relative rotated offsets to preserve precision at large world positions.
 		DynamicArray<glm::dvec3> vertices;
 		DynamicArray<glm::dvec3> normals;
 		DynamicArray<glm::dvec3> edges;
@@ -30,9 +26,7 @@ namespace danikk_space_engine::collision_internal
 		double radius = 0.0;
 	};
 
-	/**
-	 * @brief Groups a body's convex BuildPart colliders and derived mass properties for collision tests.
-	 */
+	/// @brief Groups a body's convex BuildPart colliders and derived mass properties for collision tests.
 	struct BodyCollider
 	{
 		WorldBodyId id;
@@ -42,9 +36,7 @@ namespace danikk_space_engine::collision_internal
 		double inverse_inertia = 0.0;
 	};
 
-	/**
-	 * @brief Stores a contact normal, contact offsets, and penetration depth for an intersecting body pair.
-	 */
+	/// @brief Stores a contact normal, contact offsets, and penetration depth for an intersecting body pair.
 	struct BodyContact
 	{
 		glm::dvec3 normal;
@@ -53,72 +45,60 @@ namespace danikk_space_engine::collision_internal
 		double penetration = std::numeric_limits<double>::max();
 	};
 
-	/**
-	 * @brief Derives the fallback mass and spherical scalar inertia used for planet contacts.
-	 * @param body Body whose collision radius and mass are read.
-	 * @return Zero properties when collision_radius is non-positive; otherwise uses
-	 *         body.mass or 1 kg when its mass is non-positive, and clamps inertia
-	 *         to a small positive minimum. The local center of mass remains zero.
-	 */
+	/// @brief Derives the fallback mass and spherical scalar inertia used for planet contacts.
+	/// @param body Body whose collision radius and mass are read.
+	/// @return Zero properties when collision_radius is non-positive; otherwise uses
+	/// body.mass or 1 kg when its mass is non-positive, and clamps inertia
+	/// to a small positive minimum. The local center of mass remains zero.
 	BodyMassProperties calculateMassProperties(const WorldBody& body);
 
-	/**
-	 * @brief Moves one body out of a static contact and removes inward contact velocity.
-	 * @param body Movable body to correct.
-	 * @param mass_properties Approximate mass and scalar inertia for the body.
-	 * @param outward_direction Unit direction away from the surface.
-	 * @param penetration Estimated overlap depth; a 1 mm separation margin is added.
-	 * @param support_point_local Contact support point in body-local coordinates.
-	 */
+	/// @brief Moves one body out of a static contact and removes inward contact velocity.
+	/// @param body Movable body to correct.
+	/// @param mass_properties Approximate mass and scalar inertia for the body.
+	/// @param outward_direction Unit direction away from the surface.
+	/// @param penetration Estimated overlap depth; a 1 mm separation margin is added.
+	/// @param support_point_local Contact support point in body-local coordinates.
 	void resolveContact(WorldBody& body, const BodyMassProperties& mass_properties,
 		const glm::dvec3& outward_direction, double penetration, const glm::dvec3& support_point_local);
 
-	/**
-	 * @brief Applies a normal impulse and Coulomb-limited friction at a static contact.
-	 * @param body Body receiving the impulse.
-	 * @param mass_properties Approximate mass and scalar inertia.
-	 * @param outward_direction Contact normal pointing out of the surface.
-	 * @param support_point_local Contact point relative to the body's local origin.
-	 * Outward or tangential contact motion receives no normal impulse; friction is
-	 * limited to 0.9 times the normal impulse magnitude.
-	 */
+	/// @brief Applies a normal impulse and Coulomb-limited friction at a static contact.
+	/// @param body Body receiving the impulse.
+	/// @param mass_properties Approximate mass and scalar inertia.
+	/// @param outward_direction Contact normal pointing out of the surface.
+	/// @param support_point_local Contact point relative to the body's local origin.
+	/// Outward or tangential contact motion receives no normal impulse; friction is
+	/// limited to 0.9 times the normal impulse magnitude.
 	void applyContactImpulse(WorldBody& body, const BodyMassProperties& mass_properties,
 		const glm::dvec3& outward_direction, const glm::dvec3& support_point_local);
 
-	/**
-	 * @brief Builds convex per-part proxies and aggregate inverse mass/inertia for a body.
-
-	 * @param id Body ID to convert into collision proxies.
-	 * @param dragged_id Body treated as kinematic by assigning zero inverse mass and inertia.
-	 * @return Proxies for parts with at least four unique valid vertices, plus a
-	 *         bounding radius about the body origin for broadphase rejection.
-	 * Mesh vertices are rotated offsets from the body origin, avoiding addition of
-	 * large world-space coordinates during SAT tests.
-	 */
+	/// @brief Builds convex per-part proxies and aggregate inverse mass/inertia for a body.
+	///
+	/// @param id Body ID to convert into collision proxies.
+	/// @param dragged_id Body treated as kinematic by assigning zero inverse mass and inertia.
+	/// @return Proxies for parts with at least four unique valid vertices, plus a
+	/// bounding radius about the body origin for broadphase rejection.
+	/// Mesh vertices are rotated offsets from the body origin, avoiding addition of
+	/// large world-space coordinates during SAT tests.
 	BodyCollider createCollider(WorldBodyId id, WorldBodyId dragged_id);
 
-	/**
-	 * @brief Tests two convex BuildPart proxies with bounding spheres and the separating-axis theorem.
-	 * @param a First proxy, expressed relative to its body's origin.
-	 * @param b Second proxy, expressed relative to its body's origin.
-	 * @param translation Current offset from a's body origin to b's body origin.
-	 * @param contact Receives the minimum-penetration axis and approximate support contact.
-	 * @return False if the bounding spheres or any SAT axis separates the parts;
-	 *         otherwise true when a finite overlap axis was found.
-	 */
+	/// @brief Tests two convex BuildPart proxies with bounding spheres and the separating-axis theorem.
+	/// @param a First proxy, expressed relative to its body's origin.
+	/// @param b Second proxy, expressed relative to its body's origin.
+	/// @param translation Current offset from a's body origin to b's body origin.
+	/// @param contact Receives the minimum-penetration axis and approximate support contact.
+	/// @return False if the bounding spheres or any SAT axis separates the parts;
+	/// otherwise true when a finite overlap axis was found.
 	bool findContact(const BuildPartCollider& a, const BuildPartCollider& b,
 		const glm::dvec3& translation, BodyContact& contact);
 
-	/**
-	 * @brief Applies positional correction, normal impulse, and friction to a body pair.
-	 * @param a First body, moved opposite the contact normal.
-	 * @param b Second body, moved along the contact normal.
-	 * @param ca Collider data and inverse mass/inertia for a.
-	 * @param cb Collider data and inverse mass/inertia for b.
-	 * @param contact Contact normal, penetration, and body-relative contact offsets.
-	 * Positional correction removes 80% of penetration beyond 0.1 mm, weighted by
-	 * inverse mass. Impulses are applied only when the bodies are approaching.
-	 */
+	/// @brief Applies positional correction, normal impulse, and friction to a body pair.
+	/// @param a First body, moved opposite the contact normal.
+	/// @param b Second body, moved along the contact normal.
+	/// @param ca Collider data and inverse mass/inertia for a.
+	/// @param cb Collider data and inverse mass/inertia for b.
+	/// @param contact Contact normal, penetration, and body-relative contact offsets.
+	/// Positional correction removes 80% of penetration beyond 0.1 mm, weighted by
+	/// inverse mass. Impulses are applied only when the bodies are approaching.
 	void resolvePair(WorldBody& a, WorldBody& b, const BodyCollider& ca,
 		const BodyCollider& cb, const BodyContact& contact);
 }

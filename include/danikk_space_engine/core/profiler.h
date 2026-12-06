@@ -55,38 +55,38 @@ namespace danikk_space_engine
 	public:
 		Profiler();
 
-		/** @brief Sets the average or peak scope duration required for inclusion in this profiler's report. */
+		/// @brief Sets the average or peak scope duration required for inclusion in this profiler's report.
 		void setMinimumScopeTimeMilliseconds(double milliseconds);
-		/** @brief Sets the label used for cycles in this profiler's reports. */
+		/// @brief Sets the label used for cycles in this profiler's reports.
 		void setCycleName(const char* name);
-		/** @brief Starts collecting scopes for one frame or tick on the current thread. */
+		/// @brief Starts collecting scopes for one frame or tick on the current thread.
 		void beginCycle();
-		/** @brief Finishes the current cycle and reports slow cycles at the configured interval. */
+		/// @brief Finishes the current cycle and reports slow cycles at the configured interval.
 		void endCycle();
 	};
 
-	/** @brief Returns the profiler instance owned by the calling thread. */
+	/// @brief Returns the profiler instance owned by the calling thread.
 	Profiler& getThreadProfiler();
 
-	/** @brief Measures one named scope in the current thread's active profiler cycle. */
+	/// @brief Measures one named scope in the current thread's active profiler cycle.
 	class Watcher
 	{
 		Profiler* profiler;
 		std::uint32_t node_id;
-		/** @brief Monotonic timestamp captured when the watched scope begins. */
+		/// @brief Monotonic timestamp captured when the watched scope begins.
 		std::chrono::steady_clock::time_point start_time;
 
-		/** @brief Starts timing a scope and registers it beneath the current parent scope. */
+		/// @brief Starts timing a scope and registers it beneath the current parent scope.
 		explicit Watcher(const char* name);
 
 	public:
-		/** @brief Creates a timing scope. The name must have static storage duration. */
+		/// @brief Creates a timing scope. The name must have static storage duration.
 		[[nodiscard]] static Watcher create(const char* name) { return Watcher(name); }
-		/** @brief Disabled so a timed scope cannot be ended by multiple destructors. */
+		/// @brief Disabled so a timed scope cannot be ended by multiple destructors.
 		Watcher(const Watcher&) = delete;
-		/** @brief Disabled so a timed scope cannot be ended by multiple destructors. */
+		/// @brief Disabled so a timed scope cannot be ended by multiple destructors.
 		Watcher& operator=(const Watcher&) = delete;
-		/** @brief Stops the timer and adds its elapsed duration to the owning profiler. */
+		/// @brief Stops the timer and adds its elapsed duration to the owning profiler.
 		~Watcher();
 	};
 
@@ -98,7 +98,7 @@ namespace danikk_space_engine
 			char text[capacity]{};
 		};
 
-		/** @brief Finds the function token before its parameters, including names such as operator(). */
+		/// @brief Finds the function token before its parameters, including names such as operator().
 		constexpr std::size_t findFunctionName(std::string_view signature, std::string_view function)
 		{
 			for(std::size_t start = signature.find(function); start != std::string_view::npos;
@@ -117,7 +117,7 @@ namespace danikk_space_engine
 			return std::string_view::npos;
 		}
 
-		/** @brief Extracts the nearest named class or namespace from a decorated signature. */
+		/// @brief Extracts the nearest named class or namespace from a decorated signature.
 		constexpr std::string_view findWatcherOwner(std::string_view prefix)
 		{
 			while(prefix.ends_with("::"))
@@ -164,7 +164,7 @@ namespace danikk_space_engine
 			return {};
 		}
 
-		/** @brief Builds a stable owner::function label entirely at compile time. */
+		/// @brief Builds a stable owner::function label entirely at compile time.
 		template<std::size_t capacity>
 		consteval WatcherName<capacity> makeWatcherName(const char (&signature)[capacity], std::string_view function)
 		{
@@ -201,7 +201,7 @@ namespace danikk_space_engine
 	#define PROFILER_WATCH_SIGNATURE __func__
 #endif
 
-/** @brief Profiles the enclosing function under its short name. Declare once per scope. */
+/// @brief Profiles the enclosing function under its short name. Declare once per scope.
 #define PROFILER_WATCH() \
 	static constexpr auto profiler_watcher_name = ::danikk_space_engine::profiler_internal::makeWatcherName( \
 		PROFILER_WATCH_SIGNATURE, __func__); \

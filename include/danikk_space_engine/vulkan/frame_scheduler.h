@@ -2,7 +2,7 @@
 
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/render/swapchain.h>
+#include <danikk_space_engine/vulkan/swapchain.h>
 #include <vulkan/vulkan.h>
 
 namespace danikk_space_engine
@@ -13,7 +13,7 @@ namespace danikk_space_engine
 	using FrameRenderCallback = void (*)(VkCommandBuffer command_buffer, const VkExtent2D& extent);
 	using FramePrepareCallback = void (*)(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index);
 
-	/** @brief Owns command buffers and synchronization for frames in flight. */
+	/// @brief Owns command buffers and synchronization for frames in flight.
 	class FrameScheduler
 	{
 	public:

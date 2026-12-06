@@ -8,14 +8,14 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc PlanetTerrainEdit::PlanetTerrainEdit */
+	/// @copydoc PlanetTerrainEdit::PlanetTerrainEdit
 	PlanetTerrainEdit::PlanetTerrainEdit(
 		const glm::dvec3& center, double radius, MaterialId material_id, double force)
 		: center(center), radius(radius), force(force), material_id(material_id)
 	{
 	}
 
-	/** @copydoc PlanetTerrainEdit::applyToScalarField */
+	/// @copydoc PlanetTerrainEdit::applyToScalarField
 	double PlanetTerrainEdit::applyToScalarField(const glm::dvec3& position, double density) const
 	{
 		const double distance = glm::length(position - center);
@@ -25,7 +25,7 @@ namespace danikk_space_engine
 		return glm::mix(density, edited_density, force);
 	}
 
-	/** @copydoc PlanetTerrainEdit::applyToSurfaceRadius */
+	/// @copydoc PlanetTerrainEdit::applyToSurfaceRadius
 	double PlanetTerrainEdit::applyToSurfaceRadius(const glm::dvec3& direction, double surface_radius) const
 	{
 		const double along_ray = glm::dot(center, direction);
@@ -52,7 +52,7 @@ namespace danikk_space_engine
 		return force > 0.0 && material_id != default_materials::void_material;
 	}
 
-	/** @copydoc PlanetTerrainEdit::applyToMaterial */
+	/// @copydoc PlanetTerrainEdit::applyToMaterial
 	MaterialId PlanetTerrainEdit::applyToMaterial(
 		const glm::dvec3& position, MaterialId current_material) const
 	{
@@ -63,14 +63,14 @@ namespace danikk_space_engine
 		return glm::length(position - center) <= radius ? material_id : current_material;
 	}
 
-	/** @copydoc PlanetTerrainEdit::getMaximumRadiusFromOrigin */
+	/// @copydoc PlanetTerrainEdit::getMaximumRadiusFromOrigin
 	double PlanetTerrainEdit::getMaximumRadiusFromOrigin(double margin) const
 	{
 		return material_id != default_materials::void_material
 			? glm::length(center) + radius + margin : 0.0;
 	}
 
-	/** @copydoc PlanetTerrainEdit::read */
+	/// @copydoc PlanetTerrainEdit::read
 	bool PlanetTerrainEdit::read(std::istream& input, uint32 format_version)
 	{
 		glm::dvec3 loaded_center;
@@ -110,7 +110,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	/** @copydoc PlanetTerrainEdit::write */
+	/// @copydoc PlanetTerrainEdit::write
 	void PlanetTerrainEdit::write(std::ostream& output) const
 	{
 		output.write(reinterpret_cast<const char*>(&center.x), sizeof(double));

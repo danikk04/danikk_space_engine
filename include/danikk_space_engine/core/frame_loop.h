@@ -12,7 +12,7 @@ namespace danikk_space_engine
 {
 	class Runtime;
 
-	/** @brief Owns frame rendering, frame timestamps, and frame-rate metrics. */
+	/// @brief Owns frame rendering, frame timestamps, and frame-rate metrics.
 	class FrameLoop
 	{
 	public:
@@ -34,13 +34,13 @@ namespace danikk_space_engine
 	private:
 		void workerLoop(Runtime* runtime);
 
-		std::thread worker_thread;			/** Worker that executes Runtime::render() and presents Vulkan frames. */
-		std::mutex mutex;					/** Protects shutdown state and worker exceptions. */
-		std::condition_variable condition;		/** Wakes the worker when shutdown is requested. */
-		bool stop_requested;				/** Requests the worker to stop after its current frame. */
-		std::atomic<uint64> frame_count;			/** Number of successfully completed frames. */
-		std::atomic<float> measured_frequency_hz;	/** Measured completed frames per second. */
-		std::exception_ptr worker_exception;		/** Failure to rethrow on the coordinating thread. */
-		std::atomic<uint32> timestamp_ms;		/** Monotonic wall-clock time at the last completed frame. */
+		std::thread worker_thread; ///< Worker that executes Runtime::render() and presents Vulkan frames.
+		std::mutex mutex; ///< Protects shutdown state and worker exceptions.
+		std::condition_variable condition; ///< Wakes the worker when shutdown is requested.
+		bool stop_requested; ///< Requests the worker to stop after its current frame.
+		std::atomic<uint64> frame_count; ///< Number of successfully completed frames.
+		std::atomic<float> measured_frequency_hz; ///< Measured completed frames per second.
+		std::exception_ptr worker_exception; ///< Failure to rethrow on the coordinating thread.
+		std::atomic<uint32> timestamp_ms; ///< Monotonic wall-clock time at the last completed frame.
 	};
 }

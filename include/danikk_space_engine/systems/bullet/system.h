@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns and advances all bullets in a world. */
+	/// @brief Owns and advances all bullets in a world.
 	class BulletSystem
 	{
 	public:

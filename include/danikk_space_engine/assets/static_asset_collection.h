@@ -7,14 +7,14 @@ namespace danikk_space_engine
 	class StaticAssetCollection;
 	StaticAssetCollection& getStaticAssetCollection();
 
-	/** @brief Owns GPU assets whose lifetime spans the running application. */
+	/// @brief Owns GPU assets whose lifetime spans the running application.
 	class StaticAssetCollection
 	{
 	public:
 		void load();
 		void shutdown();
 
-		Font gui_font; 		/** Font atlas used by the GUI renderer. */
+		Font gui_font; ///< Font atlas used by the GUI renderer.
 
 	private:
 		friend StaticAssetCollection& getStaticAssetCollection();

@@ -3,7 +3,7 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc GUIRegistry::addMessage */
+	/// @copydoc GUIRegistry::addMessage
 	void GUIRegistry::addMessage(const String& text)
 	{
 		if(text.empty()) return;
@@ -16,7 +16,7 @@ namespace danikk_space_engine
 		data->message_log.messages[0].remaining_seconds = 10.0f;
 	}
 
-	/** @copydoc GUIRegistry::updateMessages */
+	/// @copydoc GUIRegistry::updateMessages
 	void GUIRegistry::updateMessages(float dt)
 	{
 		for(size_t index = 0; index < data->message_log.messages.size();)

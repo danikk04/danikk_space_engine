@@ -4,27 +4,27 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Checks that a cached target is a living hostile human. */
+	/// @brief Checks that a cached target is a living hostile human.
 	bool isValidEnemy(const UnitTarget&, FactionId);
-	/** @brief Rebuilds the body-local sparse octree used for nearby-human queries. */
+	/// @brief Rebuilds the body-local sparse octree used for nearby-human queries.
 	void rebuildUnitSpatialIndex(UnitSpatialIndex&);
-	/** @brief Collects indexed human slots in a body-local box. */
+	/// @brief Collects indexed human slots in a body-local box.
 	void collectNearbyHumanIds(const UnitSpatialIndex&, WorldBodyId,
 		const glm::dvec3&, double, DynamicArray<HumanId>&);
-	/** @brief Copies the current octree's human slot and owning-body pairs. */
+	/// @brief Copies the current octree's human slot and owning-body pairs.
 	void collectHumanIds(const UnitSpatialIndex&, DynamicArray<HumanId>&,
 		DynamicArray<WorldBodyId>&);
-	/** @brief Rebuilds a unit's hostile-human candidate list from nearby octree leaves. */
+	/// @brief Rebuilds a unit's hostile-human candidate list from nearby octree leaves.
 	void collectEnemyTargets(WorldBodyId, FactionId,
 		const UnitSpatialIndex&, UnitAgentState&);
-	/** @brief Checks whether a shared contact still identifies a living hostile. */
+	/// @brief Checks whether a shared contact still identifies a living hostile.
 	bool isValidSighting(const UnitSighting&);
-	/** @brief Checks whether a sighting remains within the tactical memory window. */
+	/// @brief Checks whether a sighting remains within the tactical memory window.
 	bool isRecentSighting(const UnitSighting&);
-	/** @brief Refreshes a faction contact or appends a newly observed target. */
+	/// @brief Refreshes a faction contact or appends a newly observed target.
 	void rememberSighting(UnitGroup&, FactionId, const UnitTarget&, const glm::dvec3&);
-	/** @brief Updates visibility for a faction's known contacts. */
+	/// @brief Updates visibility for a faction's known contacts.
 	void updatePerception(UnitGroup&, const UnitSpatialIndex&);
-	/** @brief Records lost contacts, expires stale intel, and tracks visible corpse locations. */
+	/// @brief Records lost contacts, expires stale intel, and tracks visible corpse locations.
 	void updateTacticalMemory(UnitGroup&);
 }

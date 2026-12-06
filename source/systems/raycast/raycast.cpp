@@ -57,7 +57,7 @@ namespace danikk_space_engine
 		return castBodies(body_id, body_id + 1, origin, direction, max_distance, SurfaceCrossing::any);
 	}
 
-	/** @brief Finds a density crossing allowed by the query and estimates its surface normal. */
+	/// @brief Finds a density crossing allowed by the query and estimates its surface normal.
 	bool RaycastSystem::raycastPlanetScalarField(PlanetId planet_id,
 		const glm::dvec3& origin, const glm::dvec3& direction, double max_distance,
 		PlanetTerrainMode mode, SurfaceCrossing crossing, double& distance, glm::dvec3& normal) const
@@ -125,19 +125,17 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	/**
-	 * @brief Finds the nearest terrain or BuildPart hit among active bodies in an ID range.
-	 *
-	 * Planet terrain is sampled from the scalar field inside a bounding sphere.
-	 * BuildParts are tested against their geometry triangles.
-	 * @param first_body_id Lowest body ID to query.
-	 * @param end_body_id Exclusive upper bound of body IDs to query.
-	 * @param origin Ray origin in world coordinates.
-	 * @param direction Ray direction, normalized internally.
-	 * @param max_distance Maximum accepted distance in world units.
-	 * @param crossing Whether to accept exits as well as entries.
-	 * @return Nearest hit or a default miss result.
-	 */
+	/// @brief Finds the nearest terrain or BuildPart hit among active bodies in an ID range.
+	///
+	/// Planet terrain is sampled from the scalar field inside a bounding sphere.
+	/// BuildParts are tested against their geometry triangles.
+	/// @param first_body_id Lowest body ID to query.
+	/// @param end_body_id Exclusive upper bound of body IDs to query.
+	/// @param origin Ray origin in world coordinates.
+	/// @param direction Ray direction, normalized internally.
+	/// @param max_distance Maximum accepted distance in world units.
+	/// @param crossing Whether to accept exits as well as entries.
+	/// @return Nearest hit or a default miss result.
 	RaycastHit RaycastSystem::castBodies(WorldBodyId first_body_id, WorldBodyId end_body_id,
 		const glm::dvec3& origin, const vec3& direction, float max_distance, SurfaceCrossing crossing) const
 	{
@@ -242,11 +240,9 @@ namespace danikk_space_engine
 		return result;
 	}
 
-	/**
-	 * @brief Uses the active camera position and forward vector as the ray origin and direction.
-	 * @param max_distance Maximum accepted ray length.
-	 * @return Nearest entry hit, or a miss if the ray never enters a surface.
-	 */
+	/// @brief Uses the active camera position and forward vector as the ray origin and direction.
+	/// @param max_distance Maximum accepted ray length.
+	/// @return Nearest entry hit, or a miss if the ray never enters a surface.
 	RaycastHit RaycastSystem::castFromCamera(float max_distance) const
 	{
 		PROFILER_WATCH();

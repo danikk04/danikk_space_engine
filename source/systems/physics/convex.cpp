@@ -15,11 +15,9 @@ namespace danikk_space_engine::collision_internal
 	namespace
 	{
 
-		/**
-		 * @brief Adds a normalized direction unless a parallel or antiparallel one is already present.
-		 * @param directions Destination list of unique unoriented axes.
-		 * @param direction Candidate edge or face-normal direction; near-zero vectors are ignored.
-		 */
+		/// @brief Adds a normalized direction unless a parallel or antiparallel one is already present.
+		/// @param directions Destination list of unique unoriented axes.
+		/// @param direction Candidate edge or face-normal direction; near-zero vectors are ignored.
 		void addDirection(DynamicArray<glm::dvec3>& directions, glm::dvec3 direction)
 		{
 			const double length = glm::length(direction);
@@ -32,20 +30,18 @@ namespace danikk_space_engine::collision_internal
 			directions.push(direction);
 		}
 
-		/**
-		 * @brief Projects both convex colliders onto an axis and updates the minimum separating contact.
-		 *
-		 * The second interval is shifted by the candidate body translation. Disjoint intervals
-		 * reject the SAT candidate; otherwise the axis replaces the current contact only when it
-		 * yields a smaller penetration depth.
-		 * @param a First collider, projected in its current body-relative position.
-		 * @param b Second collider, shifted by `translation` before projection.
-		 * @param translation Relative offset from collider a to collider b.
-		 * @param axis Candidate separating axis; near-zero axes are treated as non-separating.
-		 * @param contact Contact record whose penetration and normal may be updated.
-		 * @return False if the projected intervals are disjoint; true if they overlap or the
-		 *         candidate axis is degenerate.
-		 */
+		/// @brief Projects both convex colliders onto an axis and updates the minimum separating contact.
+		///
+		/// The second interval is shifted by the candidate body translation. Disjoint intervals
+		/// reject the SAT candidate; otherwise the axis replaces the current contact only when it
+		/// yields a smaller penetration depth.
+		/// @param a First collider, projected in its current body-relative position.
+		/// @param b Second collider, shifted by `translation` before projection.
+		/// @param translation Relative offset from collider a to collider b.
+		/// @param axis Candidate separating axis; near-zero axes are treated as non-separating.
+		/// @param contact Contact record whose penetration and normal may be updated.
+		/// @return False if the projected intervals are disjoint; true if they overlap or the
+		/// candidate axis is degenerate.
 		bool testAxis(const BuildPartCollider& a, const BuildPartCollider& b,
 			const glm::dvec3& translation, glm::dvec3 axis, BodyContact& contact)
 		{
@@ -77,12 +73,10 @@ namespace danikk_space_engine::collision_internal
 			return true;
 		}
 
-		/**
-		 * @brief Averages vertices lying on the collider's extreme support plane.
-		 * @param shape Convex BuildPart proxy whose relative vertices are inspected.
-		 * @param normal Direction defining the support plane.
-		 * @return Average of vertices within 1e-5 projection units of the maximum.
-		 */
+		/// @brief Averages vertices lying on the collider's extreme support plane.
+		/// @param shape Convex BuildPart proxy whose relative vertices are inspected.
+		/// @param normal Direction defining the support plane.
+		/// @return Average of vertices within 1e-5 projection units of the maximum.
 		glm::dvec3 supportCenter(const BuildPartCollider& shape, const glm::dvec3& normal)
 		{
 			double maximum = -std::numeric_limits<double>::max();
@@ -98,14 +92,12 @@ namespace danikk_space_engine::collision_internal
 		}
 	}
 
-	/**
-	 * @brief Builds body-relative convex proxies from active BuildParts.
-	 * @param id ID of the body to prepare.
-	 * @param dragged_id Body whose proxy must be kinematic during pair resolution.
-	 * @return One proxy for each BuildPart with at least four unique valid vertices.
-	 * BuildPart faces contribute candidate SAT normals and edge directions. The
-	 * returned body radius encloses all collected vertices around the body's origin.
-	 */
+	/// @brief Builds body-relative convex proxies from active BuildParts.
+	/// @param id ID of the body to prepare.
+	/// @param dragged_id Body whose proxy must be kinematic during pair resolution.
+	/// @return One proxy for each BuildPart with at least four unique valid vertices.
+	/// BuildPart faces contribute candidate SAT normals and edge directions. The
+	/// returned body radius encloses all collected vertices around the body's origin.
 	BodyCollider createCollider(WorldBodyId id, WorldBodyId dragged_id)
 	{
 		BodyCollider collider;
@@ -199,17 +191,15 @@ namespace danikk_space_engine::collision_internal
 		return false;
 	}
 
-	/**
-	 * @brief Rejects separated convex BuildParts or returns their minimum-penetration SAT contact.
-	 * @param a First BuildPart proxy.
-	 * @param b Second BuildPart proxy.
-	 * @param translation Current body-origin displacement from a to b.
-	 * @param contact Output for the overlap normal, penetration, and approximate offsets.
-	 * @return False when bounding spheres or an SAT axis separate the proxies;
-	 *         true when all tested axes overlap and a finite minimum penetration exists.
-	 * Face normals from both BuildParts and cross products of edge directions form the
-	 * candidate axes. The contact point is approximated from opposing support centers.
-	 */
+	/// @brief Rejects separated convex BuildParts or returns their minimum-penetration SAT contact.
+	/// @param a First BuildPart proxy.
+	/// @param b Second BuildPart proxy.
+	/// @param translation Current body-origin displacement from a to b.
+	/// @param contact Output for the overlap normal, penetration, and approximate offsets.
+	/// @return False when bounding spheres or an SAT axis separate the proxies;
+	/// true when all tested axes overlap and a finite minimum penetration exists.
+	/// Face normals from both BuildParts and cross products of edge directions form the
+	/// candidate axes. The contact point is approximated from opposing support centers.
 	bool findContact(const BuildPartCollider& a, const BuildPartCollider& b,
 		const glm::dvec3& translation, BodyContact& contact)
 	{
@@ -232,7 +222,7 @@ namespace danikk_space_engine::collision_internal
 
 namespace danikk_space_engine
 {
-	/** @copydoc PhysicsSystem::isBuildPartPlacementClear */
+	/// @copydoc PhysicsSystem::isBuildPartPlacementClear
 	bool PhysicsSystem::isBuildPartPlacementClear(
 		WorldBodyId body_id, BuildPartShape shape,
 		const glm::dvec3& world_position, const mat4& body_local_rotation,

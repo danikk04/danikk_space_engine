@@ -42,13 +42,11 @@ namespace danikk_space_engine
 	namespace
 	{
 
-		/**
-		 * @brief Parses the exact `sky` or `ground` token into a camera spawn enum.
-		 * @param destination Address of a DefaultCameraPosition field.
-		 * @param value Non-null configuration value bytes.
-		 * @param value_size Number of bytes in value; no terminator is required.
-		 * @return True for one of the two recognized tokens; false leaves the field unchanged.
-		 */
+		/// @brief Parses the exact `sky` or `ground` token into a camera spawn enum.
+		/// @param destination Address of a DefaultCameraPosition field.
+		/// @param value Non-null configuration value bytes.
+		/// @param value_size Number of bytes in value; no terminator is required.
+		/// @return True for one of the two recognized tokens; false leaves the field unchanged.
 		bool parseDefaultCameraPosition(void* destination, const char* value, size_t value_size)
 		{
 			if(value_size == 3 && std::memcmp(value, "sky", 3) == 0)
@@ -72,11 +70,9 @@ namespace danikk_space_engine
 
 	}
 
-	/**
-	 * @brief Resolves settings.cfg beside the executable and binds all settings keys.
-	 * Boolean parsing is delegated to the framework Config; camera placement uses
-	 * the local exact-token parser for `sky` and `ground`.
-	 */
+	/// @brief Resolves settings.cfg beside the executable and binds all settings keys.
+	/// Boolean parsing is delegated to the framework Config; camera placement uses
+	/// the local exact-token parser for `sky` and `ground`.
 	Config::Config()
 		: path(danikk_framework::getExecutableDirectory())
 	{
@@ -90,12 +86,10 @@ namespace danikk_space_engine
 		values.bind("max_fps", settings.max_fps);
 	}
 
-	/**
-	 * @brief Reads settings.cfg into the bound fields, preserving defaults for omitted keys.
-	 * @return True on successful read or empty-file creation; false on open,
-	 *         seek, read, or framework parsing failure. Parse failures report the
-	 *         line number supplied by the framework Config object.
-	 */
+	/// @brief Reads settings.cfg into the bound fields, preserving defaults for omitted keys.
+	/// @return True on successful read or empty-file creation; false on open,
+	/// seek, read, or framework parsing failure. Parse failures report the
+	/// line number supplied by the framework Config object.
 	bool Config::load()
 	{
 		std::FILE* file = std::fopen(path.c_string(), "rb");
@@ -146,10 +140,8 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	/**
-	 * @brief Serializes every setting as a `key=value` line and replaces settings.cfg.
-	 * @return True only when the full buffer is written and fclose succeeds.
-	 */
+	/// @brief Serializes every setting as a `key=value` line and replaces settings.cfg.
+	/// @return True only when the full buffer is written and fclose succeeds.
 	bool Config::save() const
 	{
 		const Settings& settings = getSettings();

@@ -18,11 +18,9 @@ namespace danikk_space_engine
 	namespace
 	{
 
-		/**
-		 * @brief Reads the body currently controlled by the active local Drag action.
-		 * @return Dragged body ID, or the invalid WorldBodyId sentinel when the
-		 *         no ControllerSystem is bound to this world.
-		 */
+		/// @brief Reads the body currently controlled by the active local Drag action.
+		/// @return Dragged body ID, or the invalid WorldBodyId sentinel when the
+		/// no ControllerSystem is bound to this world.
 		WorldBodyId getDraggedWorldBodyId()
 		{
 			if(!getControllerSystem().controls()) return static_cast<WorldBodyId>(-1);
@@ -30,13 +28,11 @@ namespace danikk_space_engine
 		}
 	}
 
-	/**
-	 * @brief Applies sampled gravity and integrates position and rotation of eligible bodies.
-	 * A non-positive target frame delay ends the stage. Planet bodies, the body
-	 * held by Drag, and bodies without BuildParts or a collision radius are skipped. Linear
-	 * acceleration and position use semi-implicit Euler integration; rotation is
-	 * advanced from angular velocity using an axis-angle delta and normalized.
-	 */
+	/// @brief Applies sampled gravity and integrates position and rotation of eligible bodies.
+	/// A non-positive target frame delay ends the stage. Planet bodies, the body
+	/// held by Drag, and bodies without BuildParts or a collision radius are skipped. Linear
+	/// acceleration and position use semi-implicit Euler integration; rotation is
+	/// advanced from angular velocity using an axis-angle delta and normalized.
 	void PhysicsSystem::integrateMotion()
 	{
 		PROFILER_WATCH();

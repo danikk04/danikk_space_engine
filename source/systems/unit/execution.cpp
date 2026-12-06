@@ -17,7 +17,7 @@ namespace danikk_space_engine::unit_system_internal
 {
 	namespace
 	{
-		/** @brief Applies movement, look, equipment, and firing actions stored in one unit order. */
+		/// @brief Applies movement, look, equipment, and firing actions stored in one unit order.
 		void executeOrder(HumanData& data, UnitAgentState& agent, HumanState& human)
 		{
 			PROFILER_WATCH();
@@ -68,7 +68,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Executes current unit orders against body-local positions. */
+	/// @brief Executes current unit orders against body-local positions.
 	void executeUnitOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();

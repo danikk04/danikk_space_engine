@@ -22,7 +22,7 @@ namespace danikk_space_engine
 		danikk_framework::formatLogInfo("Shutdown ControllerSystem");
 		unbind();
 	}
-	/** @brief Resets controller state and enables control of the active camera. */
+	/// @brief Resets controller state and enables control of the active camera.
 	void ControllerSystem::reset()
 	{
 		is_bound = true;
@@ -52,13 +52,13 @@ namespace danikk_space_engine
 		dragged_human_followed_ground = true;
 	}
 
-	/** @brief Returns whether local player control is enabled. */
+	/// @brief Returns whether local player control is enabled.
 	bool ControllerSystem::controls() const
 	{
 		return is_bound;
 	}
 
-	/** @brief Releases world ownership and transient selections before the world is destroyed. */
+	/// @brief Releases world ownership and transient selections before the world is destroyed.
 	void ControllerSystem::unbind()
 	{
 		if(!is_bound)
@@ -71,7 +71,7 @@ namespace danikk_space_engine
 		dragged_human_id = static_cast<HumanId>(-1);
 	}
 
-	/** @copydoc ControllerSystem::render */
+	/// @copydoc ControllerSystem::render
 	void ControllerSystem::render() const
 	{
 		// Vulkan selection and placement previews will be drawn from the active action state.

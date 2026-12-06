@@ -15,21 +15,19 @@ namespace danikk_space_engine::human_internal
 {
 		constexpr float minimum_ground_normal_dot = 0.2f;
 
-		/**
-		 * @brief Finds a supported character-center position by sampling the planet signed field.
-		 *
-		 * Brackets the density transition along `up`, bisects it, estimates the surface normal
-		 * from a finite-difference gradient, and rejects contacts steeper than the walkable limit.
-		 * @param body_id WorldBody owning the human point.
-		 * @param planet Scalar-field parameters and terrain edit stamps.
-		 * @param up Character's local up direction.
-		 * @param human_height Character capsule height.
-		 * @param proposed Candidate character-center position in body-local coordinates.
-		 * @param supported Receives the adjusted center position on valid support.
-		 * @param step_height Maximum upward step probe distance.
-		 * @param maximum_drop Maximum downward support probe distance.
-		 * @return True if a walkable surface supports the character within the probe interval.
-		 */
+		/// @brief Finds a supported character-center position by sampling the planet signed field.
+		///
+		/// Brackets the density transition along `up`, bisects it, estimates the surface normal
+		/// from a finite-difference gradient, and rejects contacts steeper than the walkable limit.
+		/// @param body_id WorldBody owning the human point.
+		/// @param planet Scalar-field parameters and terrain edit stamps.
+		/// @param up Character's local up direction.
+		/// @param human_height Character capsule height.
+		/// @param proposed Candidate character-center position in body-local coordinates.
+		/// @param supported Receives the adjusted center position on valid support.
+		/// @param step_height Maximum upward step probe distance.
+		/// @param maximum_drop Maximum downward support probe distance.
+		/// @return True if a walkable surface supports the character within the probe interval.
 		bool findPlanetGroundPosition(PlanetId planet_id,
 			const vec3& up, float human_height,
 			const glm::dvec3& proposed, glm::dvec3& supported, vec3& surface_normal,
@@ -85,19 +83,17 @@ namespace danikk_space_engine::human_internal
 			return true;
 		}
 
-		/**
-		 * @brief Finds a walkable support position using the planet field or a raycast on the owning body.
-		 * @param body_id WorldBody owning the character.
-		 * @param body Body whose terrain or mesh surfaces can support the character.
-		 * @param planet The already resolved planet component, or null for mesh support.
-		 * @param up Character-local up direction.
-		 * @param human_height Character height used to locate the feet.
-		 * @param proposed Candidate center position in body-local coordinates.
-		 * @param supported Receives the corrected center position when support is found.
-		 * @param step_height Maximum upward step distance to test.
-		 * @param maximum_drop Maximum downward distance to search for support.
-		 * @return True when a sufficiently upward-facing surface is found within the interval.
-		 */
+		/// @brief Finds a walkable support position using the planet field or a raycast on the owning body.
+		/// @param body_id WorldBody owning the character.
+		/// @param body Body whose terrain or mesh surfaces can support the character.
+		/// @param planet The already resolved planet component, or null for mesh support.
+		/// @param up Character-local up direction.
+		/// @param human_height Character height used to locate the feet.
+		/// @param proposed Candidate center position in body-local coordinates.
+		/// @param supported Receives the corrected center position when support is found.
+		/// @param step_height Maximum upward step distance to test.
+		/// @param maximum_drop Maximum downward distance to search for support.
+		/// @return True when a sufficiently upward-facing surface is found within the interval.
 		bool findGroundPosition(WorldBodyId body_id, const WorldBody& body,
 			const PlanetData* planet,
 			const vec3& up, float human_height, const glm::dvec3& proposed, glm::dvec3& supported,
@@ -124,21 +120,19 @@ namespace danikk_space_engine::human_internal
 			return true;
 		}
 
-		/**
-		 * @brief Applies tangential movement while supported, or integrates and sweeps a fall.
-		 *
-		 * When ground following is disabled, movement is unconstrained and vertical speed is reset.
-		 * Confirmed planet support can be reused while the capsule and terrain revision match.
-		 * A nonzero step probes its destination. Without support, the helper applies gravity
-		 * and checks the full downward travel before landing.
-		 * @param body_id Owning body used for local/world coordinate conversion.
-		 * @param body Owning world body and transform.
-		 * @param human Character dimensions and grounded/fall state.
-		 * @param position Mutable body-local position representing the character center.
-		 * @param velocity Tangential movement command for this tick.
-		 * @param gravity Gravity magnitude in units per second squared.
-		 * @param dt Simulation step duration in seconds.
-		 */
+		/// @brief Applies tangential movement while supported, or integrates and sweeps a fall.
+		///
+		/// When ground following is disabled, movement is unconstrained and vertical speed is reset.
+		/// Confirmed planet support can be reused while the capsule and terrain revision match.
+		/// A nonzero step probes its destination. Without support, the helper applies gravity
+		/// and checks the full downward travel before landing.
+		/// @param body_id Owning body used for local/world coordinate conversion.
+		/// @param body Owning world body and transform.
+		/// @param human Character dimensions and grounded/fall state.
+		/// @param position Mutable body-local position representing the character center.
+		/// @param velocity Tangential movement command for this tick.
+		/// @param gravity Gravity magnitude in units per second squared.
+		/// @param dt Simulation step duration in seconds.
 		void moveWithGround(WorldBodyId body_id, const WorldBody& body,
 			HumanState& human, glm::dvec3& position, const vec3& velocity, float gravity, float dt)
 		{

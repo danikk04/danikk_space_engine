@@ -13,7 +13,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Removes one stored post-combat assignment while preserving the remaining order. */
+	/// @brief Removes one stored post-combat assignment while preserving the remaining order.
 	void removePostCombatAssignment(DynamicArray<UnitPostCombatAssignment>& assignments, size_t index)
 	{
 		for(size_t i = index + 1; i < assignments.size(); ++i)
@@ -21,7 +21,7 @@ namespace danikk_space_engine::unit_system_internal
 		assignments.resize(assignments.size() - 1);
 	}
 
-	/** @brief Spreads units and scans surroundings while the group searches for hostiles. */
+	/// @brief Spreads units and scans surroundings while the group searches for hostiles.
 	void assignBattleReconnaissanceOrders(UnitGroup& system)
 	{
 		PROFILER_WATCH();

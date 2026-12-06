@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Keeps agents without an assigned work task in the idle rest state. */
+	/// @brief Keeps agents without an assigned work task in the idle rest state.
 	void tickRest(UnitGroup& group)
 	{
 		PROFILER_WATCH();

@@ -15,20 +15,16 @@ namespace danikk_space_engine
 		constexpr double planet_core_death_radius_squared =
 			planet_core_death_radius * planet_core_death_radius;
 
-		/**
-		 * @brief Stores a planetary core center for body removal.
-		 */
+		/// @brief Stores a planetary core center for body removal.
 		struct PlanetCoreTarget
 		{
 			glm::dvec3 center;
 		};
 
-		/**
-		 * @brief Tests a position against the fixed five-metre exclusion sphere of each planet.
-		 * @param position World-space position to test.
-		 * @param planets Snapshot of planetary core centers.
-		 * @return True when squared distance to any center is strictly less than 25 m².
-		 */
+		/// @brief Tests a position against the fixed five-metre exclusion sphere of each planet.
+		/// @param position World-space position to test.
+		/// @param planets Snapshot of planetary core centers.
+		/// @return True when squared distance to any center is strictly less than 25 m².
 		bool isInsideAnyPlanetCore(const glm::dvec3& position,
 			const DynamicArray<PlanetCoreTarget>& planets)
 		{
@@ -42,7 +38,7 @@ namespace danikk_space_engine
 
 	}
 
-	/** @brief Destroys loaded non-planet bodies whose origins enter a planet core. */
+	/// @brief Destroys loaded non-planet bodies whose origins enter a planet core.
 	void PhysicsSystem::destroyEntitiesInsidePlanetCore()
 	{
 		PROFILER_WATCH();

@@ -16,7 +16,7 @@ namespace danikk_space_engine
 		constexpr uint32 terrain_edits_magic = 0x44504544u;
 		constexpr uint32 terrain_edits_version = 3;
 
-		/** @brief Stores the signature and version used to validate a terrain-edit file. */
+		/// @brief Stores the signature and version used to validate a terrain-edit file.
 		struct TerrainEditsHeader
 		{
 			uint32 magic;
@@ -27,28 +27,28 @@ namespace danikk_space_engine
 			uint32 edit_count;
 		};
 
-		/** @brief Returns the save directory for the current default game. */
+		/// @brief Returns the save directory for the current default game.
 		std::filesystem::path saveRootDirectory()
 		{
 			return std::filesystem::path(danikk_framework::getExecutableDirectory().c_string())
 				/ "saves" / "default";
 		}
 
-		/** @brief Returns the terrain-edit path for one planet and procedural seed. */
+		/// @brief Returns the terrain-edit path for one planet and procedural seed.
 		std::filesystem::path terrainEditsFilePath(PlanetId planet_id, uint64 noise_seed)
 		{
 			return saveRootDirectory() / "planets" / std::to_string(planet_id) / "terrain"
 				/ ("edits_" + std::to_string(noise_seed) + ".bin");
 		}
 
-		/** @brief Returns the terrain-edit path used before saves were split by world body. */
+		/// @brief Returns the terrain-edit path used before saves were split by world body.
 		std::filesystem::path legacyTerrainEditsFilePath(PlanetId planet_id, uint64 noise_seed)
 		{
 			return saveRootDirectory() / "terrain"
 				/ ("edits_" + std::to_string(planet_id) + "_" + std::to_string(noise_seed) + ".bin");
 		}
 
-		/** @brief Returns the previous per-WorldBody path so existing worlds keep their edits. */
+		/// @brief Returns the previous per-WorldBody path so existing worlds keep their edits.
 		std::filesystem::path worldBodyTerrainEditsFilePath(PlanetId previous_body_id, uint64 noise_seed)
 		{
 			return saveRootDirectory() / "world_bodies" / std::to_string(previous_body_id) / "terrain"
@@ -56,7 +56,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @brief Loads and validates a planet's ordered terrain stamps and revision counter. */
+	/// @brief Loads and validates a planet's ordered terrain stamps and revision counter.
 	bool SaveSystem::loadPlanetTerrainEdits(PlanetId planet_id)
 	{
 		PlanetData* planet_data = getPlanetSystem().findPlanet(planet_id);
@@ -150,7 +150,7 @@ namespace danikk_space_engine
 		return true;
 	}
 
-	/** @brief Writes terrain-edit stamps field by field and logs path or write failures. */
+	/// @brief Writes terrain-edit stamps field by field and logs path or write failures.
 	void SaveSystem::savePlanetTerrainEdits(PlanetId planet_id)
 	{
 		const PlanetData* planet_data = getPlanetSystem().findPlanet(planet_id);

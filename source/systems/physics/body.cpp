@@ -13,14 +13,12 @@ namespace danikk_space_engine
 {
 	using namespace collision_internal;
 
-	/**
-	 * @brief Builds convex mesh proxies and resolves body pairs in four sequential passes.
-
-	 * Planet bodies and bodies without BuildParts are excluded. Each unordered
-	 * body pair is broadphase-tested by its aggregate radius, then each part pair
-	 * is tested by a bounding sphere and SAT. The Drag-held body has zero inverse
-	 * mass and inertia, so the other body receives the pair correction and impulse.
-	 */
+	/// @brief Builds convex mesh proxies and resolves body pairs in four sequential passes.
+	///
+	/// Planet bodies and bodies without BuildParts are excluded. Each unordered
+	/// body pair is broadphase-tested by its aggregate radius, then each part pair
+	/// is tested by a bounding sphere and SAT. The Drag-held body has zero inverse
+	/// mass and inertia, so the other body receives the pair correction and impulse.
 	void PhysicsSystem::resolveBodyCollisions()
 	{
 		PROFILER_WATCH();

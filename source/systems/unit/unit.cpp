@@ -35,7 +35,7 @@ namespace danikk_space_engine
 
 	namespace
 	{
-		/** @brief Ensures storage contains a tactical group for every configured faction. */
+		/// @brief Ensures storage contains a tactical group for every configured faction.
 		void ensureUnitGroupCount(DynamicArray<UnitGroup>& groups, size_t faction_count)
 		{
 			while(groups.size() > faction_count) groups.resize(groups.size() - 1);
@@ -47,7 +47,7 @@ namespace danikk_space_engine
 			}
 		}
 
-		/** @brief Removes agent entries whose human was destroyed or replaced. */
+		/// @brief Removes agent entries whose human was destroyed or replaced.
 		void pruneUnitAgents(UnitGroup& group)
 		{
 			for(size_t i = 0; i < group.agents.size();)
@@ -63,7 +63,7 @@ namespace danikk_space_engine
 
 	}
 
-	/** @brief Resolves a registered live human and its point slot. */
+	/// @brief Resolves a registered live human and its point slot.
 	bool unit_system_internal::getActiveUnit(UnitAgentState& agent, HumanData*& human)
 	{
 		if(!agent.enabled) return false;
@@ -86,7 +86,7 @@ namespace danikk_space_engine
 		delete impl;
 	}
 
-	/** @brief Shares hostile fire with the threatened faction as fresh attacker intel. */
+	/// @brief Shares hostile fire with the threatened faction as fresh attacker intel.
 	void UnitSystem::reportAttack(HumanId attacker_human_id, HumanId victim_human_id)
 	{
 		PROFILER_WATCH();
@@ -134,7 +134,7 @@ namespace danikk_space_engine
 		group.attack_reported_this_tick = true;
 	}
 
-	/** @brief Updates each faction group's perception and orders for the current world tick. */
+	/// @brief Updates each faction group's perception and orders for the current world tick.
 	void UnitSystem::tick()
 	{
 		PROFILER_WATCH();
@@ -163,7 +163,7 @@ namespace danikk_space_engine
 		// Vulkan unit indicators and activity labels will be drawn from current unit state.
 	}
 
-	/** @copydoc UnitSystem::collectNearbyHumanIds */
+	/// @copydoc UnitSystem::collectNearbyHumanIds
 	void UnitSystem::collectNearbyHumanIds(WorldBodyId body_id, const glm::dvec3& center,
 		double half_extent, DynamicArray<HumanId>& result) const
 	{
@@ -171,14 +171,14 @@ namespace danikk_space_engine
 			impl->spatial_index, body_id, center, half_extent, result);
 	}
 
-	/** @copydoc UnitSystem::collectHumanIds */
+	/// @copydoc UnitSystem::collectHumanIds
 	void UnitSystem::collectHumanIds(DynamicArray<HumanId>& human_ids,
 		DynamicArray<WorldBodyId>& body_ids) const
 	{
 		unit_system_internal::collectHumanIds(impl->spatial_index, human_ids, body_ids);
 	}
 
-	/** @brief Registers a human in the tactical group associated with its current faction. */
+	/// @brief Registers a human in the tactical group associated with its current faction.
 	void UnitSystem::registerAgent(HumanId human_id, bool enabled)
 	{
 		PROFILER_WATCH();
@@ -201,7 +201,7 @@ namespace danikk_space_engine
 		group.agents.push(static_cast<UnitAgentState&&>(agent));
 	}
 
-	/** @brief Reads the registered unit's current movement target for its order indicator. */
+	/// @brief Reads the registered unit's current movement target for its order indicator.
 	bool UnitSystem::getMoveTarget(HumanId human_id,
 		uint64 generation_id, glm::dvec3& target_world) const
 	{
@@ -217,7 +217,7 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	/** @brief Reads the current hierarchical state for a registered live unit. */
+	/// @brief Reads the current hierarchical state for a registered live unit.
 	bool UnitSystem::getState(HumanId human_id, uint64 generation_id,
 		UnitGlobalState& global_state, UnitSubstate& substate) const
 	{
@@ -234,7 +234,7 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	/** @copydoc UnitSystem::reset */
+	/// @copydoc UnitSystem::reset
 	void UnitSystem::reset()
 	{
 		impl->groups.clear();

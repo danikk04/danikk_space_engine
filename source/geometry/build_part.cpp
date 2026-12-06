@@ -7,14 +7,12 @@ namespace danikk_space_engine
 		BuildPartGeometry build_part_geometries[static_cast<size_t>(BuildPartShape::count)];
 		bool build_part_geometry_initialized[static_cast<size_t>(BuildPartShape::count)]{};
 
-		/**
-		 * @brief Appends a triangle and flips its winding when its normal points toward the origin.
-		 * @param triangles Output triangle list.
-		 * @param positions Shape vertex positions used to determine the outward direction.
-		 * @param a First vertex index.
-		 * @param b Second vertex index.
-		 * @param c Third vertex index.
-		 */
+		/// @brief Appends a triangle and flips its winding when its normal points toward the origin.
+		/// @param triangles Output triangle list.
+		/// @param positions Shape vertex positions used to determine the outward direction.
+		/// @param a First vertex index.
+		/// @param b Second vertex index.
+		/// @param c Third vertex index.
 		void addOutwardTriangle(
 			DynamicArray<CubeTriangle>& triangles,
 			const DynamicArray<vec3>& positions,
@@ -30,7 +28,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc getBuildPartGeometry */
+	/// @copydoc getBuildPartGeometry
 	const BuildPartGeometry& getBuildPartGeometry(BuildPartShape shape)
 	{
 		const size_t index = static_cast<size_t>(shape);
@@ -68,7 +66,7 @@ namespace danikk_space_engine
 		return geometry;
 	}
 
-	/** @copydoc generateBuildPartGeometry */
+	/// @copydoc generateBuildPartGeometry
 	void generateBuildPartGeometry(
 		BuildPartShape shape,
 		DynamicArray<vec3>& positions,
@@ -81,7 +79,7 @@ namespace danikk_space_engine
 		for(const CubeTriangle& triangle : geometry.triangles) triangles.push(triangle);
 	}
 
-	/** @copydoc createBuildPartRotation */
+	/// @copydoc createBuildPartRotation
 	mat4 createBuildPartRotation(const vec3& requested_up)
 	{
 		vec3 up = requested_up;

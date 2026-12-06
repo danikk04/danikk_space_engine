@@ -119,7 +119,7 @@ namespace danikk_space_engine
 		updateCameraSurfaceFrame();
 	}
 
-	/** @copydoc ControllerSystem::updateCameraSurfaceFrame */
+	/// @copydoc ControllerSystem::updateCameraSurfaceFrame
 	void ControllerSystem::updateCameraSurfaceFrame()
 	{
 		CameraSystem& camera = getCameraSystem();
@@ -192,14 +192,12 @@ namespace danikk_space_engine
 		}
 	}
 
-	/**
-	 * @brief Polls local input, updates controller settings, and dispatches world action actions.
-	 *
-	 * Ctrl-wheel changes camera speed. For BuildPart actions, Shift-wheel selects the dimension
-	 * axis and the unmodified wheel rotates placement; for human actions, the wheel changes group
-	 * columns, Shift-wheel changes rows, and Alt-wheel changes the selected human. Number keys select hotbar slots, while mouse input
-	 * drives selection, world actions, and drag actions.
-	 */
+	/// @brief Polls local input, updates controller settings, and dispatches world action actions.
+	///
+	/// Ctrl-wheel changes camera speed. For BuildPart actions, Shift-wheel selects the dimension
+	/// axis and the unmodified wheel rotates placement; for human actions, the wheel changes group
+	/// columns, Shift-wheel changes rows, and Alt-wheel changes the selected human. Number keys select hotbar slots, while mouse input
+	/// drives selection, world actions, and drag actions.
 	void ControllerSystem::tick()
 	{
 		PROFILER_WATCH();

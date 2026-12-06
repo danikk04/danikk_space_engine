@@ -11,7 +11,7 @@ namespace danikk_space_engine
 		bool item_catalog_loaded = false;
 	}
 
-	/** @brief Initializes the concrete item catalog. */
+	/// @brief Initializes the concrete item catalog.
 	void loadItemCatalog()
 	{
 		ItemDefinition& mg42 = item_definitions[item_definition_ids::mg42];
@@ -22,7 +22,7 @@ namespace danikk_space_engine
 		item_catalog_loaded = true;
 	}
 
-	/** @brief Returns a projectile definition after validating its ID. */
+	/// @brief Returns a projectile definition after validating its ID.
 	const ProjectileDefinition& getProjectileDefinition(ProjectileDefinitionId id)
 	{
 		if(id == projectile_definition_ids::none || id >= sizeof(projectile_definitions) / sizeof(projectile_definitions[0]))
@@ -30,7 +30,7 @@ namespace danikk_space_engine
 		return projectile_definitions[id];
 	}
 
-	/** @brief Returns a loaded concrete item definition after validating catalog state and ID. */
+	/// @brief Returns a loaded concrete item definition after validating catalog state and ID.
 	const ItemDefinition& getItemDefinition(ItemDefinitionId id)
 	{
 		if(!item_catalog_loaded) formatFatalError("Item catalog has not been loaded");
@@ -39,7 +39,7 @@ namespace danikk_space_engine
 		return item_definitions[id];
 	}
 
-	/** @brief Returns weapon parameters after checking that the definition is a weapon. */
+	/// @brief Returns weapon parameters after checking that the definition is a weapon.
 	const WeaponItemParameters& getWeaponItemParameters(ItemDefinitionId id)
 	{
 		const ItemDefinition& definition = getItemDefinition(id);

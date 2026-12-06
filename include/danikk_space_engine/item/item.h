@@ -5,13 +5,13 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Randomly deflects a direction by at most the requested angle. */
+	/// @brief Randomly deflects a direction by at most the requested angle.
 	vec3 applyAngularSpread(const vec3& direction, float spread_degrees);
-	/** @brief Uses the category callback for a nonempty inventory stack. */
+	/// @brief Uses the category callback for a nonempty inventory stack.
 	bool useItem(HumanId owner_human_id, InventorySlot& slot);
-	/** @brief Invokes the item's category equip callback. */
+	/// @brief Invokes the item's category equip callback.
 	bool equipItem(HumanId owner_human_id, ItemDefinitionId id);
-	/** @brief Invokes the item's category unequip callback. */
+	/// @brief Invokes the item's category unequip callback.
 	bool unequipItem(HumanId owner_human_id, ItemDefinitionId id);
-	/** @brief Dispatches the category draw callback with the supplied transform. */
+	/// @brief Dispatches the category draw callback with the supplied transform.
 }

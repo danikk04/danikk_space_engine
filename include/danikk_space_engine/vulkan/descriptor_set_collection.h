@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns a descriptor layout, pool, and one descriptor set for each in-flight frame. */
+	/// @brief Owns a descriptor layout, pool, and one descriptor set for each in-flight frame.
 	class DescriptorSetCollection
 	{
 	public:
@@ -22,8 +22,8 @@ namespace danikk_space_engine
 		void shutdown();
 
 	private:
-		VkDescriptorSetLayout layout = VK_NULL_HANDLE; 	/** Layout shared by the per-frame descriptor sets. */
-		VkDescriptorPool pool = VK_NULL_HANDLE; 	/** Allocator owning both descriptor sets. */
-		VkDescriptorSet sets[2] = {}; 	/** Descriptor sets indexed by the in-flight frame. */
+		VkDescriptorSetLayout layout = VK_NULL_HANDLE; ///< Layout shared by the per-frame descriptor sets.
+		VkDescriptorPool pool = VK_NULL_HANDLE; ///< Allocator owning both descriptor sets.
+		VkDescriptorSet sets[2] = {}; ///< Descriptor sets indexed by the in-flight frame.
 	};
 }

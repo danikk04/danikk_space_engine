@@ -1,8 +1,8 @@
 #include <cstring>
 
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/render/vulkan_context.h>
-#include <danikk_space_engine/render/texture_2d.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
+#include <danikk_space_engine/vulkan/texture_2d.h>
 
 namespace danikk_space_engine
 {

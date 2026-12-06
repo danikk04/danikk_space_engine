@@ -26,19 +26,17 @@ namespace danikk_space_engine
 			human_skin_ids::marisa_kirisame,
 			human_skin_ids::tsumi_bukuro};
 
-		/** @brief Keeps Tsumi-bukuro in the pirate faction and other spawn choices in the player faction. */
+		/// @brief Keeps Tsumi-bukuro in the pirate faction and other spawn choices in the player faction.
 		FactionId getHumanSpawnFaction(HumanSkinId skin_id)
 		{
 			return skin_id == human_skin_ids::tsumi_bukuro
 				? base_faction_ids::pirates : base_faction_ids::player;
 		}
 
-		/**
-		 * @brief Restores the captured human's ground-follow setting and clears drag state.
-		 * @param controller Controller state whose human capture fields are reset.
-		 * If the captured slot is still active and still represents a human, its
-		 * saved follow_ground value is restored before the IDs and distance are reset.
-		 */
+		/// @brief Restores the captured human's ground-follow setting and clears drag state.
+		/// @param controller Controller state whose human capture fields are reset.
+		/// If the captured slot is still active and still represents a human, its
+		/// saved follow_ground value is restored before the IDs and distance are reset.
 		void clearHumanDrag(ControllerSystem& controller)
 		{
 			if(HumanData* human = getHumanSystem().findHuman(controller.dragged_human_id))
@@ -48,16 +46,14 @@ namespace danikk_space_engine
 			controller.dragged_human_followed_ground = true;
 		}
 
-		/**
-		 * @brief Creates an NPC slightly above a valid surface hit with a body-relative up axis.
-
-		 * @param hit Raycast result used to find the owning body and spawn location.
-		 * Planet up is radial from the body center; other bodies use the hit normal.
-		 * Hits with an invalid normal or a slope facing away from the chosen up axis
-		 * are rejected. The hit must satisfy dot(up, local_normal) >= 0.5; the
-		 * human's feet are placed 0.02 m above the hit before createNpc() offsets
-		 * its center by half the configured height.
-		 */
+		/// @brief Creates an NPC slightly above a valid surface hit with a body-relative up axis.
+		///
+		/// @param hit Raycast result used to find the owning body and spawn location.
+		/// Planet up is radial from the body center; other bodies use the hit normal.
+		/// Hits with an invalid normal or a slope facing away from the chosen up axis
+		/// are rejected. The hit must satisfy dot(up, local_normal) >= 0.5; the
+		/// human's feet are placed 0.02 m above the hit before createNpc() offsets
+		/// its center by half the configured height.
 		void spawnHumanAtHit(const RaycastHit& hit,
 			HumanSkinId skin_id, FactionId faction_id)
 		{
@@ -204,23 +200,21 @@ namespace danikk_space_engine
 		return WorldActionResult();
 	}
 
-	/**
-	 * @brief Captures the nearest ray-hit human capsule and moves its point in front of the camera.
-	 * @param controller Local controller storing the dragged human IDs and distance.
-	 * @param hit Nearest surface raycast hit, used to prevent selecting a human through geometry.
-	 * @param enabled Whether the unified Drag action should process a human capture.
-	 * @param mouse_down Whether the left mouse button is down.
-	 * @param mouse_pressed Whether the left mouse button was pressed this frame.
-	 * @param mouse_released Whether the left mouse button was released this frame.
-	 * @param scroll_delta Wheel movement changes distance only while Alt is held.
-	 * @param alt_pressed Enables wheel distance adjustment.
-	 * On press, capsule intersections are considered only when closer than the
-	 * surface hit. While captured, ground-follow is disabled and the human point
-	 * moves to the camera-relative target.
-	 * Alt-wheel multiplies the retained distance by 1.2 per wheel unit and clamps
-	 * it to 0.5–10,000 world units. Releasing the button or disabling this action
-	 * restores the ground-follow value saved when capture began.
-	 */
+	/// @brief Captures the nearest ray-hit human capsule and moves its point in front of the camera.
+	/// @param controller Local controller storing the dragged human IDs and distance.
+	/// @param hit Nearest surface raycast hit, used to prevent selecting a human through geometry.
+	/// @param enabled Whether the unified Drag action should process a human capture.
+	/// @param mouse_down Whether the left mouse button is down.
+	/// @param mouse_pressed Whether the left mouse button was pressed this frame.
+	/// @param mouse_released Whether the left mouse button was released this frame.
+	/// @param scroll_delta Wheel movement changes distance only while Alt is held.
+	/// @param alt_pressed Enables wheel distance adjustment.
+	/// On press, capsule intersections are considered only when closer than the
+	/// surface hit. While captured, ground-follow is disabled and the human point
+	/// moves to the camera-relative target.
+	/// Alt-wheel multiplies the retained distance by 1.2 per wheel unit and clamps
+	/// it to 0.5–10,000 world units. Releasing the button or disabling this action
+	/// restores the ground-follow value saved when capture began.
 	void WorldActionSystem::tickHumanDrag(ControllerSystem& controller,
 		const RaycastHit& hit, bool enabled, bool mouse_down, bool mouse_pressed,
 		bool mouse_released, float scroll_delta, bool alt_pressed)

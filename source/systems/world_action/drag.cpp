@@ -17,9 +17,7 @@ namespace danikk_space_engine
 	{
 		constexpr WorldBodyId no_dragged_body = static_cast<WorldBodyId>(-1);
 
-		/**
-		 * @brief Checks whether the body is eligible for the drag tool and has loaded geometry.
-		 */
+		/// @brief Checks whether the body is eligible for the drag tool and has loaded geometry.
 		bool canDragWorldBody(const WorldBodyId body_id)
 		{
 			if(!getWorldBodySystem().isWorldBodyActive(body_id))
@@ -39,9 +37,7 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/**
-		 * @brief Clears drag.
-		 */
+		/// @brief Clears drag.
 		void clearDrag(ControllerSystem& controller)
 		{
 			controller.dragged_world_body_id = no_dragged_body;
@@ -50,25 +46,23 @@ namespace danikk_space_engine
 		}
 	}
 
-	/**
-	 * @brief Updates capture, distance, and rotation when the unified Drag action targets a WorldBody.
-	 * @param controller Local controller storing the captured body and local hit offset.
-	 * @param hit Current raycast hit used to begin capture on a mouse press.
-	 * @param enabled Whether the unified Drag action should process a WorldBody capture.
-	 * @param mouse_down Whether the left mouse button is down.
-	 * @param mouse_pressed Whether the left mouse button was pressed this frame.
-	 * @param mouse_released Whether the left mouse button was released this frame.
-	 * @param scroll_delta Wheel movement supplied while the mouse button is held.
-	 * @param alt_pressed Changes wheel input from rotation to grab-distance adjustment.
-	 * @param cursor_delta Mouse displacement used to rotate around camera-relative axes.
-	 * On capture, stores the hit point relative to the body. The body origin is
-	 * recomputed after rotation or distance changes so that the captured local
-	 * point remains on the camera ray. Planet bodies and the body owning the camera
-	 * are ineligible. Alt-wheel scales grab distance by 1.2 per wheel unit and
-	 * clamps it to 0.5–10,000 world units.
-	 * Normal wheel input rotates the body; Alt-wheel changes grab distance, and mouse movement
-	 * rotates around camera-relative axes.
-	 */
+	/// @brief Updates capture, distance, and rotation when the unified Drag action targets a WorldBody.
+	/// @param controller Local controller storing the captured body and local hit offset.
+	/// @param hit Current raycast hit used to begin capture on a mouse press.
+	/// @param enabled Whether the unified Drag action should process a WorldBody capture.
+	/// @param mouse_down Whether the left mouse button is down.
+	/// @param mouse_pressed Whether the left mouse button was pressed this frame.
+	/// @param mouse_released Whether the left mouse button was released this frame.
+	/// @param scroll_delta Wheel movement supplied while the mouse button is held.
+	/// @param alt_pressed Changes wheel input from rotation to grab-distance adjustment.
+	/// @param cursor_delta Mouse displacement used to rotate around camera-relative axes.
+	/// On capture, stores the hit point relative to the body. The body origin is
+	/// recomputed after rotation or distance changes so that the captured local
+	/// point remains on the camera ray. Planet bodies and the body owning the camera
+	/// are ineligible. Alt-wheel scales grab distance by 1.2 per wheel unit and
+	/// clamps it to 0.5–10,000 world units.
+	/// Normal wheel input rotates the body; Alt-wheel changes grab distance, and mouse movement
+	/// rotates around camera-relative axes.
 	void WorldActionSystem::tickWorldBodyDrag(
 		ControllerSystem& controller,
 		const RaycastHit& hit,

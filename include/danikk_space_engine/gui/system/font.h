@@ -1,7 +1,7 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/render/texture_2d.h>
+#include <danikk_space_engine/vulkan/texture_2d.h>
 
 namespace danikk_space_engine
 {
@@ -14,7 +14,7 @@ namespace danikk_space_engine
 		float advance_px = 0.0f;
 	};
 
-	/** @brief A sampled glyph image and its sorted codepoint-to-UV table. */
+	/// @brief A sampled glyph image and its sorted codepoint-to-UV table.
 	class FontAtlas
 	{
 	public:
@@ -24,11 +24,11 @@ namespace danikk_space_engine
 		const Texture2D& getTexture() const;
 
 	private:
-		Texture2D texture; 		/** GPU image holding this atlas's glyph pixels. */
-		DynamicArray<FontGlyph> glyphs; 	/** Sorted glyph metadata for codepoint lookup. */
+		Texture2D texture; ///< GPU image holding this atlas's glyph pixels.
+		DynamicArray<FontGlyph> glyphs; ///< Sorted glyph metadata for codepoint lookup.
 	};
 
-	/** @brief Owns the atlas set used to render a font. */
+	/// @brief Owns the atlas set used to render a font.
 	class Font
 	{
 	public:
@@ -40,6 +40,6 @@ namespace danikk_space_engine
 		bool findGlyph(uint32 codepoint, uint32& atlas_index, const FontGlyph*& glyph) const;
 
 	private:
-		DynamicArray<FontAtlas> atlases; 	/** Atlas pages owned by this font. */
+		DynamicArray<FontAtlas> atlases; ///< Atlas pages owned by this font.
 	};
 }

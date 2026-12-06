@@ -10,14 +10,14 @@ namespace danikk_space_engine
 {
 	struct PlanetTerrainEdits;
 
-	/** @brief One edit reference held by the octree node containing its full bounds. */
+	/// @brief One edit reference held by the octree node containing its full bounds.
 	struct PlanetTerrainEditReference
 	{
 		PlanetTerrainEditId edit_id = 0;
 		uint64 order = 0;
 	};
 
-	/** @brief Orders spatially indexed edit references by their insertion order. */
+	/// @brief Orders spatially indexed edit references by their insertion order.
 	struct PlanetTerrainEditReferenceOrderLess
 	{
 		bool operator()(const PlanetTerrainEditReference& left,
@@ -27,7 +27,7 @@ namespace danikk_space_engine
 	struct PlanetTerrainEditPointIterator;
 	struct PlanetTerrainEditRayIterator;
 
-	/** @brief Range of edits whose influence spheres contain a queried point. */
+	/// @brief Range of edits whose influence spheres contain a queried point.
 	struct PlanetTerrainEditPointRange
 	{
 		const PlanetTerrainEdits* owner = nullptr;
@@ -38,7 +38,7 @@ namespace danikk_space_engine
 		PlanetTerrainEditPointIterator end() const;
 	};
 
-	/** @brief Iterates point-affecting edits in their original application order. */
+	/// @brief Iterates point-affecting edits in their original application order.
 	struct PlanetTerrainEditPointIterator
 	{
 		const PlanetTerrainEditPointRange* range = nullptr;
@@ -55,7 +55,7 @@ namespace danikk_space_engine
 		void advance();
 	};
 
-	/** @brief Range of edits whose influence spheres intersect a bounded ray. */
+	/// @brief Range of edits whose influence spheres intersect a bounded ray.
 	struct PlanetTerrainEditRayRange
 	{
 		const PlanetTerrainEdits* owner = nullptr;
@@ -68,7 +68,7 @@ namespace danikk_space_engine
 		PlanetTerrainEditRayIterator end() const;
 	};
 
-	/** @brief Iterates ray-intersecting edits in their original application order. */
+	/// @brief Iterates ray-intersecting edits in their original application order.
 	struct PlanetTerrainEditRayIterator
 	{
 		const PlanetTerrainEditRayRange* range = nullptr;

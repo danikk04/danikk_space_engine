@@ -41,18 +41,16 @@ namespace danikk_space_engine
 			return north * (sea_radius + camera_altitude);
 		}
 
-		/**
-		 * @brief Finds a deterministic camera sample just below the surface in solid terrain.
-		 * @param planet_id Planet whose persisted terrain edits are loaded for sampling.
-		 * @param planet_settings Radius, seed, and protected core settings for the scalar field.
-		 * @param camera_position Receives the first qualifying world-body-local position.
-		 * @return True when a sample is found; false when the planet is too small or
-		 *         all tested radial directions lack the required solid depth.
-		 * Scans a bounded depth below the edited heightmap in ten fixed directions.
-		 * Starting from each direction's actual surface avoids scanning from a
-		 * planet-wide edit radius, while the depth limit prevents a cave opening from
-		 * triggering millions of expensive density samples toward the core.
-		 */
+		/// @brief Finds a deterministic camera sample just below the surface in solid terrain.
+		/// @param planet_id Planet whose persisted terrain edits are loaded for sampling.
+		/// @param planet_settings Radius, seed, and protected core settings for the scalar field.
+		/// @param camera_position Receives the first qualifying world-body-local position.
+		/// @return True when a sample is found; false when the planet is too small or
+		/// all tested radial directions lack the required solid depth.
+		/// Scans a bounded depth below the edited heightmap in ten fixed directions.
+		/// Starting from each direction's actual surface avoids scanning from a
+		/// planet-wide edit radius, while the depth limit prevents a cave opening from
+		/// triggering millions of expensive density samples toward the core.
 		bool findGroundCameraPosition(
 			PlanetId planet_id,
 			const PlanetSettings& planet_settings,
@@ -107,13 +105,11 @@ namespace danikk_space_engine
 		}
 	}
 
-	/**
-	 * @brief Clears the world data and builds Earth with its camera and local controller.
-
-	 * Creates the configured Earth body and PlanetSystem record, then binds the camera
-	 * directly to a body-local position. The camera's requested spawn mode comes
-	 * from Settings; a failed underground search warns and uses the sky spawn.
-	 */
+	/// @brief Clears the world data and builds Earth with its camera and local controller.
+	///
+	/// Creates the configured Earth body and PlanetSystem record, then binds the camera
+	/// directly to a body-local position. The camera's requested spawn mode comes
+	/// from Settings; a failed underground search warns and uses the sky spawn.
 	void startBaseScenario()
 	{
 		getWorldBodySystem().destroyAllWorldBodies();

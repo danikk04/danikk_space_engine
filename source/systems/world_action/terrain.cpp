@@ -8,12 +8,10 @@
 
 namespace danikk_space_engine
 {
-	/**
-	 * @brief Applies a six-metre-radius stone fill or terrain cut to a planet hit.
-	 * @param action Terrain action; only extrude and erase are recognized.
-	 * @param hit Raycast result defining the triangle-centered edit.
-	 * @return Empty selection result; misses, non-planet bodies, and unsupported actions do nothing.
-	 */
+	/// @brief Applies a six-metre-radius stone fill or terrain cut to a planet hit.
+	/// @param action Terrain action; only extrude and erase are recognized.
+	/// @param hit Raycast result defining the triangle-centered edit.
+	/// @return Empty selection result; misses, non-planet bodies, and unsupported actions do nothing.
 	static WorldActionResult applyTerrainTool(const RaycastHit& hit,
 		MaterialId material_id, const char* action_name)
 	{

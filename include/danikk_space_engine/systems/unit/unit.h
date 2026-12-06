@@ -7,7 +7,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Strategic state shared by the registered units of one faction. */
+	/// @brief Strategic state shared by the registered units of one faction.
 	enum class UnitGlobalState : uint8
 	{
 		war,
@@ -15,7 +15,7 @@ namespace danikk_space_engine
 		rest
 	};
 
-	/** @brief Current task within a unit's strategic state. */
+	/// @brief Current task within a unit's strategic state.
 	enum class UnitSubstate : uint8
 	{
 		pursuit,
@@ -27,54 +27,52 @@ namespace danikk_space_engine
 		idle
 	};
 
-	/**
-	 * @brief Owns faction-scoped unit groups, their tactical memory, and assigned orders.
-	 *
-	 * The implementation data is private to the unit-system module and lives for the
-	 * lifetime of the process-wide system singleton.
-	 */
+	/// @brief Owns faction-scoped unit groups, their tactical memory, and assigned orders.
+	///
+	/// The implementation data is private to the unit-system module and lives for the
+	/// lifetime of the process-wide system singleton.
 	class UnitSystem
 	{
 	public:
-		/** @brief Opaque storage for per-faction unit-group data. */
+		/// @brief Opaque storage for per-faction unit-group data.
 		struct Impl;
 
 	private:
-		/** @brief Owned implementation containing all group and tactical state. */
+		/// @brief Owned implementation containing all group and tactical state.
 		Impl* impl = nullptr;
 
 
 	public:
-		/** @brief Resets unit groups and logs subsystem initialization. */
+		/// @brief Resets unit groups and logs subsystem initialization.
 		void init();
-		/** @brief Resets unit groups and logs subsystem shutdown. */
+		/// @brief Resets unit groups and logs subsystem shutdown.
 		void shutdown();
 		UnitSystem();
 		~UnitSystem();
 		UnitSystem(const UnitSystem&) = delete;
 		UnitSystem& operator=(const UnitSystem&) = delete;
 
-		/** @brief Runs perception, chooses each faction group's mode, then dispatches its behavior. */
+		/// @brief Runs perception, chooses each faction group's mode, then dispatches its behavior.
 		void tick();
-		/** @brief Draws selection rings, order markers, and activity labels. */
+		/// @brief Draws selection rings, order markers, and activity labels.
 		void render() const;
-		/** @brief Records hostile fire as fresh tactical information for the victim's faction. */
+		/// @brief Records hostile fire as fresh tactical information for the victim's faction.
 		void reportAttack(HumanId attacker_id, HumanId victim_id);
-		/** @brief Adds or updates a human in the group associated with its faction. */
+		/// @brief Adds or updates a human in the group associated with its faction.
 		void registerAgent(HumanId human_id, bool enabled = true);
-		/** @brief Gets a live unit's assigned movement target. */
+		/// @brief Gets a live unit's assigned movement target.
 		bool getMoveTarget(HumanId human_id, uint64 generation_id,
 			glm::dvec3& target_world) const;
-		/** @brief Gets a registered unit's current hierarchical tactical state. */
+		/// @brief Gets a registered unit's current hierarchical tactical state.
 		bool getState(HumanId human_id, uint64 generation_id,
 			UnitGlobalState& global_state, UnitSubstate& substate) const;
-		/** @brief Collects human slots in a body-local box using the current adaptive spatial tree. */
+		/// @brief Collects human slots in a body-local box using the current adaptive spatial tree.
 		void collectNearbyHumanIds(WorldBodyId body_id, const glm::dvec3& center,
 			double half_extent, DynamicArray<HumanId>& result) const;
-		/** @brief Copies indexed human component IDs and their owning bodies for spatial systems. */
+		/// @brief Copies indexed human component IDs and their owning bodies for spatial systems.
 		void collectHumanIds(DynamicArray<HumanId>& human_ids,
 			DynamicArray<WorldBodyId>& body_ids) const;
-		/** @brief Clears all faction groups when the coordinator resets or shuts down the world. */
+		/// @brief Clears all faction groups when the coordinator resets or shuts down the world.
 		void reset();
 	};
 

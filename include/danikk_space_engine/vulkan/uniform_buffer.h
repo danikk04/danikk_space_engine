@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns one host-visible uniform buffer for each of the two in-flight frames. */
+	/// @brief Owns one host-visible uniform buffer for each of the two in-flight frames.
 	class UniformBuffer
 	{
 	public:
@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		void shutdown();
 
 	private:
-		VkBuffer buffers[2] = {}; 	/** Per-frame uniform buffers. */
-		VkDeviceMemory memories[2] = {}; 	/** Host-visible allocations backing each uniform buffer. */
+		VkBuffer buffers[2] = {}; ///< Per-frame uniform buffers.
+		VkDeviceMemory memories[2] = {}; ///< Host-visible allocations backing each uniform buffer.
 	};
 }

@@ -7,14 +7,14 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Stable human identity paired with its generation token. */
+	/// @brief Stable human identity paired with its generation token.
 	struct UnitTarget
 	{
 		HumanId human_id = static_cast<HumanId>(-1);
 		uint64 generation_id = 0;
 	};
 
-	/** @brief One live human's identity and body-local position in the sparse unit index. */
+	/// @brief One live human's identity and body-local position in the sparse unit index.
 	struct UnitSpatialEntry
 	{
 		UnitTarget target;
@@ -22,11 +22,11 @@ namespace danikk_space_engine::unit_system_internal
 		glm::dvec3 position = glm::dvec3(0.0);
 	};
 
-	/** @brief Flat unit identity list used by UnitSpatialIndex nearby queries. */
+	/// @brief Flat unit identity list used by UnitSpatialIndex nearby queries.
 	struct UnitSpatialIndex
 	{ DynamicArray<UnitSpatialEntry> entries; };
 
-	/** @brief Current action values assigned by the unit system to one human. */
+	/// @brief Current action values assigned by the unit system to one human.
 	struct UnitOrder
 	{
 		bool has_move_target = false;
@@ -41,7 +41,7 @@ namespace danikk_space_engine::unit_system_internal
 		bool should_fire = false;
 		ItemDefinitionId fire_item_definition_id = static_cast<ItemDefinitionId>(-1);
 
-		/** @brief Clears actions and invalidates any current target. */
+		/// @brief Clears actions and invalidates any current target.
 		void clear()
 		{
 			has_move_target = false;
@@ -56,7 +56,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	};
 
-	/** @brief Central AI state and current order for one registered human. */
+	/// @brief Central AI state and current order for one registered human.
 	struct UnitAgentState
 	{
 		HumanId human_id = static_cast<HumanId>(-1);
@@ -69,7 +69,7 @@ namespace danikk_space_engine::unit_system_internal
 		UnitOrder order;
 	};
 
-	/** @brief One faction's report that a hostile unit was seen. */
+	/// @brief One faction's report that a hostile unit was seen.
 	struct UnitSighting
 	{
 		FactionId faction_id = static_cast<FactionId>(-1);
@@ -86,7 +86,7 @@ namespace danikk_space_engine::unit_system_internal
 		bool visibility_checked_this_tick = false;
 	};
 
-	/** @brief A remembered hostile contact location used by battle reconnaissance. */
+	/// @brief A remembered hostile contact location used by battle reconnaissance.
 	struct UnitSearchLocation
 	{
 		WorldBodyId body_id = static_cast<WorldBodyId>(-1);
@@ -97,14 +97,14 @@ namespace danikk_space_engine::unit_system_internal
 		bool is_corpse = false;
 	};
 
-	/** @brief Kind of remembered location assigned by battle or work behavior. */
+	/// @brief Kind of remembered location assigned by battle or work behavior.
 	enum class UnitSearchTaskType : uint8
 	{
 		lost_contact,
 		corpse_recovery
 	};
 
-	/** @brief Tick-local candidate data reused while assigning one faction's search tasks. */
+	/// @brief Tick-local candidate data reused while assigning one faction's search tasks.
 	struct UnitSearchCandidate
 	{
 		HumanId human_id = static_cast<HumanId>(-1);
@@ -116,7 +116,7 @@ namespace danikk_space_engine::unit_system_internal
 		bool assigned_to_search = false;
 	};
 
-	/** @brief Persistent dispersal position and scan phase for one battle recon unit. */
+	/// @brief Persistent dispersal position and scan phase for one battle recon unit.
 	struct UnitPostCombatAssignment
 	{
 		HumanId human_id = static_cast<HumanId>(-1);
@@ -127,18 +127,18 @@ namespace danikk_space_engine::unit_system_internal
 		uint32 next_scan_timestamp_ms = 0;
 	};
 
-	/** @brief Per-faction tactical memory, agents, and behavior scratch storage. */
+	/// @brief Per-faction tactical memory, agents, and behavior scratch storage.
 	struct UnitGroup
 	{
 		FactionId faction_id = static_cast<FactionId>(-1);
 		DynamicArray<UnitSighting> known_sightings;
 		DynamicArray<UnitAgentState> agents;
 		DynamicArray<UnitSearchLocation> search_locations;
-		/** @brief Reusable temporary storage with pointers valid only during task assignment. */
+		/// @brief Reusable temporary storage with pointers valid only during task assignment.
 		DynamicArray<UnitSearchCandidate> search_candidates;
-		/** @brief Stable dispersal destinations and scan phases during battle reconnaissance. */
+		/// @brief Stable dispersal destinations and scan phases during battle reconnaissance.
 		DynamicArray<UnitPostCombatAssignment> post_combat_assignments;
-		/** @brief Group-wide time since any faction unit last saw or reported a hostile. */
+		/// @brief Group-wide time since any faction unit last saw or reported a hostile.
 		float time_since_enemy_visible = 0.0f;
 		bool enemy_seen_this_tick = false;
 		bool attack_reported_this_tick = false;
@@ -149,7 +149,7 @@ namespace danikk_space_engine::unit_system_internal
 
 namespace danikk_space_engine
 {
-	/** @brief Private storage owned by the UnitSystem singleton. */
+	/// @brief Private storage owned by the UnitSystem singleton.
 	struct UnitSystem::Impl
 	{
 		DynamicArray<unit_system_internal::UnitGroup> groups;

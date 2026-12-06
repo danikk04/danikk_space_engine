@@ -17,7 +17,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Resolves a body's current world-space position for a stored local search point. */
+	/// @brief Resolves a body's current world-space position for a stored local search point.
 	glm::dvec3 getSearchWorldPosition(const UnitSearchLocation& location)
 	{
 		if(!getWorldBodySystem().isWorldBodyActive(location.body_id)) return glm::dvec3(std::numeric_limits<double>::max());
@@ -25,7 +25,7 @@ namespace danikk_space_engine::unit_system_internal
 		return body.position + body.rotation * location.body_local_position;
 	}
 
-	/** @brief Checks nearby indexed humans and defers destruction of visible eligible corpses. */
+	/// @brief Checks nearby indexed humans and defers destruction of visible eligible corpses.
 	void inspectNearbyCorpses(const UnitGroup& system,
 		const glm::dvec3& search_position, const glm::dvec3& eye_position,
 		double search_radius_squared, WorldBodyId body_id, DynamicArray<HumanId>& pending_destruction)
@@ -64,7 +64,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Deletes visible allied or hostile corpses close to an inspected search location. */
+	/// @brief Deletes visible allied or hostile corpses close to an inspected search location.
 	void removeCorpsesAtSearchLocation(const UnitGroup& system,
 		const HumanData& inspector, const HumanState& inspector_component,
 		const UnitSearchLocation& location, const glm::dvec3& search_position,
@@ -79,7 +79,7 @@ namespace danikk_space_engine::unit_system_internal
 			search_radius_squared, location.body_id, pending_destruction);
 	}
 
-	/** @brief Assigns agents to the selected category of persistent search locations. */
+	/// @brief Assigns agents to the selected category of persistent search locations.
 	void assignSearchTasks(UnitGroup& system, UnitSearchTaskType task_type)
 	{
 		PROFILER_WATCH();

@@ -1,12 +1,12 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/render/shader.h>
+#include <danikk_space_engine/vulkan/shader.h>
 #include <vulkan/vulkan.h>
 
 namespace danikk_space_engine
 {
-	/** @brief Owns a graphics pipeline layout and pipeline for a compatible render pass. */
+	/// @brief Owns a graphics pipeline layout and pipeline for a compatible render pass.
 	class GraphicsPipeline
 	{
 	public:
@@ -25,8 +25,8 @@ namespace danikk_space_engine
 		bool isInitialized() const;
 
 	private:
-		VkDevice device;					/** Device used to create and destroy pipeline objects. */
-		VkPipelineLayout layout;				/** Layout for descriptor sets and push constants used by the pipeline. */
-		VkPipeline pipeline;					/** Immutable graphics pipeline state bound during drawing. */
+		VkDevice device; ///< Device used to create and destroy pipeline objects.
+		VkPipelineLayout layout; ///< Layout for descriptor sets and push constants used by the pipeline.
+		VkPipeline pipeline; ///< Immutable graphics pipeline state bound during drawing.
 	};
 }

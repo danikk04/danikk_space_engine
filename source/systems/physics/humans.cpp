@@ -19,9 +19,7 @@ namespace danikk_space_engine
 	{
 		constexpr double minimum_ground_normal_dot = 0.2;
 
-		/**
-		 * @brief Stores a human capsule’s world position, up axis, and dimensions for collision resolution.
-		 */
+		/// @brief Stores a human capsule’s world position, up axis, and dimensions for collision resolution.
 		struct HumanCollider
 		{
 			HumanId human_id;
@@ -36,7 +34,7 @@ namespace danikk_space_engine
 			glm::dquat world_to_body_rotation;
 		};
 
-		/** @brief Conservative world-space bounds used to prune collisions across bodies. */
+		/// @brief Conservative world-space bounds used to prune collisions across bodies.
 		struct HumanColliderBounds
 		{
 			HumanId slot_id;
@@ -45,7 +43,7 @@ namespace danikk_space_engine
 			glm::dvec3 maximum;
 		};
 
-		/** @brief Builds one collider on the stack from an active human. */
+		/// @brief Builds one collider on the stack from an active human.
 		bool getHumanCollider(HumanId human_id, HumanCollider& result)
 		{
 			HumanData* data = getHumanSystem().findHuman(human_id);
@@ -75,17 +73,15 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/**
-		 * @brief Computes closest points on two finite capsule-axis segments.
-		 * @param a0 Start of the first segment.
-		 * @param a1 End of the first segment.
-		 * @param b0 Start of the second segment.
-		 * @param b1 End of the second segment.
-		 * @param closest_a Receives the closest point on segment a.
-		 * @param closest_b Receives the closest point on segment b.
-		 * Handles two zero-length segments and either single degenerate segment,
-		 * then clamps the closest-point parameters to both finite segments.
-		 */
+		/// @brief Computes closest points on two finite capsule-axis segments.
+		/// @param a0 Start of the first segment.
+		/// @param a1 End of the first segment.
+		/// @param b0 Start of the second segment.
+		/// @param b1 End of the second segment.
+		/// @param closest_a Receives the closest point on segment a.
+		/// @param closest_b Receives the closest point on segment b.
+		/// Handles two zero-length segments and either single degenerate segment,
+		/// then clamps the closest-point parameters to both finite segments.
 		void closestSegmentPoints(const glm::dvec3& a0, const glm::dvec3& a1,
 			const glm::dvec3& b0, const glm::dvec3& b1,
 			glm::dvec3& closest_a, glm::dvec3& closest_b)
@@ -137,12 +133,10 @@ namespace danikk_space_engine
 			closest_b = b0 + direction_b * parameter_b;
 		}
 
-		/**
-		 * @brief Applies a world-space displacement to a human's point in its body's local frame.
-		 * @param human Collider record whose center and point position are updated.
-		 * @param world_delta Requested displacement in world coordinates.
-		 * @return True if the change survived rounding to the point's local coordinates.
-		 */
+		/// @brief Applies a world-space displacement to a human's point in its body's local frame.
+		/// @param human Collider record whose center and point position are updated.
+		/// @param world_delta Requested displacement in world coordinates.
+		/// @return True if the change survived rounding to the point's local coordinates.
 		bool moveHuman(HumanCollider& human, const glm::dvec3& world_delta)
 		{
 			const glm::dvec3 local_delta = glm::conjugate(human.world_to_body_rotation) * world_delta;
@@ -156,13 +150,11 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/**
-		 * @brief Uses a short downward raycast to lift a separated human back above nearby ground.
-		 * @param human Human capsule to check and possibly move.
-		 * The ray only queries the human's WorldBody. The hit normal must have at least
-		 * a 0.2 dot product with the human up axis. Only upward corrections from
-		 * 0.1 mm through 1 m are applied; this helper never snaps the human downward.
-		 */
+		/// @brief Uses a short downward raycast to lift a separated human back above nearby ground.
+		/// @param human Human capsule to check and possibly move.
+		/// The ray only queries the human's WorldBody. The hit normal must have at least
+		/// a 0.2 dot product with the human up axis. Only upward corrections from
+		/// 0.1 mm through 1 m are applied; this helper never snaps the human downward.
 		void restoreHumanGroundClearance(HumanCollider& human)
 		{
 			PROFILER_WATCH();
@@ -183,7 +175,7 @@ namespace danikk_space_engine
 			moveHuman(human, correction);
 		}
 
-		/** @brief Applies one capsule-pair positional correction and reports whether either human moved. */
+		/// @brief Applies one capsule-pair positional correction and reports whether either human moved.
 		bool resolveHumanPair(HumanCollider& a, HumanCollider& b)
 		{
 			const double maximum_distance = (a.height + b.height) * 0.5;
@@ -237,7 +229,7 @@ namespace danikk_space_engine
 			return corrected;
 		}
 
-		/** @brief Resolves cross-body capsule pairs using a sweep over conservative bounds. */
+		/// @brief Resolves cross-body capsule pairs using a sweep over conservative bounds.
 		bool resolveCrossBodyHumanPairs(const DynamicArray<HumanId>& human_slot_ids)
 		{
 			DynamicArray<HumanColliderBounds> bounds;
@@ -281,7 +273,7 @@ namespace danikk_space_engine
 
 	}
 
-	/** @brief Separates overlapping human capsules using the UnitSystem's adaptive spatial index. */
+	/// @brief Separates overlapping human capsules using the UnitSystem's adaptive spatial index.
 	void PhysicsSystem::resolveHumanCollisions()
 	{
 		PROFILER_WATCH();

@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Adds a uniformly sampled angular offset around a normalized direction. */
+	/// @brief Adds a uniformly sampled angular offset around a normalized direction.
 	vec3 applyAngularSpread(const vec3& direction, float spread_degrees)
 	{
 		const float direction_length = glm::length(direction);
@@ -20,7 +20,7 @@ namespace danikk_space_engine
 		return glm::normalize(forward * std::cos(angle) + offset * std::sin(angle));
 	}
 
-	/** @brief Dispatches stack use to its category callback when available. */
+	/// @brief Dispatches stack use to its category callback when available.
 	bool useItem(HumanId owner_human_id, InventorySlot& slot)
 	{
 		if(slot.isEmpty() || slot.count == 0) return false;
@@ -29,7 +29,7 @@ namespace danikk_space_engine
 		return category.use != nullptr && category.use(owner_human_id, slot, definition);
 	}
 
-	/** @brief Dispatches item equip to the category callback. */
+	/// @brief Dispatches item equip to the category callback.
 	bool equipItem(HumanId owner_human_id, ItemDefinitionId id)
 	{
 		const ItemDefinition& definition = getItemDefinition(id);
@@ -37,7 +37,7 @@ namespace danikk_space_engine
 		return category.equip != nullptr && category.equip(owner_human_id, definition);
 	}
 
-	/** @brief Dispatches item unequip to the category callback. */
+	/// @brief Dispatches item unequip to the category callback.
 	bool unequipItem(HumanId owner_human_id, ItemDefinitionId id)
 	{
 		const ItemDefinition& definition = getItemDefinition(id);

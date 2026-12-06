@@ -6,7 +6,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns BuildPart instances and updates their BuildObject's combined mesh state. */
+	/// @brief Owns BuildPart instances and updates their BuildObject's combined mesh state.
 	class BuildPartSystem
 	{
 		danikk_framework::DynamicSparseArray<BuildPart> build_parts;

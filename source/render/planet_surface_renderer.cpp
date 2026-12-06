@@ -3,7 +3,7 @@
 #include <cstddef>
 
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/render/vulkan_context.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/render/planet_surface_renderer.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/material/system.h>

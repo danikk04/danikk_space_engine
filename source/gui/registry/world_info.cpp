@@ -19,7 +19,7 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		/** @brief Appends a fixed two-decimal value using a dot regardless of the active locale. */
+		/// @brief Appends a fixed two-decimal value using a dot regardless of the active locale.
 		void appendGuiNumber(String& text, double value)
 		{
 			char buffer[64];
@@ -38,7 +38,7 @@ namespace danikk_space_engine
 			text.append(buffer, static_cast<size_t>(length));
 		}
 
-		/** @brief Appends three coordinates with slash separators and fixed dot-decimal formatting. */
+		/// @brief Appends three coordinates with slash separators and fixed dot-decimal formatting.
 		void appendGuiPosition(String& text, const glm::dvec3& position)
 		{
 			appendGuiNumber(text, position.x);
@@ -48,7 +48,7 @@ namespace danikk_space_engine
 			appendGuiNumber(text, position.z);
 		}
 
-		/** @brief Appends a localized label when its catalog entry is available. */
+		/// @brief Appends a localized label when its catalog entry is available.
 		void appendLocalizedText(String& text, LocalizationTextId text_id)
 		{
 			const char* value = getLocalizationSystem().getText(text_id);
@@ -65,7 +65,7 @@ namespace danikk_space_engine
 			uint32 health_samples = 0;
 		};
 
-		/** @brief Samples the selected living allied units for the summary panel. */
+		/// @brief Samples the selected living allied units for the summary panel.
 		SelectedUnitsSummary getSelectedUnitsSummary()
 		{
 			SelectedUnitsSummary summary;
@@ -96,7 +96,7 @@ namespace danikk_space_engine
 			return summary;
 		}
 
-		/** @brief Resolves the selected spawn skin to its localized display name. */
+		/// @brief Resolves the selected spawn skin to its localized display name.
 		LocalizationTextId getHumanSkinTextId(HumanSkinId skin_id)
 		{
 			switch(skin_id)
@@ -115,7 +115,7 @@ namespace danikk_space_engine
 
 	}
 
-	/** @brief Formats the selected action and its current placement parameters. */
+	/// @brief Formats the selected action and its current placement parameters.
 	String getWorldActionInfo(const ControllerSystem& controller)
 	{
 		String text;
@@ -164,7 +164,7 @@ namespace danikk_space_engine
 		return text;
 	}
 
-	/** @brief Writes the values shown in the debug overlay directly from their owning systems. */
+	/// @brief Writes the values shown in the debug overlay directly from their owning systems.
 	void writeWorldDebugInfo(const void*, String& text)
 	{
 		const glm::dvec3 camera_position = getCameraSystem().getWorldPosition();
@@ -234,7 +234,7 @@ namespace danikk_space_engine
 		appendGuiPosition(text, truncated_camera_position);
 	}
 
-	/** @brief Formats the selected allied-unit count and average health. */
+	/// @brief Formats the selected allied-unit count and average health.
 	void writeSelectedUnits(const void*, String& text)
 	{
 		const SelectedUnitsSummary summary = getSelectedUnitsSummary();
@@ -257,7 +257,7 @@ namespace danikk_space_engine
 		text << '%';
 	}
 
-	/** @brief Reports whether any selected living allied unit should show the panel. */
+	/// @brief Reports whether any selected living allied unit should show the panel.
 	bool hasSelectedUnits(const void*)
 	{
 		return getSelectedUnitsSummary().count > 0;
@@ -265,7 +265,7 @@ namespace danikk_space_engine
 
 
 
-	/** @brief Reads camera orientation and projection settings for catalog previews. */
+	/// @brief Reads camera orientation and projection settings for catalog previews.
 	void readPreviewCamera(const void* source, vec3& front, vec3& up, float& vertical_fov_degrees)
 	{
 		if(source == nullptr)

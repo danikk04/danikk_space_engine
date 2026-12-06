@@ -18,17 +18,13 @@ namespace danikk_space_engine
 	namespace
 	{
 
-		/**
-		 * @brief Pairs a planet body with its settings for collision checks.
-		 */
+		/// @brief Pairs a planet body with its settings for collision checks.
 		struct PlanetCollisionTarget
 		{
 			PlanetId planet_id;
 		};
 
-		/**
-		 * @brief Stores a candidate contact point, normal, and penetration for a body against terrain.
-		 */
+		/// @brief Stores a candidate contact point, normal, and penetration for a body against terrain.
 		struct SurfaceContact
 		{
 			glm::dvec3 local_point = glm::dvec3(0.0);
@@ -36,27 +32,23 @@ namespace danikk_space_engine
 			double penetration = 0.0;
 		};
 
-		/**
-		 * @brief Collects terrain contact candidates and reduces them to the contacts used by the solver.
-		 */
+		/// @brief Collects terrain contact candidates and reduces them to the contacts used by the solver.
 		struct SurfaceContactManifold
 		{
 			SurfaceContact contact;
 			uint32 support_point_count = 0;
 		};
 
-		/**
-		 * @brief Resolves BuildPart geometry penetration into a planet scalar field.
-		 * @param moving_body_id ID of the non-planet body that receives position and velocity corrections.
-		 * @param moving_body Body whose BuildParts are sampled.
-		 * @param mass_properties Approximate mass and scalar inertia for contact impulses.
-		 * @param target Planet body and scalar-field settings used for sampling.
-		 * For each mesh vertex inside terrain, estimates the field gradient with central
-		 * differences at one quarter of planet_voxel_size. Penetration is density
-		 * divided by gradient magnitude. Contacts deeper than two voxel sizes are
-		 * discarded; remaining contacts with normals having dot product >= 0.98
-		 * are grouped. Four positional and four velocity passes resolve the groups.
-		 */
+		/// @brief Resolves BuildPart geometry penetration into a planet scalar field.
+		/// @param moving_body_id ID of the non-planet body that receives position and velocity corrections.
+		/// @param moving_body Body whose BuildParts are sampled.
+		/// @param mass_properties Approximate mass and scalar inertia for contact impulses.
+		/// @param target Planet body and scalar-field settings used for sampling.
+		/// For each mesh vertex inside terrain, estimates the field gradient with central
+		/// differences at one quarter of planet_voxel_size. Penetration is density
+		/// divided by gradient magnitude. Contacts deeper than two voxel sizes are
+		/// discarded; remaining contacts with normals having dot product >= 0.98
+		/// are grouped. Four positional and four velocity passes resolve the groups.
 		void collideBodySurfaceWithPlanet(WorldBodyId moving_body_id,
 			WorldBody& moving_body,
 			const BodyMassProperties& mass_properties,
@@ -176,18 +168,16 @@ namespace danikk_space_engine
 			}
 		}
 
-		/**
-		 * @brief Tests a spherical fallback collider against the planet field and finds an outward normal.
-		 * @param planet Planet radius, seed, terrain edits, and core radius.
-		 * @param field_position Collider-center position in planet-local coordinates.
-		 * @param collider_radius Radius of the spherical fallback collider.
-		 * @param outward_direction Receives the normalized field-outward direction.
-		 * @param penetration Receives sampled density plus collider radius.
-		 * @return False when the resulting penetration is non-positive; true when
-		 *         the sphere overlaps the field. The normal is estimated from central
-		 *         differences at half a voxel, with radial and fixed-axis fallbacks
-		 *         for a degenerate gradient.
-		 */
+		/// @brief Tests a spherical fallback collider against the planet field and finds an outward normal.
+		/// @param planet Planet radius, seed, terrain edits, and core radius.
+		/// @param field_position Collider-center position in planet-local coordinates.
+		/// @param collider_radius Radius of the spherical fallback collider.
+		/// @param outward_direction Receives the normalized field-outward direction.
+		/// @param penetration Receives sampled density plus collider radius.
+		/// @return False when the resulting penetration is non-positive; true when
+		/// the sphere overlaps the field. The normal is estimated from central
+		/// differences at half a voxel, with radial and fixed-axis fallbacks
+		/// for a degenerate gradient.
 		bool getPlanetSurfaceContact(PlanetId planet_id,
 			const glm::dvec3& field_position,
 			double collider_radius, glm::dvec3& outward_direction, double& penetration)
@@ -226,13 +216,11 @@ namespace danikk_space_engine
 		}
 	}
 
-	/**
-	 * @brief Collects planets, then resolves each eligible body's scalar-field contacts.
-	 * A body with a positive collision radius and no active triangle mesh uses the
-	 * spherical fallback. Otherwise the body's BuildPart vertices are tested.
-	 * Planet bodies, bodies without BuildParts and a positive collision radius, and bodies with invalid mass
-	 * properties are skipped; planets remain static during contact resolution.
-	 */
+	/// @brief Collects planets, then resolves each eligible body's scalar-field contacts.
+	/// A body with a positive collision radius and no active triangle mesh uses the
+	/// spherical fallback. Otherwise the body's BuildPart vertices are tested.
+	/// Planet bodies, bodies without BuildParts and a positive collision radius, and bodies with invalid mass
+	/// properties are skipped; planets remain static during contact resolution.
 	void PhysicsSystem::resolvePlanetCollisions()
 	{
 		PROFILER_WATCH();

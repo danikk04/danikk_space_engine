@@ -13,11 +13,11 @@ namespace danikk_space_engine
 {
 	namespace
 	{
-		/** @brief Resolves a human by its independent HumanSystem identity. */
+		/// @brief Resolves a human by its independent HumanSystem identity.
 		HumanData* getHuman(HumanId human_id)
 		{ return getHumanSystem().findHuman(human_id); }
 
-		/** @brief Creates a projectile using weapon and owner parameters. */
+		/// @brief Creates a projectile using weapon and owner parameters.
 		bool useWeapon(HumanId owner_human_id, InventorySlot& slot, const ItemDefinition& definition)
 		{
 			if(!slot.is_equipped || slot.instance_state.weapon.cooldown > 0.0f
@@ -47,7 +47,7 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/** @brief Poses a human's arms to hold a firearm. */
+		/// @brief Poses a human's arms to hold a firearm.
 		bool equipWeapon(HumanId owner_human_id, const ItemDefinition&)
 		{
 			HumanState* human = getHuman(owner_human_id);
@@ -56,7 +56,7 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/** @brief Restores a human's relaxed arm pose after unequipping a firearm. */
+		/// @brief Restores a human's relaxed arm pose after unequipping a firearm.
 		bool unequipWeapon(HumanId owner_human_id, const ItemDefinition&)
 		{
 			HumanState* human = getHuman(owner_human_id);
@@ -72,7 +72,7 @@ namespace danikk_space_engine
 		};
 	}
 
-	/** @brief Returns a category table entry or stops on an invalid category ID. */
+	/// @brief Returns a category table entry or stops on an invalid category ID.
 	const ItemCategoryDefinition& getItemCategoryDefinition(ItemCategoryId id)
 	{
 		if(id >= item_category_ids::count) formatFatalError("Invalid item category ID %", id);

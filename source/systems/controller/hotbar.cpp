@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @copydoc ControllerSystem::selectHotbarSlot */
+	/// @copydoc ControllerSystem::selectHotbarSlot
 	void ControllerSystem::selectHotbarSlot(uint32 slot_index)
 	{
 		if(slot_index >= 36)
@@ -14,7 +14,7 @@ namespace danikk_space_engine
 		active_action_id = hotbar_action_ids[slot_index];
 	}
 
-	/** @copydoc ControllerSystem::selectWorldAction */
+	/// @copydoc ControllerSystem::selectWorldAction
 	void ControllerSystem::selectWorldAction(WorldActionId entry_id)
 	{
 		WorldActionSystem::getAction(entry_id);
@@ -22,7 +22,7 @@ namespace danikk_space_engine
 		active_action_id = entry_id;
 	}
 
-	/** @copydoc ControllerSystem::getActiveAction */
+	/// @copydoc ControllerSystem::getActiveAction
 	const WorldActionDefinition& ControllerSystem::getActiveAction() const
 	{
 		return WorldActionSystem::getAction(active_action_id);

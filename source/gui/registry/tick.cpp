@@ -11,14 +11,12 @@
 namespace danikk_space_engine
 {
 
-	/**
-	 * @brief Refreshes the one-second memory sample and appends each debug value on its own line.
-	 *
-	 * A zero memory reading is formatted as unavailable. The camera coordinates
-	 * are truncated to two decimal places before formatting. The completed
-	 * framework String replaces the label text once after all fields are appended. Values are
-	 * ordered as FPS/TPS and RAM, followed by the game-provided debug values.
-	 */
+	/// @brief Refreshes the one-second memory sample and appends each debug value on its own line.
+	///
+	/// A zero memory reading is formatted as unavailable. The camera coordinates
+	/// are truncated to two decimal places before formatting. The completed
+	/// framework String replaces the label text once after all fields are appended. Values are
+	/// ordered as FPS/TPS and RAM, followed by the game-provided debug values.
 	void GUIRegistry::tick()
 	{
 		PROFILER_WATCH();

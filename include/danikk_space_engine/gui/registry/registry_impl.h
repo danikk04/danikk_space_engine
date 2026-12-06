@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief GUI registry state, styling, and live bindings hidden behind GUIRegistry's implementation. */
+	/// @brief GUI registry state, styling, and live bindings hidden behind GUIRegistry's implementation.
 	struct GUIRegistryImpl
 	{
 		gui_detail::MessageLog message_log;

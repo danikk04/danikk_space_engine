@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Runs target selection, contact investigation, and battle reconnaissance. */
+	/// @brief Runs target selection, contact investigation, and battle reconnaissance.
 	void tickBattle(UnitGroup& group)
 	{
 		PROFILER_WATCH();

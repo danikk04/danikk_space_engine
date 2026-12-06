@@ -12,18 +12,18 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Child links for one cell in a 3D octree. */
+	/// @brief Child links for one cell in a 3D octree.
 	template<typename node_index_t = std::uint32_t>
 	struct OctreeNode
 	{
-		/** @brief Sentinel used for missing child and root indices. */
+		/// @brief Sentinel used for missing child and root indices.
 		static constexpr node_index_t invalid_node_index = static_cast<node_index_t>(-1);
 
-		/** @brief Indices of the eight child nodes, or invalid_node_index for an absent child. */
+		/// @brief Indices of the eight child nodes, or invalid_node_index for an absent child.
 		node_index_t child_indices[8] = {
 			invalid_node_index, invalid_node_index, invalid_node_index, invalid_node_index,
 			invalid_node_index, invalid_node_index, invalid_node_index, invalid_node_index};
-		/** @brief Whether any child octant has been allocated. */
+		/// @brief Whether any child octant has been allocated.
 		bool hasChildren() const
 		{
 			for(node_index_t child_node_index : child_indices)
@@ -37,7 +37,7 @@ namespace danikk_space_engine
 		}
 	};
 
-	/** @brief Sparse node storage and topology addressed by node indices. */
+	/// @brief Sparse node storage and topology addressed by node indices.
 	template<typename node_t, typename node_index_t = std::uint32_t>
 	class Octree
 	{
@@ -50,7 +50,7 @@ namespace danikk_space_engine
 		static constexpr NodeIndex invalid_node_index = OctreeNode<NodeIndex>::invalid_node_index;
 		static constexpr std::size_t maximum_iterator_depth = 128;
 
-		/** @brief Depth-first iterator over allocated nodes, carrying depth in its traversal stack. */
+		/// @brief Depth-first iterator over allocated nodes, carrying depth in its traversal stack.
 		class Iterator
 		{
 			struct Frame
@@ -115,7 +115,7 @@ namespace danikk_space_engine
 				return frames.data()[frame_count - 1].node_index;
 			}
 
-			/** @brief Returns the parent slot index, or the invalid index for the root. */
+			/// @brief Returns the parent slot index, or the invalid index for the root.
 			NodeIndex parentIndex() const
 			{
 				if(frames.size() < 2)
@@ -125,7 +125,7 @@ namespace danikk_space_engine
 				return frames.data()[frames.size() - 2].node_index;
 			}
 
-			/** @brief Returns the current node's octant in its parent, or 8 for the root. */
+			/// @brief Returns the current node's octant in its parent, or 8 for the root.
 			std::uint8_t childOctantIndex() const
 			{
 				if(frames.size() < 2)
@@ -154,7 +154,7 @@ namespace danikk_space_engine
 				return frames.data()[frame_count - 1].depth;
 			}
 
-			/** @brief Computes the current cell center from root geometry and octant path. */
+			/// @brief Computes the current cell center from root geometry and octant path.
 			glm::dvec3 center() const
 			{
 				if(tree == nullptr || frames.isEmpty())
@@ -212,7 +212,7 @@ namespace danikk_space_engine
 				return !(*this == other);
 			}
 
-			/** @brief Skips all descendants of the current node and continues at its next sibling. */
+			/// @brief Skips all descendants of the current node and continues at its next sibling.
 			void skipNode()
 			{
 				if(frames.isEmpty())
@@ -223,7 +223,7 @@ namespace danikk_space_engine
 				seekNext();
 			}
 
-			/** @brief Descends directly to one child and excludes its siblings from this traversal. */
+			/// @brief Descends directly to one child and excludes its siblings from this traversal.
 			bool descendToChild(std::uint8_t child_index)
 			{
 				if(frames.isEmpty() || child_index >= 8)
@@ -248,28 +248,28 @@ namespace danikk_space_engine
 			}
 		};
 
-		/** @brief Sparse node slots and topology, addressed by stable indices. */
+		/// @brief Sparse node slots and topology, addressed by stable indices.
 		danikk_framework::DynamicSparseArray<Node> nodes;
-		/** @brief Root node index, or invalid_node_index when the tree has no root. */
+		/// @brief Root node index, or invalid_node_index when the tree has no root.
 		NodeIndex root_index = invalid_node_index;
-		/** @brief Center of the current root cell, used to reconstruct all node centers. */
+		/// @brief Center of the current root cell, used to reconstruct all node centers.
 		glm::dvec3 root_center = glm::dvec3(0.0);
-		/** @brief Half extent of the current root cell, used to reconstruct all node bounds. */
+		/// @brief Half extent of the current root cell, used to reconstruct all node bounds.
 		double root_half_extent = 0.0;
 
-		/** @brief Starts a depth-first traversal at the current root. */
+		/// @brief Starts a depth-first traversal at the current root.
 		Iterator begin() const
 		{
 			return Iterator(this, false);
 		}
 
-		/** @brief Returns the depth-first traversal end sentinel. */
+		/// @brief Returns the depth-first traversal end sentinel.
 		Iterator end() const
 		{
 			return Iterator(this, true);
 		}
 
-		/** @brief Allocates an unoccupied node slot and returns its stable index. */
+		/// @brief Allocates an unoccupied node slot and returns its stable index.
 		NodeIndex allocateNode()
 		{
 			const std::size_t node_index = nodes.emplace();
@@ -285,7 +285,7 @@ namespace danikk_space_engine
 			return static_cast<NodeIndex>(node_index);
 		}
 
-		/** @brief Creates a root node if the tree is currently empty. */
+		/// @brief Creates a root node if the tree is currently empty.
 		NodeIndex createRoot(const glm::dvec3& center, double half_extent)
 		{
 			if(root_index != invalid_node_index)
@@ -301,7 +301,7 @@ namespace danikk_space_engine
 			return root_index;
 		}
 
-		/** @brief Creates all eight half-size children of a leaf node. */
+		/// @brief Creates all eight half-size children of a leaf node.
 		bool splitNode(NodeIndex parent_index)
 		{
 			if(!nodes.isOccupied(parent_index))
@@ -334,7 +334,7 @@ namespace danikk_space_engine
 			return true;
 		}
 
-		/** @brief Unlinks and frees a leaf node using its parent path from the iterator. */
+		/// @brief Unlinks and frees a leaf node using its parent path from the iterator.
 		bool eraseLeaf(NodeIndex node_index, NodeIndex parent_index, std::uint8_t child_octant_index)
 		{
 			if(!nodes.isOccupied(node_index) || nodes[node_index].hasChildren())
@@ -359,7 +359,7 @@ namespace danikk_space_engine
 			return nodes.erase(node_index);
 		}
 
-		/** @brief Wraps the current root in a sparse parent, preserving its octant. */
+		/// @brief Wraps the current root in a sparse parent, preserving its octant.
 		NodeIndex wrapRoot(const glm::dvec3& center, double half_extent,
 			std::uint8_t old_root_child_index)
 		{
@@ -380,7 +380,7 @@ namespace danikk_space_engine
 			return new_root_index;
 		}
 
-		/** @brief Clears node storage and resets the root while retaining array capacity. */
+		/// @brief Clears node storage and resets the root while retaining array capacity.
 		void clear()
 		{
 			nodes.clear();

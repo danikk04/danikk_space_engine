@@ -1,8 +1,8 @@
 #pragma once
 
 #include <danikk_space_engine/default.h>
-#include <danikk_space_engine/render/graphics_pipeline.h>
-#include <danikk_space_engine/render/shader.h>
+#include <danikk_space_engine/vulkan/graphics_pipeline.h>
+#include <danikk_space_engine/vulkan/shader.h>
 #include <danikk_space_engine/gui/system/data.h>
 #include <vulkan/vulkan.h>
 
@@ -25,7 +25,7 @@ namespace danikk_space_engine
 	class GUIRenderer;
 	GUIRenderer& getGUIRenderer();
 
-	/** @brief Batches the visible GUI tree into a Vulkan draw for the current frame. */
+	/// @brief Batches the visible GUI tree into a Vulkan draw for the current frame.
 	class GUIRenderer
 	{
 		struct FrameVertexBuffer

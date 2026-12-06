@@ -14,7 +14,7 @@ namespace danikk_space_engine::unit_system_internal
 {
 	static constexpr uint32 sighting_timeout_ms = 8000;
 
-		/** @brief Adds or refreshes the investigation location associated with a lost target. */
+		/// @brief Adds or refreshes the investigation location associated with a lost target.
 		void rememberSearchLocation(UnitGroup& system, const UnitSighting& sighting, bool is_corpse = false)
 		{
 			for(UnitSearchLocation& location : system.search_locations)
@@ -34,7 +34,7 @@ namespace danikk_space_engine::unit_system_internal
 			location.is_corpse = is_corpse;
 			system.search_locations.push(location);
 		}
-		/** @brief Adds known dead faction members to the same post-combat inspection queue as lost contacts. */
+		/// @brief Adds known dead faction members to the same post-combat inspection queue as lost contacts.
 		void rememberFriendlyCorpseLocations(UnitGroup& system)
 		{
 			for(const HumanData& human : getHumanSystem().getHumans())
@@ -51,14 +51,14 @@ namespace danikk_space_engine::unit_system_internal
 				rememberSearchLocation(system, corpse_location, true);
 			}
 		}
-	/** @brief Checks whether a sighting timestamp is within the eight-second tactical memory window. */
+	/// @brief Checks whether a sighting timestamp is within the eight-second tactical memory window.
 	bool isRecentSighting(const UnitSighting& sighting)
 	{
 		return sighting.last_seen_timestamp_ms != 0
 			&& danikk_space_engine::getRuntime().getTimeStampMsTick() - sighting.last_seen_timestamp_ms <= sighting_timeout_ms;
 	}
 
-	/** @brief Checks that a cached target still identifies a living hostile human. */
+	/// @brief Checks that a cached target still identifies a living hostile human.
 	bool isValidEnemy(const UnitTarget& target, FactionId faction)
 	{
 		const HumanData* human = getHumanSystem().findHuman(target.human_id);
@@ -68,7 +68,7 @@ namespace danikk_space_engine::unit_system_internal
 			&& human->faction_id < getFactionSystem().size()
 			&& getFactionSystem().getRelation(faction, human->faction_id).type == FactionRelationType::hostile;
 	}
-	/** @brief Checks that a shared contact still names a living hostile human. */
+	/// @brief Checks that a shared contact still names a living hostile human.
 	bool isValidSighting(const UnitSighting& sighting)
 	{
 		if(sighting.faction_id >= getFactionSystem().size()) return false;
@@ -81,7 +81,7 @@ namespace danikk_space_engine::unit_system_internal
 		return target->damageable.getHealth() > 0.0f;
 	}
 
-	/** @brief Refreshes an existing faction contact or appends a newly observed target. */
+	/// @brief Refreshes an existing faction contact or appends a newly observed target.
 	void rememberSighting(UnitGroup& system, FactionId faction_id,
 		const UnitTarget& target, const glm::dvec3& position)
 	{
@@ -116,14 +116,14 @@ namespace danikk_space_engine::unit_system_internal
 		system.known_sightings.push(sighting);
 	}
 
-	/** @brief Removes one expired contact while preserving the remaining order. */
+	/// @brief Removes one expired contact while preserving the remaining order.
 	void removeSighting(DynamicArray<UnitSighting>& sightings, size_t index)
 	{
 		for(size_t i = index + 1; i < sightings.size(); ++i)
 			sightings[i - 1] = static_cast<UnitSighting&&>(sightings[i]);
 		sightings.resize(sightings.size() - 1);
 	}
-	/** @brief Records contacts that were lost, expires stale intelligence, and tracks visible corpses. */
+	/// @brief Records contacts that were lost, expires stale intelligence, and tracks visible corpses.
 	void updateTacticalMemory(UnitGroup& system)
 	{
 		PROFILER_WATCH();

@@ -16,12 +16,10 @@ namespace danikk_space_engine
 		// Vulkan environment rendering will set the atmospheric background and draw the sky.
 	}
 
-	/**
-	 * @brief Returns unavailable until a temperature provider is registered.
-	 * @param world_position Unused sample position.
-	 * @param world_time_seconds Unused simulation time.
-	 * @return Default sample with available false.
-	 */
+	/// @brief Returns unavailable until a temperature provider is registered.
+	/// @param world_position Unused sample position.
+	/// @param world_time_seconds Unused simulation time.
+	/// @return Default sample with available false.
 	TemperatureSample EnvironmentSystem::sampleTemperatureAt(
 		const glm::dvec3& world_position,
 		double world_time_seconds) const
@@ -31,12 +29,10 @@ namespace danikk_space_engine
 		return TemperatureSample{};
 	}
 
-	/**
-	 * @brief Returns unavailable until a radiation provider is registered.
-	 * @param world_position Unused sample position.
-	 * @param world_time_seconds Unused simulation time.
-	 * @return Default sample with available false.
-	 */
+	/// @brief Returns unavailable until a radiation provider is registered.
+	/// @param world_position Unused sample position.
+	/// @param world_time_seconds Unused simulation time.
+	/// @return Default sample with available false.
 	RadiationSample EnvironmentSystem::sampleRadiationAt(
 		const glm::dvec3& world_position,
 		double world_time_seconds) const
@@ -46,14 +42,12 @@ namespace danikk_space_engine
 		return RadiationSample{};
 	}
 
-	/**
-	 * @brief Adds the radial gravity contribution of every active planet component.
-	 * @param world_position Global position in double precision.
-	 * @return Summed acceleration vector in m/s². Outside a planet the configured
-	 *         surface magnitude follows inverse-square falloff; inside, magnitude is
-	 *         surface_gravity * radius / distance and therefore increases toward the
-	 *         center. Samples within 1e-6 units of a center are skipped.
-	 */
+	/// @brief Adds the radial gravity contribution of every active planet component.
+	/// @param world_position Global position in double precision.
+	/// @return Summed acceleration vector in m/s². Outside a planet the configured
+	/// surface magnitude follows inverse-square falloff; inside, magnitude is
+	/// surface_gravity * radius / distance and therefore increases toward the
+	/// center. Samples within 1e-6 units of a center are skipped.
 	glm::dvec3 EnvironmentSystem::sampleGravityAt(const glm::dvec3& world_position) const
 	{
 		glm::dvec3 gravity(0.0);

@@ -4,6 +4,6 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Applies group-wide battle entry and exit rules from current observations. */
+	/// @brief Applies group-wide battle entry and exit rules from current observations.
 	void updateGroupMode(UnitGroup&, float dt);
 }

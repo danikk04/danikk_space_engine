@@ -1,6 +1,6 @@
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/render/vulkan_context.h>
-#include <danikk_space_engine/render/graphics_pipeline.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
+#include <danikk_space_engine/vulkan/graphics_pipeline.h>
 
 namespace danikk_space_engine
 {

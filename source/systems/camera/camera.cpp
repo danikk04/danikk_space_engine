@@ -21,7 +21,7 @@ namespace danikk_space_engine
 	}
 	namespace
 	{
-		/** @brief Applies yaw to the camera's tangent-plane forward reference. */
+		/// @brief Applies yaw to the camera's tangent-plane forward reference.
 		vec3 getHorizontalHeading(const CameraSystem& camera)
 		{
 			const vec3 up = glm::normalize(camera.surface_up);
@@ -32,7 +32,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc CameraSystem::bind */
+	/// @copydoc CameraSystem::bind
 	void CameraSystem::bind(WorldBodyId new_body_id, const glm::dvec3& new_body_local_position)
 	{
 		if(new_body_id == static_cast<WorldBodyId>(-1)
@@ -52,7 +52,7 @@ namespace danikk_space_engine
 			near_clip_distance, far_clip_distance);
 	}
 
-	/** @copydoc CameraSystem::unbind */
+	/// @copydoc CameraSystem::unbind
 	void CameraSystem::unbind()
 	{
 		body_id = static_cast<WorldBodyId>(-1);
@@ -61,7 +61,7 @@ namespace danikk_space_engine
 			near_clip_distance, far_clip_distance);
 	}
 
-	/** @copydoc CameraSystem::setProjectionMode */
+	/// @copydoc CameraSystem::setProjectionMode
 	void CameraSystem::setProjectionMode(CameraProjectionMode mode,
 		float new_near_clip_distance, float new_far_clip_distance)
 	{
@@ -70,7 +70,7 @@ namespace danikk_space_engine
 		projection_far_clip_distance = new_far_clip_distance;
 	}
 
-	/** @copydoc CameraSystem::validateBinding */
+	/// @copydoc CameraSystem::validateBinding
 	void CameraSystem::validateBinding() const
 	{
 		if(body_id == static_cast<WorldBodyId>(-1)
@@ -80,21 +80,21 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc CameraSystem::getWorldBodyId */
+	/// @copydoc CameraSystem::getWorldBodyId
 	WorldBodyId CameraSystem::getWorldBodyId() const
 	{
 		validateBinding();
 		return body_id;
 	}
 
-	/** @copydoc CameraSystem::getBodyLocalPosition */
+	/// @copydoc CameraSystem::getBodyLocalPosition
 	const glm::dvec3& CameraSystem::getBodyLocalPosition() const
 	{
 		validateBinding();
 		return body_local_position;
 	}
 
-	/** @copydoc CameraSystem::getFront */
+	/// @copydoc CameraSystem::getFront
 	vec3 CameraSystem::getFront() const
 	{
 		validateBinding();
@@ -103,7 +103,7 @@ namespace danikk_space_engine
 		return glm::normalize(heading * cos(rotation.y) + up * sin(rotation.y));
 	}
 
-	/** @copydoc CameraSystem::getUp */
+	/// @copydoc CameraSystem::getUp
 	vec3 CameraSystem::getUp() const
 	{
 		const vec3 front = getFront();
@@ -114,13 +114,13 @@ namespace danikk_space_engine
 		return glm::normalize(vec3(roll_matrix * vec4(base_up, 0.0f)));
 	}
 
-	/** @copydoc CameraSystem::getRight */
+	/// @copydoc CameraSystem::getRight
 	vec3 CameraSystem::getRight() const
 	{
 		return glm::normalize(glm::cross(getFront(), getUp()));
 	}
 
-	/** @copydoc CameraSystem::getWorldPosition */
+	/// @copydoc CameraSystem::getWorldPosition
 	glm::dvec3 CameraSystem::getWorldPosition() const
 	{
 		validateBinding();
@@ -134,7 +134,7 @@ namespace danikk_space_engine
 			projection_near_clip_distance, projection_far_clip_distance);
 	}
 
-	/** @copydoc CameraSystem::moveBodyLocal */
+	/// @copydoc CameraSystem::moveBodyLocal
 	void CameraSystem::moveBodyLocal(const glm::dvec3& displacement)
 	{
 		validateBinding();

@@ -9,7 +9,7 @@ namespace danikk_space_engine::math
 {
 	namespace
 	{
-		/** @brief Hashes a signed lattice coordinate to a stable 32-bit value. */
+		/// @brief Hashes a signed lattice coordinate to a stable 32-bit value.
 		uint32_t hashLatticeCoordinate(std::int64_t x, std::int64_t y, std::int64_t z)
 		{
 			uint32_t hash = static_cast<uint32_t>(x) * 0x8DA6B343u;
@@ -24,7 +24,7 @@ namespace danikk_space_engine::math
 			return hash;
 		}
 
-		/** @brief Computes one attenuated simplex-corner contribution. */
+		/// @brief Computes one attenuated simplex-corner contribution.
 		double simplexCornerContribution(const glm::dvec3& offset,
 			std::int64_t x, std::int64_t y, std::int64_t z)
 		{
@@ -41,25 +41,21 @@ namespace danikk_space_engine::math
 		}
 	}
 
-	/**
-	 * @brief Mixes the low 32 bits of lattice coordinates into a deterministic value in [-1, 1].
-	 * @param x Lattice X coordinate.
-	 * @param y Lattice Y coordinate.
-	 * @param z Lattice Z coordinate.
-	 * Coordinate products are combined with XOR and passed through a 32-bit avalanche
-	 * hash, then mapped from the unsigned integer range to approximately [-1, 1].
-	 */
+	/// @brief Mixes the low 32 bits of lattice coordinates into a deterministic value in [-1, 1].
+	/// @param x Lattice X coordinate.
+	/// @param y Lattice Y coordinate.
+	/// @param z Lattice Z coordinate.
+	/// Coordinate products are combined with XOR and passed through a 32-bit avalanche
+	/// hash, then mapped from the unsigned integer range to approximately [-1, 1].
 	double latticeNoise3D(std::int64_t x, std::int64_t y, std::int64_t z)
 	{
 		const uint32_t hash = hashLatticeCoordinate(x, y, z);
 		return static_cast<double>(hash) / std::numeric_limits<uint32_t>::max() * 2.0 - 1.0;
 	}
 
-	/**
-	 * @brief Computes 3D value noise by quintic-weighted interpolation of eight lattice samples.
-	 * @param position Position in noise space.
-	 * @return Smooth interpolation of the cell's corner values.
-	 */
+	/// @brief Computes 3D value noise by quintic-weighted interpolation of eight lattice samples.
+	/// @param position Position in noise space.
+	/// @return Smooth interpolation of the cell's corner values.
 	double valueNoise3D(const glm::dvec3& position)
 	{
 		const std::int64_t x0 = static_cast<std::int64_t>(std::floor(position.x));
@@ -80,11 +76,9 @@ namespace danikk_space_engine::math
 		return linearInterpolate(z00, z01, z);
 	}
 
-	/**
-	 * @brief Evaluates 3D simplex gradient noise using the four corners of a tetrahedral cell.
-	 * @param position Position in noise space.
-	 * @return Smooth deterministic simplex value, scaled to approximately [-1, 1].
-	 */
+	/// @brief Evaluates 3D simplex gradient noise using the four corners of a tetrahedral cell.
+	/// @param position Position in noise space.
+	/// @return Smooth deterministic simplex value, scaled to approximately [-1, 1].
 	double simplexNoise3D(const glm::dvec3& position)
 	{
 		constexpr double skew_factor = 1.0 / 3.0;
@@ -151,14 +145,12 @@ namespace danikk_space_engine::math
 		return value * 32.0;
 	}
 
-	/**
-	 * @brief Accumulates finer value-noise octaves with geometric amplitude decay.
-	 * @param position Base sample position.
-	 * @param octave_count Number of octaves to sum.
-	 * @param persistence Amplitude multiplier between adjacent octaves.
-	 * @return Weighted sum divided by the accumulated amplitude, or zero when no
-	 *         positive amplitude was accumulated.
-	 */
+	/// @brief Accumulates finer value-noise octaves with geometric amplitude decay.
+	/// @param position Base sample position.
+	/// @param octave_count Number of octaves to sum.
+	/// @param persistence Amplitude multiplier between adjacent octaves.
+	/// @return Weighted sum divided by the accumulated amplitude, or zero when no
+	/// positive amplitude was accumulated.
 	double fractalNoise3D(const glm::dvec3& position, uint8 octave_count, double persistence)
 	{
 		double result = 0.0;
@@ -175,14 +167,12 @@ namespace danikk_space_engine::math
 		return amplitude_sum > 0.0 ? result / amplitude_sum : 0.0;
 	}
 
-	/**
-	 * @brief Accumulates normalized simplex octaves with geometric frequency and amplitude growth.
-	 * @param position Base sample position.
-	 * @param octave_count Number of octaves to sum.
-	 * @param persistence Amplitude multiplier per octave.
-	 * @param lacunarity Frequency multiplier per octave.
-	 * @return Weighted simplex sum normalized by total amplitude.
-	 */
+	/// @brief Accumulates normalized simplex octaves with geometric frequency and amplitude growth.
+	/// @param position Base sample position.
+	/// @param octave_count Number of octaves to sum.
+	/// @param persistence Amplitude multiplier per octave.
+	/// @param lacunarity Frequency multiplier per octave.
+	/// @return Weighted simplex sum normalized by total amplitude.
 	double fractalSimplexNoise3D(const glm::dvec3& position, uint8 octave_count,
 		double persistence, double lacunarity)
 	{

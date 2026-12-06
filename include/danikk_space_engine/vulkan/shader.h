@@ -6,7 +6,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns a shader module, loading packaged SPIR-V or compiling linked development sources. */
+	/// @brief Owns a shader module, loading packaged SPIR-V or compiling linked development sources.
 	class Shader
 	{
 	public:
@@ -30,7 +30,7 @@ namespace danikk_space_engine
 		void preprocessShaderFile(const String& source_path, String& output,
 			DynamicArray<String>& once_paths, DynamicArray<String>& include_stack) const;
 
-		VkDevice device;					/** Device used to create and destroy this shader module. */
-		VkShaderModule module;				/** One compiled shader module, independent of pipeline stage. */
+		VkDevice device; ///< Device used to create and destroy this shader module.
+		VkShaderModule module; ///< One compiled shader module, independent of pipeline stage.
 	};
 }

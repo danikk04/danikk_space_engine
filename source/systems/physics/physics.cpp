@@ -7,13 +7,11 @@ namespace danikk_space_engine
 	void PhysicsSystem::init() { danikk_framework::formatLogInfo("Init PhysicsSystem"); }
 	void PhysicsSystem::shutdown() { danikk_framework::formatLogInfo("Shutdown PhysicsSystem"); }
 
-	/**
-	 * @brief Executes the physics stages in their fixed per-tick order.
-	 * Runs integration, core removal, planet contacts, body-to-body contacts,
-	 * and human separation. Since core removal follows integration, bodies and
-	 * bodies that cross the exclusion radius are released before contact
-	 * resolution in this tick.
-	 */
+	/// @brief Executes the physics stages in their fixed per-tick order.
+	/// Runs integration, core removal, planet contacts, body-to-body contacts,
+	/// and human separation. Since core removal follows integration, bodies and
+	/// bodies that cross the exclusion radius are released before contact
+	/// resolution in this tick.
 	void PhysicsSystem::tick()
 	{
 		PROFILER_WATCH();

@@ -27,7 +27,7 @@ namespace danikk_space_engine::unit_system_internal
 		}
 	}
 
-	/** @brief Ages and prunes faction intelligence, then performs the scheduled NPC visibility raycasts. */
+	/// @brief Ages and prunes faction intelligence, then performs the scheduled NPC visibility raycasts.
 	void updatePerception(UnitGroup& system, const UnitSpatialIndex& spatial_index)
 	{
 		PROFILER_WATCH();

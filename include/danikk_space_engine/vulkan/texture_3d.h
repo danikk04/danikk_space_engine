@@ -6,7 +6,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns a sampled Vulkan 3D image and its sampler. */
+	/// @brief Owns a sampled Vulkan 3D image and its sampler.
 	class Texture3D
 	{
 	public:
@@ -34,20 +34,20 @@ namespace danikk_space_engine
 		VkFormat getFormat() const;
 
 	private:
-		VkDevice device; 			/** Logical device used to create and release the image resources. */
-		VkImage image; 			/** Vulkan image containing the volume texels. */
-		VkDeviceMemory memory; 		/** Device-local allocation bound to the image. */
-		VkImageView view; 			/** 3D image view used by shader descriptors. */
-		VkSampler sampler; 			/** Filtering and address modes used to sample the volume. */
-		uint32 width; 			/** Volume width in texels. */
-		uint32 height; 			/** Volume height in texels. */
-		uint32 depth; 			/** Volume depth in texels. */
-		VkFormat format; 			/** Pixel format used to create the image and view. */
+		VkDevice device; ///< Logical device used to create and release the image resources.
+		VkImage image; ///< Vulkan image containing the volume texels.
+		VkDeviceMemory memory; ///< Device-local allocation bound to the image.
+		VkImageView view; ///< 3D image view used by shader descriptors.
+		VkSampler sampler; ///< Filtering and address modes used to sample the volume.
+		uint32 width; ///< Volume width in texels.
+		uint32 height; ///< Volume height in texels.
+		uint32 depth; ///< Volume depth in texels.
+		VkFormat format; ///< Pixel format used to create the image and view.
 		struct UploadAllocation
 		{
-			VkBuffer buffer; 		/** Staging buffer referenced by a pending frame command buffer. */
-			VkDeviceMemory memory; 	/** Staging memory kept alive until its frame fence signals. */
+			VkBuffer buffer; ///< Staging buffer referenced by a pending frame command buffer.
+			VkDeviceMemory memory; ///< Staging memory kept alive until its frame fence signals.
 		};
-		danikk_framework::DynamicArray<UploadAllocation> frame_uploads[2]; 	/** Per-frame staging allocations awaiting safe release. */
+		danikk_framework::DynamicArray<UploadAllocation> frame_uploads[2]; ///< Per-frame staging allocations awaiting safe release.
 	};
 }

@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Runs available work assignments, currently post-combat corpse recovery. */
+	/// @brief Runs available work assignments, currently post-combat corpse recovery.
 	void tickWork(UnitGroup& group)
 	{
 		PROFILER_WATCH();

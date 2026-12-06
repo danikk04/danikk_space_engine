@@ -11,7 +11,7 @@ namespace danikk_space_engine
 {
 	inline constexpr WorldActionId no_world_action = 0;
 
-	/** @brief Result returned by a world action; reserved for future selection changes. */
+	/// @brief Result returned by a world action; reserved for future selection changes.
 	struct WorldActionResult
 	{
 	};
@@ -22,44 +22,44 @@ namespace danikk_space_engine
 		bool, bool, bool, float, bool, const vec2&);
 	using WorldActionCameraHandler = bool(*)(const ControllerSystem&, bool, bool);
 
-	/** @brief Display metadata for one category in the world-action menu. */
+	/// @brief Display metadata for one category in the world-action menu.
 	struct WorldActionCategoryDefinition
 	{
-		/** @brief Localization key for the category label displayed in the menu. */
+		/// @brief Localization key for the category label displayed in the menu.
 		LocalizationTextId text_id = LocalizationTextId::category_all;
 	};
 
-	/** @brief Callback and display metadata for one selectable world action. */
+	/// @brief Callback and display metadata for one selectable world action.
 	struct WorldActionDefinition
 	{
-		/** @brief Menu category containing this action. */
+		/// @brief Menu category containing this action.
 		WorldActionCategoryId category_id = 0;
-		/** @brief Localization key for the action label shown in the menu and hotbar. */
+		/// @brief Localization key for the action label shown in the menu and hotbar.
 		LocalizationTextId text_id = LocalizationTextId::action_none;
-		/** @brief Action callback; null marks the inert action at index zero. */
+		/// @brief Action callback; null marks the inert action at index zero.
 		WorldActionHandler handler = nullptr;
-		/** @brief Optional callback for action-specific input processing. */
+		/// @brief Optional callback for action-specific input processing.
 		WorldActionInputHandler input = nullptr;
-		/** @brief Optional callback for continuous action behavior. */
+		/// @brief Optional callback for continuous action behavior.
 		WorldActionTickHandler tick = nullptr;
-		/** @brief Optional callback indicating ownership of camera input. */
+		/// @brief Optional callback indicating ownership of camera input.
 		WorldActionCameraHandler camera = nullptr;
 	};
 
-	/** @brief Body-local placement data shared by BuildPart execution and its world preview. */
+	/// @brief Body-local placement data shared by BuildPart execution and its world preview.
 	struct BuildPartPlacement
 	{
-		/** @brief World-space center of the proposed BuildPart. */
+		/// @brief World-space center of the proposed BuildPart.
 		glm::dvec3 world_position = glm::dvec3(0.0);
-		/** @brief Body-local orientation stored on the BuildPart. */
+		/// @brief Body-local orientation stored on the BuildPart.
 		mat4 body_local_rotation = mat4(1.0f);
-		/** @brief World-space orientation used to render the placement preview. */
+		/// @brief World-space orientation used to render the placement preview.
 		mat4 world_rotation = mat4(1.0f);
-		/** @brief Existing body to attach to, or invalid when placement creates a new body. */
+		/// @brief Existing body to attach to, or invalid when placement creates a new body.
 		WorldBodyId body_id = static_cast<WorldBodyId>(-1);
-		/** @brief BuildObject receiving the new part, or invalid when placement creates one. */
+		/// @brief BuildObject receiving the new part, or invalid when placement creates one.
 		BuildObjectId build_object_id = static_cast<BuildObjectId>(-1);
-		/** @brief Hit BuildPart used as the local grid reference; not a structural parent. */
+		/// @brief Hit BuildPart used as the local grid reference; not a structural parent.
 		BuildPartId reference_build_part_id = static_cast<BuildPartId>(-1);
 	};
 }

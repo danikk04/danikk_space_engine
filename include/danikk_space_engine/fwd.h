@@ -3,14 +3,10 @@
 namespace danikk_space_engine
 {
 
-	/**
-	 * @brief Provides the legacy object transform, shape, and collision interface.
-	 */
+	/// @brief Provides the legacy object transform, shape, and collision interface.
 	class GameObject;
 
-	/**
-	 * @brief Owns player input, selection, tools, and the currently controlled point.
-	 */
+	/// @brief Owns player input, selection, tools, and the currently controlled point.
 	class ControllerSystem;
 
 	class WorldBodySystem;
@@ -21,56 +17,44 @@ namespace danikk_space_engine
 	class UnitSystem;
 
 
-	/** @brief Runtime configuration and streaming state for one planet. */
+	/// @brief Runtime configuration and streaming state for one planet.
 	struct PlanetData;
 
-	/** @brief Owns planet state and provides terrain queries and streaming. */
+	/// @brief Owns planet state and provides terrain queries and streaming.
 	class PlanetSystem;
 	class WorldActionSystem;
 
-	/** @brief Owns world-save paths and persistent data serialization. */
+	/// @brief Owns world-save paths and persistent data serialization.
 	class SaveSystem;
 
-	/** @brief Concrete item metadata referenced by item-category callbacks. */
+	/// @brief Concrete item metadata referenced by item-category callbacks.
 	struct ItemDefinition;
 
-	/**
-	 * @brief Computes environmental fields at a world position.
-	 */
+	/// @brief Computes environmental fields at a world position.
 	class EnvironmentSystem;
 
-	/**
-	 * @brief Integrates world body motion and resolves physical collisions.
-	 */
+	/// @brief Integrates world body motion and resolves physical collisions.
 	class PhysicsSystem;
 
-	/** @brief Owns people, their local positions, inventory, health, and lifecycle. */
+	/// @brief Owns people, their local positions, inventory, health, and lifecycle.
 	class HumanSystem;
 	class HumanRenderSystem;
 	class BulletSystem;
 	class BulletRenderSystem;
 
-	/** @brief Owns active camera state, movement, and projection. */
+	/// @brief Owns active camera state, movement, and projection.
 	class CameraSystem;
 
-	/**
-	 * @brief Stores a human character’s state, orientation, pose, and appearance.
-	 */
+	/// @brief Stores a human character’s state, orientation, pose, and appearance.
 	struct HumanState;
 
-	/**
-	 * @brief Stores the nearest face hit and geometric data returned by a raycast.
-	 */
+	/// @brief Stores the nearest face hit and geometric data returned by a raycast.
 	struct RaycastHit;
 
-	/**
-	 * @brief Returns a radiation dose rate together with a flag indicating whether the field is available.
-	 */
+	/// @brief Returns a radiation dose rate together with a flag indicating whether the field is available.
 	struct RadiationSample;
 
-	/**
-	 * @brief Returns a temperature in kelvin together with a flag indicating whether the field is available.
-	 */
+	/// @brief Returns a temperature in kelvin together with a flag indicating whether the field is available.
 	struct TemperatureSample;
 
 }

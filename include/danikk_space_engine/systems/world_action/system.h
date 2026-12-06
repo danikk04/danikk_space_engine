@@ -4,13 +4,13 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns world-action definitions and dispatches their input and execution callbacks. */
+	/// @brief Owns world-action definitions and dispatches their input and execution callbacks.
 	class WorldActionSystem
 	{
 
-		/** @brief Returns the immutable catalog table and its count, including the empty action. */
+		/// @brief Returns the immutable catalog table and its count, including the empty action.
 		static const WorldActionDefinition* getDefinitions(size_t& count);
-		/** @brief Returns the immutable category table and its count. */
+		/// @brief Returns the immutable category table and its count.
 		static const WorldActionCategoryDefinition* getCategories(size_t& count);
 
 		static WorldActionResult applyTerrainExtrude(const RaycastHit&, const vec3&, uint8);
@@ -37,34 +37,34 @@ namespace danikk_space_engine
 		void init() {}
 		void shutdown() {}
 
-		/** @brief Returns an action by its stable catalog index; zero is the inert action. */
+		/// @brief Returns an action by its stable catalog index; zero is the inert action.
 		static const WorldActionDefinition& getAction(WorldActionId id);
-		/** @brief Returns a category by its zero-based menu index. */
+		/// @brief Returns a category by its zero-based menu index.
 		static const WorldActionCategoryDefinition& getCategory(uint32 index);
-		/** @brief Returns the number of categories in the menu. */
+		/// @brief Returns the number of categories in the menu.
 		static uint32 getCategoryCount();
-		/** @brief Returns the number of actions, excluding the inert zero entry. */
+		/// @brief Returns the number of actions, excluding the inert zero entry.
 		static uint32 getActionCount();
-		/** @brief Counts actions displayed in one category. Category zero means all actions. */
+		/// @brief Counts actions displayed in one category. Category zero means all actions.
 		static uint32 getActionCount(WorldActionCategoryId category_id);
-		/** @brief Returns an action ID from one category's menu order. */
+		/// @brief Returns an action ID from one category's menu order.
 		static WorldActionId getActionId(WorldActionCategoryId category_id, uint32 index);
 
-		/** @brief Executes the selected action callback, if it defines one. */
+		/// @brief Executes the selected action callback, if it defines one.
 		WorldActionResult apply(WorldActionId id, const RaycastHit& hit,
 			const vec3& build_part_size, uint8 build_part_rotation_step) const;
-		/** @brief Processes input through the selected action's optional input callback. */
+		/// @brief Processes input through the selected action's optional input callback.
 		bool handleInput(WorldActionId id, ControllerSystem& controller,
 			bool alt_pressed, bool control_pressed, bool shift_pressed, float scroll_delta) const;
-		/** @brief Advances continuous behavior or releases drag captures when no action owns the tick. */
+		/// @brief Advances continuous behavior or releases drag captures when no action owns the tick.
 		void dispatchContinuousAction(WorldActionId id, ControllerSystem& controller, const RaycastHit& hit,
 			bool enabled, bool mouse_down, bool mouse_pressed, bool mouse_released,
 			float scroll_delta, bool alt_pressed,
 			const vec2& cursor_delta) const;
-		/** @brief Tests whether the selected action currently owns camera rotation input. */
+		/// @brief Tests whether the selected action currently owns camera rotation input.
 		bool ownsCameraInput(WorldActionId id, const ControllerSystem& controller,
 			bool left_mouse_down, bool alt_pressed) const;
-		/** @brief Computes the transform shared by BuildPart placement and its preview. */
+		/// @brief Computes the transform shared by BuildPart placement and its preview.
 		BuildPartPlacement getBuildPartPlacement(const RaycastHit& hit,
 			BuildPartShape shape, const vec3& size, uint8 rotation_step) const;
 	};

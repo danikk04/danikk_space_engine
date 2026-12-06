@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief IDs index the concrete item-definition catalog. */
+	/// @brief IDs index the concrete item-definition catalog.
 	namespace item_definition_ids
 	{
 		inline constexpr ItemDefinitionId none = 0;
@@ -12,24 +12,24 @@ namespace danikk_space_engine
 		inline constexpr ItemDefinitionId count = 2;
 	}
 
-	/** @brief IDs index projectile parameter definitions. */
+	/// @brief IDs index projectile parameter definitions.
 	namespace projectile_definition_ids
 	{
 		inline constexpr ProjectileDefinitionId none = 0;
 		inline constexpr ProjectileDefinitionId mg42_bullet = 1;
 	}
 
-	/** @brief Speed and lifetime parameters for a projectile. */
+	/// @brief Speed and lifetime parameters for a projectile.
 	struct ProjectileDefinition
 	{
 		float speed; ///< Initial speed in metres per second.
 		float lifetime; ///< Maximum lifetime in seconds.
 	};
 
-	/** @brief Returns projectile parameters for a valid nonzero ID. */
+	/// @brief Returns projectile parameters for a valid nonzero ID.
 	const ProjectileDefinition& getProjectileDefinition(ProjectileDefinitionId id);
 
-	/** @brief Numeric parameters shared by weapon definitions. */
+	/// @brief Numeric parameters shared by weapon definitions.
 	struct WeaponItemParameters
 	{
 		ProjectileDefinitionId projectile_id; ///< Projectile spawned by this weapon.
@@ -40,14 +40,14 @@ namespace danikk_space_engine
 		float spread_degrees; ///< Maximum weapon firing deviation in degrees.
 	};
 
-	/** @brief Numeric parameters reserved for food items. */
+	/// @brief Numeric parameters reserved for food items.
 	struct FoodItemParameters
 	{
 		float health_restored; ///< Health restored when consumed.
 		float hunger_restored; ///< Hunger reserve restored when consumed.
 	};
 
-	/** @brief Numeric parameters reserved for armor items. */
+	/// @brief Numeric parameters reserved for armor items.
 	struct ArmorItemParameters
 	{
 		float physical_resistance; ///< Resistance to physical damage.
@@ -55,7 +55,7 @@ namespace danikk_space_engine
 		float speed_debuff; ///< Movement-speed penalty while worn.
 	};
 
-	/** @brief Category-specific parameters; use the member matching the item's category. */
+	/// @brief Category-specific parameters; use the member matching the item's category.
 	union ItemDefinitionParameters
 	{
 		WeaponItemParameters weapon;
@@ -64,7 +64,7 @@ namespace danikk_space_engine
 		ItemDefinitionParameters() : weapon{} {}
 	};
 
-	/** @brief A concrete item with category, stack limit, and gameplay parameters. */
+	/// @brief A concrete item with category, stack limit, and gameplay parameters.
 	struct ItemDefinition
 	{
 		ItemCategoryId category_id = item_category_ids::none; ///< Category selecting shared behavior.
@@ -73,10 +73,10 @@ namespace danikk_space_engine
 		ItemDefinitionParameters parameters; ///< Numeric data interpreted by category.
 	};
 
-	/** @brief Initializes the concrete item catalog. */
+	/// @brief Initializes the concrete item catalog.
 	void loadItemCatalog();
-	/** @brief Returns a loaded concrete item definition. */
+	/// @brief Returns a loaded concrete item definition.
 	const ItemDefinition& getItemDefinition(ItemDefinitionId id);
-	/** @brief Returns weapon parameters after validating the definition category. */
+	/// @brief Returns weapon parameters after validating the definition category.
 	const WeaponItemParameters& getWeaponItemParameters(ItemDefinitionId id);
 }

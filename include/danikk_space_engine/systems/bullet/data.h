@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief State of one active projectile in its owning body's local frame. */
+	/// @brief State of one active projectile in its owning body's local frame.
 	struct BulletData
 	{
 		WorldBodyId world_body_id = static_cast<WorldBodyId>(-1);

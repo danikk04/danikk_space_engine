@@ -5,7 +5,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Built-in material IDs; each value is the corresponding material-system index. */
+	/// @brief Built-in material IDs; each value is the corresponding material-system index.
 	namespace default_materials
 	{
 		inline constexpr MaterialId void_material = 0;
@@ -20,10 +20,10 @@ namespace danikk_space_engine
 		inline constexpr MaterialId count = sand + 1;
 	}
 
-	/** @brief Material identity used by terrain generation and rendering. */
+	/// @brief Material identity used by terrain generation and rendering.
 	struct MaterialData
 	{
-		const char* system_name = nullptr; 	/** Stable lowercase key used by simulation and saves. */
+		const char* system_name = nullptr; ///< Stable lowercase key used by simulation and saves.
 
 		MaterialData() = default;
 		MaterialData(const char* system_name);

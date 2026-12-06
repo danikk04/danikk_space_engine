@@ -12,7 +12,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Creates and registers a faction-controlled soldier with the default loadout. */
+	/// @brief Creates and registers a faction-controlled soldier with the default loadout.
 	HumanId HumanSystem::createNpc(WorldBodyId body_id, const glm::dvec3& feet_position,
 		const vec3& up, const vec3& forward, FactionId faction_id)
 	{

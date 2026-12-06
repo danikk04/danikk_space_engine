@@ -5,20 +5,20 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns world-save paths and serializes persistent world data. */
+	/// @brief Owns world-save paths and serializes persistent world data.
 	class SaveSystem
 	{
 
 	public:
 		SaveSystem() = default;
-		/** @brief Logs initialization of the save subsystem. */
+		/// @brief Logs initialization of the save subsystem.
 		void init();
-		/** @brief Logs shutdown of the save subsystem. */
+		/// @brief Logs shutdown of the save subsystem.
 		void shutdown();
 
-		/** @brief Loads a planet's saved terrain edits into its registered PlanetData. */
+		/// @brief Loads a planet's saved terrain edits into its registered PlanetData.
 		bool loadPlanetTerrainEdits(PlanetId planet_id);
-		/** @brief Writes a planet's ordered terrain edits and revision to its save file. */
+		/// @brief Writes a planet's ordered terrain edits and revision to its save file.
 		void savePlanetTerrainEdits(PlanetId planet_id);
 	};
 

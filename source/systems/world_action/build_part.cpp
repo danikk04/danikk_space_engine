@@ -76,15 +76,13 @@ namespace danikk_space_engine
 	namespace
 	{
 
-		/**
-		 * @brief Creates a BuildPart in the BuildObject selected by the placement result.
-
-		 * @param hit Raycast result supplying placement position, normal, and optional reference part.
-		 * A terrain hit creates a WorldBody and its BuildObject; a BuildPart hit adds an
-		 * unparented part to the same BuildObject.
-		 * Intersections with existing parts on that body are rejected before resources are allocated.
-		 * @return True when the part was created; false when it would overlap another part.
-		 */
+		/// @brief Creates a BuildPart in the BuildObject selected by the placement result.
+		///
+		/// @param hit Raycast result supplying placement position, normal, and optional reference part.
+		/// A terrain hit creates a WorldBody and its BuildObject; a BuildPart hit adds an
+		/// unparented part to the same BuildObject.
+		/// Intersections with existing parts on that body are rejected before resources are allocated.
+		/// @return True when the part was created; false when it would overlap another part.
 		bool createBuildPartAtHit(
 			const RaycastHit& hit, BuildPartShape shape, const vec3& size,
 			uint8 rotation_step)

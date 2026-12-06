@@ -11,7 +11,7 @@ namespace danikk_space_engine
 	class Swapchain;
 	using SwapchainRebuildCallback = void (*)(bool is_rebuilding);
 
-	/** @brief Owns the Vulkan swapchain and its presentation image resources. */
+	/// @brief Owns the Vulkan swapchain and its presentation image resources.
 	class Swapchain
 	{
 	public:

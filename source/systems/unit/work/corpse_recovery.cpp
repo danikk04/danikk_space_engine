@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine::unit_system_internal
 {
-	/** @brief Assigns agents to inspect the remembered locations of corpses. */
+	/// @brief Assigns agents to inspect the remembered locations of corpses.
 	void assignCorpseRecoveryOrders(UnitGroup& group)
 	{
 		assignSearchTasks(group, UnitSearchTaskType::corpse_recovery);

@@ -12,7 +12,7 @@
 #include <danikk_space_engine/core/input.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
-#include <danikk_space_engine/render/vulkan_context.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/render/planet_surface_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>

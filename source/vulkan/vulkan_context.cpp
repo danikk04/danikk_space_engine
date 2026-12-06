@@ -8,7 +8,7 @@
 
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/render/vulkan_context.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
 
 using namespace danikk_framework;
 

@@ -4,7 +4,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Identifies text displayed by the game interface. */
+	/// @brief Identifies text displayed by the game interface.
 	enum class LocalizationTextId : uint8
 	{
 		window_title,
@@ -68,30 +68,30 @@ namespace danikk_space_engine
 		count
 	};
 
-	/** @brief Loads the active language's fixed interface text into an indexed table. */
+	/// @brief Loads the active language's fixed interface text into an indexed table.
 	class LocalizationSystem
 	{
-		/** @brief Text indexed by LocalizationTextId; entries are null until a language is loaded. */
+		/// @brief Text indexed by LocalizationTextId; entries are null until a language is loaded.
 		const char* texts[static_cast<size_t>(LocalizationTextId::count)]{};
 
-		/** @brief Fills texts with English interface strings. */
+		/// @brief Fills texts with English interface strings.
 		void loadEng();
-		/** @brief Fills texts with Russian interface strings. */
+		/// @brief Fills texts with Russian interface strings.
 		void loadRus();
 
 	public:
-		/** @brief Loads interface text for the system's current locale. */
+		/// @brief Loads interface text for the system's current locale.
 		void init();
-		/** @brief Clears loaded text pointers. */
+		/// @brief Clears loaded text pointers.
 		void shutdown();
-		/** @brief Selects English or Russian from the process locale and loads that catalog. */
+		/// @brief Selects English or Russian from the process locale and loads that catalog.
 		void load();
-		/** @brief Sets a text entry, ignoring IDs outside the table. */
+		/// @brief Sets a text entry, ignoring IDs outside the table.
 		void setText(LocalizationTextId id, const char* text);
-		/** @brief Returns the selected text, or null for an invalid ID or unloaded entry. */
+		/// @brief Returns the selected text, or null for an invalid ID or unloaded entry.
 		const char* getText(LocalizationTextId id) const;
 	};
 
-	/** @brief Returns the process-wide localization system. */
+	/// @brief Returns the process-wide localization system.
 	LocalizationSystem& getLocalizationSystem();
 }

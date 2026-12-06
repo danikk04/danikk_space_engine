@@ -6,11 +6,11 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Owns construction metadata that extends selected WorldBodies. */
+	/// @brief Owns construction metadata that extends selected WorldBodies.
 	class BuildObjectSystem
 	{
 		danikk_framework::DynamicSparseArray<BuildObject> build_objects;
-		/** @brief Direct WorldBodyId-to-BuildObjectId lookup; absent entries use the invalid ID. */
+		/// @brief Direct WorldBodyId-to-BuildObjectId lookup; absent entries use the invalid ID.
 		DynamicArray<BuildObjectId> world_body_to_build_object;
 
 	public:
@@ -26,7 +26,7 @@ namespace danikk_space_engine
 		const BuildObject& getBuildObject(BuildObjectId id) const;
 
 		BuildObjectId findActiveBuildObjectId(BuildObjectId first_id = 0) const;
-		/** @brief Placeholder for Vulkan construction rendering from BuildPart state. */
+		/// @brief Placeholder for Vulkan construction rendering from BuildPart state.
 		void render();
 	};
 

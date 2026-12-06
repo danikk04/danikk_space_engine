@@ -26,7 +26,7 @@ namespace danikk_space_engine
 		}
 	}
 
-	/** @copydoc WorldActionSystem::getBuildPartPlacement */
+	/// @copydoc WorldActionSystem::getBuildPartPlacement
 	BuildPartPlacement WorldActionSystem::getBuildPartPlacement(
 		const RaycastHit& hit, BuildPartShape shape,
 		const vec3& size, uint8 rotation_step) const

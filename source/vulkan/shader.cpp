@@ -1,7 +1,7 @@
 #include <danikk_space_engine/assets/data_loader.h>
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/render/vulkan_context.h>
-#include <danikk_space_engine/render/shader.h>
+#include <danikk_space_engine/vulkan/vulkan_context.h>
+#include <danikk_space_engine/vulkan/shader.h>
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_framework/filesystem.h>
 #include <danikk_framework/filestream.h>

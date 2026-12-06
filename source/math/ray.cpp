@@ -4,18 +4,16 @@
 
 namespace danikk_space_engine
 {
-	/**
-	 * @brief Tests a ray against one triangle with the Möller–Trumbore algorithm.
-	 * @param ray Input ray; its direction is normalized locally.
-	 * @param a First triangle vertex.
-	 * @param b Second triangle vertex.
-	 * @param c Third triangle vertex.
-	 * @return Hit flag, distance along the normalized ray, and winding-derived
-	 *         normalized face normal. Degenerate, parallel, outside, and
-	 *         behind-origin intersections return a default miss.
-	 * The test is two-sided: the determinant sign is not used for back-face culling.
-	 * @see RaycastSystem::cast(), which calls this test only for triangles in octree point candidates.
-	 */
+	/// @brief Tests a ray against one triangle with the Möller–Trumbore algorithm.
+	/// @param ray Input ray; its direction is normalized locally.
+	/// @param a First triangle vertex.
+	/// @param b Second triangle vertex.
+	/// @param c Third triangle vertex.
+	/// @return Hit flag, distance along the normalized ray, and winding-derived
+	/// normalized face normal. Degenerate, parallel, outside, and
+	/// behind-origin intersections return a default miss.
+	/// The test is two-sided: the determinant sign is not used for back-face culling.
+	/// @see RaycastSystem::cast(), which calls this test only for triangles in octree point candidates.
 	RayTriangleIntersection intersectRayTriangle(
 		const Ray& ray,
 		const vec3& a,
@@ -68,7 +66,7 @@ namespace danikk_space_engine
 		return result;
 	}
 
-	/** @copydoc intersectRayCapsule */
+	/// @copydoc intersectRayCapsule
 	bool intersectRayCapsule(
 		const glm::dvec3& origin, const glm::dvec3& input_direction,
 		const glm::dvec3& center, const glm::dvec3& up,

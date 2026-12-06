@@ -12,7 +12,7 @@
 
 namespace danikk_space_engine
 {
-	/** @brief Removes stale, dead, or no-longer-player-owned selection references. */
+	/// @brief Removes stale, dead, or no-longer-player-owned selection references.
 	void ControllerSystem::validateSelectedUnits()
 	{
 		size_t write_index = 0;
@@ -29,12 +29,10 @@ namespace danikk_space_engine
 		selected_unit_refs.resize(write_index);
 	}
 
-	/**
-	 * @brief Selects the nearest visible player-faction human intersected by the camera ray.
-	 * @param surface_hit Nearest terrain or BuildPart hit used to reject units behind solid geometry.
-	 * @param shift_pressed Keeps the current group and toggles the hit unit; otherwise replaces it.
-	 * @return True if the click selected or deselected a human.
-	 */
+	/// @brief Selects the nearest visible player-faction human intersected by the camera ray.
+	/// @param surface_hit Nearest terrain or BuildPart hit used to reject units behind solid geometry.
+	/// @param shift_pressed Keeps the current group and toggles the hit unit; otherwise replaces it.
+	/// @return True if the click selected or deselected a human.
 	bool ControllerSystem::selectOwnHumanUnderCursor(
 		const RaycastHit& surface_hit, bool shift_pressed)
 	{
