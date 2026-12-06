@@ -3,7 +3,8 @@
 #include "noise.glslh"
 
 const int noise_function_value_noise = 0;
-const int texture_noise_layer_capacity = 10;
+const int texture_noise_layer_capacity = 16;
+const int texture_noise_max_active_layers = 6;
 struct TextureNoiseLayer
 {
 	float frequency;
@@ -33,6 +34,10 @@ const int material_texture_noise_indices[material_texture_noise_count] = int[mat
 	stone_texture_noise_index);
 const TextureNoise texture_noises[texture_noise_count] = TextureNoise[texture_noise_count](TextureNoise(
 	TextureNoiseLayer[texture_noise_layer_capacity](
+		TextureNoiseLayer(16.0, 0.12, 0.5, noise_function_value_noise),
+		TextureNoiseLayer(8.0, 0.12, 1.0, noise_function_value_noise),
+		TextureNoiseLayer(4.0, 0.12, 2.0, noise_function_value_noise),
+		TextureNoiseLayer(2.0, 0.12, 3.0, noise_function_value_noise),
 		TextureNoiseLayer(1.0, 0.12, 4.0, noise_function_value_noise),
 		TextureNoiseLayer(0.5, 0.12, 6.0, noise_function_value_noise),
 		TextureNoiseLayer(0.25, 0.12, 8.0, noise_function_value_noise),
@@ -42,8 +47,10 @@ const TextureNoise texture_noises[texture_noise_count] = TextureNoise[texture_no
 		TextureNoiseLayer(0.000244140625, 0.16, 24.0, noise_function_value_noise),
 		TextureNoiseLayer(0.000030517578125, 0.16, 30.0, noise_function_value_noise),
 		TextureNoiseLayer(0.000003814697265625, 0.18, 36.0, noise_function_value_noise),
-		TextureNoiseLayer(0.000000476837158203125, 0.12, 42.0, noise_function_value_noise)),
-	10,
+		TextureNoiseLayer(0.000000476837158203125, 0.12, 42.0, noise_function_value_noise),
+		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise),
+		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise)),
+	14,
 	vec3(0.40784314),
 	vec3(0.56078434)));
 
@@ -59,16 +66,18 @@ float sampleNoiseBaseFunction(int function_type, vec3 point, float frequency, iv
 }
 
 
-void addStoneNoiseLayer(vec3 point, TextureNoiseLayer layer, float min_lod, float lod_level,
+bool addStoneNoiseLayer(vec3 point, TextureNoiseLayer layer, float min_lod, float lod_level,
 	ivec3 world_tile_origin, inout float aggregate, inout float total_weight)
 {
 	float layer_weight = layer.weight * (1.0 - smoothstep(min_lod, layer.max_lod, lod_level));
-	if(layer_weight > 0.001)
+	if(layer_weight <= 0.001)
 	{
-		aggregate += sampleNoiseBaseFunction(layer.base_function_type, point, layer.frequency, world_tile_origin)
-			* layer_weight;
-		total_weight += layer_weight;
+		return false;
 	}
+	aggregate += sampleNoiseBaseFunction(layer.base_function_type, point, layer.frequency, world_tile_origin)
+		* layer_weight;
+	total_weight += layer_weight;
+	return true;
 }
 
 vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
@@ -77,12 +86,20 @@ vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
 		- render_data.camera_altitude.yzw) / 32.0));
 	float aggregate = 0.0;
 	float total_weight = 0.0;
+	int active_layer_count = 0;
 	for(int layer_index = 0; layer_index < texture_noises[texture_noise_index].layer_count; ++layer_index)
 	{
 		TextureNoiseLayer layer = texture_noises[texture_noise_index].layers[layer_index];
 		float min_lod = layer_index == 0 ? 0.0
 			: texture_noises[texture_noise_index].layers[layer_index - 1].max_lod;
-		addStoneNoiseLayer(point, layer, min_lod, lod_level, world_tile_origin, aggregate, total_weight);
+		if(addStoneNoiseLayer(point, layer, min_lod, lod_level, world_tile_origin, aggregate, total_weight))
+		{
+			++active_layer_count;
+			if(active_layer_count >= texture_noise_max_active_layers)
+			{
+				break;
+			}
+		}
 	}
 	if(total_weight > 0.0)
 	{
