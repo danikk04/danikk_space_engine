@@ -41,9 +41,9 @@ void main()
 			+ render_data.camera_right_tan_fov.xyz * ndc.x * render_data.camera_right_tan_fov.w * render_data.camera_up_aspect.w
 			- render_data.camera_up_aspect.xyz * ndc.y * render_data.camera_right_tan_fov.w);
 		RaycastHit hit = raycastPlanetSurface(direction);
-		if(hit.hit && hit.lod >= 0)
+		if(hit.hit)
 		{
-			ray_lod = log2(max(render_data.lod_origin_step[hit.lod].w, 0.000001));
+			ray_lod = log2(max(hit.distance / 24.0, 1.0));
 		}
 	}
 	ray_lod_samples[ray_index] = ray_lod;
