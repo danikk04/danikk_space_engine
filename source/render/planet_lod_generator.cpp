@@ -140,7 +140,8 @@ namespace danikk_space_engine
 						excavated_land = unedited_terrain_density > 0.0
 							&& terrain_density < unedited_terrain_density;
 					}
-					const double effective_fluid_density = excavated_land ? -1.0 : fluid_density;
+					const double effective_fluid_density = excavated_land
+						? -1.0 : glm::min(fluid_density, fluid_density - terrain_density);
 					job.terrain_density[index] = static_cast<float>(terrain_density / job.step);
 					job.fluid_density[index] = static_cast<float>(effective_fluid_density / job.step);
 					// Keep LOD windows whose fluid boundary may cross between grid samples.
@@ -149,7 +150,7 @@ namespace danikk_space_engine
 					job.has_positive_density |= terrain_density > 0.0
 						|| effective_fluid_density / job.step > -0.8660254037844386;
 					material_mask[index] = terrain_density > 0.0 ? 1 : 0;
-					water_mask[index] = effective_fluid_density > terrain_density
+					water_mask[index] = terrain_density <= 0.0
 						&& effective_fluid_density > 0.0 ? 1 : 0;
 				}
 			}
@@ -208,16 +209,13 @@ namespace danikk_space_engine
 						if((solid_corners & (1u << corner)) != 0)
 						{
 							const size_t index = base + corner_offsets[corner];
-						material_mask[index] = 1;
-							exterior_mask[index] |= has_excavated_empty_corner ? 1 : 0;
+							material_mask[index] = 1;
+							// Natural empty neighbors define the outer surface; edited cavities do not.
+							exterior_mask[index] |= has_excavated_empty_corner ? 0 : 1;
 						}
 					}
 				}
 			}
-		}
-		for(size_t index = 0; index < exterior_mask.size(); ++index)
-		{
-			exterior_mask[index] = material_mask[index] != 0 && exterior_mask[index] == 0 ? 1 : 0;
 		}
 		const std::span<const uint8> mask_span(material_mask.data(), material_mask.size());
 		const std::span<const uint8> exterior_span(exterior_mask.data(), exterior_mask.size());
