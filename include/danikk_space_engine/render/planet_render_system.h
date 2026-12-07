@@ -2,14 +2,15 @@
 
 #include <danikk_framework/array.h>
 #include <danikk_framework/dynamic_array.h>
-#include <danikk_framework/thread.h>
 #include <danikk_space_engine/id.h>
+#include <danikk_space_engine/render/planet_lod_generator.h>
 #include <cstddef>
 #include <unordered_map>
 
 namespace danikk_space_engine
 {
-	class PlanetSurfaceRenderer;
+	class RaycastRenderer;
+	class RaycastUniformLoader;
 
 	class PlanetData;
 
@@ -58,22 +59,6 @@ namespace danikk_space_engine
 			bool replacement_upload_pending = false; ///< True while the frame thread waits for replacement chunks to upload.
 		};
 
-		struct LodGenerationJob
-		{
-			danikk_framework::Task task; ///< Worker task generating this LOD window.
-			const PlanetData* planet = nullptr; ///< Live planet data read by the worker.
-			glm::dvec3 origin = glm::dvec3(0.0); ///< Planet-local origin of the requested sample window.
-			double step = 1.0; ///< Metres represented by one sample interval.
-			int lod_level = -1; ///< Absolute LOD requested for this job.
-			uint64 terrain_revision = 0; ///< Terrain revision captured when the job was scheduled.
-			bool has_positive_density = false; ///< Worker result indicating whether this volume contains terrain or water.
-			bool active = false; ///< True while the worker may access the job's arrays.
-			danikk_framework::DynamicArray<float> terrain_density; ///< Worker output for signed terrain density.
-			danikk_framework::DynamicArray<float> fluid_density; ///< Worker output for fluid, kept separate from terrain density.
-			danikk_framework::DynamicArray<uint8> materials; ///< Worker output for material IDs.
-			danikk_framework::DynamicArray<glm::vec4> gradient; ///< Worker output for surface normals.
-		};
-
 		struct LodCacheEntry
 		{
 			LodCacheKey key; ///< Hash-table key identifying this cached chunk.
@@ -87,7 +72,7 @@ namespace danikk_space_engine
 		};
 
 		danikk_framework::Array<LodWindow, lod_count> lod_windows; ///< Resident CPU-side LOD volumes.
-		danikk_framework::Array<LodGenerationJob, lod_count> generation_jobs; ///< Background tasks generating requested LOD volumes.
+		PlanetLodGenerator lod_generator; ///< Schedules LOD sampling jobs and yields their completed volumes.
 		danikk_framework::DynamicArray<LodCacheEntry> lod_cache_entries; ///< Fixed-slot CPU metadata and upload queue for the GPU chunk atlas.
 		std::unordered_map<LodCacheKey, size_t, LodCacheKeyHash> lod_cache_index; ///< Maps chunk keys to stable atlas slots.
 		uint64 lod_cache_clock; ///< Monotonic access counter for LRU ordering.
@@ -99,7 +84,11 @@ namespace danikk_space_engine
 		bool has_render_target; ///< True while the camera is associated with a planet.
 
 		friend PlanetRenderSystem& getPlanetRenderSystem();
-		friend class PlanetSurfaceRenderer;
+		friend class RaycastRenderer;
+		friend class RaycastFrameResources;
+		friend class PlanetLodChunkUploader;
+		friend class RaycastUniformLoader;
+		friend class PlanetLodGenerator;
 		PlanetRenderSystem();
 		PlanetRenderSystem(const PlanetRenderSystem&) = delete;
 		PlanetRenderSystem& operator=(const PlanetRenderSystem&) = delete;
@@ -119,7 +108,6 @@ namespace danikk_space_engine
 		static glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count);
 		static LodCacheKey makeChunkCacheKey(PlanetId planet_id, int level, const glm::dvec3& lod_origin,
 			uint32 chunk_x, uint32 chunk_y, uint32 chunk_z);
-		static void generateLod(void* argument);
 
 	public:
 		void shutdown();

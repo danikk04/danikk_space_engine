@@ -15,6 +15,7 @@
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/render/planet_surface_renderer.h>
+#include <danikk_space_engine/render/raycast_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/system/renderer.h>
 #include <danikk_space_engine/gui/registry/registry.h>
@@ -46,31 +47,30 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
-	namespace
+	void Runtime::prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
 	{
-		void prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
-		{
-			getPlanetSurfaceRenderer().prepareFrame(command_buffer, extent, frame_index);
-		}
+		getRaycastRenderer().prepareFrame(command_buffer, extent, frame_index);
+	}
 
-		void recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
-		{
-			getPlanetSurfaceRenderer().render(command_buffer, extent);
-			getGUIRenderer().render(command_buffer, extent);
-		}
+	void Runtime::recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
+	{
+		getPlanetSurfaceRenderer().render(command_buffer, extent);
+		getGUIRenderer().render(command_buffer, extent);
+	}
 
-		void updateFramePipelines(bool is_rebuilding)
+	void Runtime::updateFramePipelines(bool is_rebuilding)
+	{
+		if(is_rebuilding)
 		{
-			if(is_rebuilding)
-			{
-				getPlanetSurfaceRenderer().rebuildPipeline();
-				getGUIRenderer().rebuildPipeline();
-			}
-			else
-			{
-				getPlanetSurfaceRenderer().releasePipeline();
-				getGUIRenderer().releasePipeline();
-			}
+			getRaycastRenderer().rebuildPipeline();
+			getPlanetSurfaceRenderer().rebuildPipeline();
+			getGUIRenderer().rebuildPipeline();
+		}
+		else
+		{
+			getRaycastRenderer().releasePipeline();
+			getPlanetSurfaceRenderer().releasePipeline();
+			getGUIRenderer().releasePipeline();
 		}
 	}
 
@@ -101,6 +101,7 @@ namespace danikk_space_engine
 
 		getCameraSystem().init();
 		getPlanetSystem().init();
+		getRaycastRenderer().init();
 		getPlanetSurfaceRenderer().init();
 		getBuildObjectSystem().init();
 		getBuildPartSystem().init();
@@ -128,6 +129,7 @@ namespace danikk_space_engine
 		getVulkanContext().waitIdle();
 		getPlanetRenderSystem().shutdown();
 		getPlanetSurfaceRenderer().shutdown();
+		getRaycastRenderer().shutdown();
 		getMaterialSystem().shutdown();
 		getConfig().save();
 		danikk_framework::shutdownTaskPool();
@@ -217,7 +219,8 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
-		getVulkanContext().render(getWindow(), prepareFrameRenderers, recordFrameRenderers, updateFramePipelines);
+		getVulkanContext().render(getWindow(), Runtime::prepareFrameRenderers,
+			Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
 	}
 
 	float Runtime::gameTime() const

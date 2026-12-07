@@ -3,6 +3,7 @@
 #include <danikk_space_engine/core/frame_loop.h>
 #include <danikk_space_engine/core/tick_loop.h>
 #include <danikk_space_engine/default.h>
+#include <vulkan/vulkan.h>
 
 namespace danikk_space_engine
 {
@@ -31,6 +32,9 @@ namespace danikk_space_engine
 		friend Runtime& getRuntime();
 
 		Runtime();
+		static void prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index);
+		static void recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent);
+		static void updateFramePipelines(bool is_rebuilding);
 
 		FrameLoop frame_loop;
 		TickLoop tick_loop;
