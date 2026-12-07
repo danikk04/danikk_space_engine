@@ -41,42 +41,25 @@ vec3 makeCameraRay()
 		- render_data.camera_up * ndc.y * render_data.camera_tan_half_vertical_fov);
 }
 
-vec3 sampleHitColor(RaycastHit hit, vec3 ray_direction, float texture_lod)
+vec3 sampleSurfaceColor(RayCastContext context, vec3 ray_direction, float texture_lod)
 {
-	vec3 hit_position = render_data.material_texture_origin + ray_direction * hit.distance;
-	vec3 ray_offset = ray_direction * hit.distance;
-	vec3 hit_color = sampleTerrainMaterialColor(hit.lod, ray_offset, hit_position,
-		texture_lod, hit.material);
-	if(hit.material != 4u && hit.lod + 1 < 8
-		&& (render_data.active_lod_mask & (1 << (hit.lod + 1))) != 0)
+	if(context.terrain_material == raycast_invalid_material)
 	{
-		float step = render_data.lod[hit.lod].voxel_step;
-		float transition = smoothstep(step * 12.0, step * 24.0, hit.distance);
-		if(transition > 0.0)
-		{
-			vec3 parent_color = sampleTerrainMaterialColor(hit.lod + 1, ray_offset, hit_position,
-				texture_lod, hit.material);
-			hit_color = mix(hit_color, parent_color, transition);
-		}
+		return backgroundColor().rgb;
 	}
+	vec3 hit_position = render_data.material_texture_origin + ray_direction * context.terrain_distance;
+	vec3 ray_offset = ray_direction * context.terrain_distance;
+	vec3 hit_color = sampleTerrainMaterialColor(context.terrain_lod, ray_offset, hit_position,
+		texture_lod, context.terrain_material);
 	return hit_color;
 }
 
-vec3 composeWaterColor(RaycastHit hit, vec3 ray_direction, float texture_lod, vec3 surface_color)
+vec3 mixSurfaceAndFluidColor(vec3 surface_color, vec3 fluid_color,
+	float fluid_depth, float camera_height_above_surface)
 {
-	if(!hit.underwater)
-	{
-		return surface_color;
-	}
-	vec3 hit_position = render_data.material_texture_origin + ray_direction * hit.distance;
-	vec3 water_color = sampleTextureNoise(4u, hit_position, texture_lod);
-	if(hit.material == 4u)
-	{
-		return water_color;
-	}
-	float transparency = 1.0 - smoothstep(100.0, 200.0, render_data.camera_height_above_surface);
-	float water_blend = (0.5 + 0.1 * hit.water_distance) * transparency;
-	return mix(surface_color, water_color, water_blend);
+	float transparency = 1.0 - smoothstep(100.0, 200.0, camera_height_above_surface);
+	float fluid_blend = min(fluid_depth / raycast_max_fluid_travel_distance, 1.0) * transparency;
+	return mix(surface_color, fluid_color, fluid_blend);
 }
 
 void main()
@@ -87,14 +70,28 @@ void main()
 		return;
 	}
 	vec3 ray_direction = makeCameraRay();
-	RaycastHit hit = raycastPlanetSurface(ray_direction);
-	if(!hit.hit)
+	RayCastContext context = raycastPlanetSurface(ray_direction);
+	if(!hasRaycastHit(context))
 	{
 		output_color = backgroundColor();
 		return;
 	}
 	float texture_lod = texture_lod_input.value.x;
-	vec3 surface_color = sampleHitColor(hit, ray_direction, texture_lod);
-	vec3 final_color = composeWaterColor(hit, ray_direction, texture_lod, surface_color);
+	vec3 surface_color = sampleSurfaceColor(context, ray_direction, texture_lod);
+	if(context.fluid_material == raycast_invalid_material)
+	{
+		output_color = vec4(surface_color, 1.0);
+		return;
+	}
+	vec3 fluid_position = render_data.material_texture_origin + ray_direction * context.fluid_distance;
+	vec3 fluid_color = sampleTextureNoise(context.fluid_material, fluid_position, texture_lod);
+	if(context.terrain_material == raycast_invalid_material)
+	{
+		output_color = vec4(fluid_color, 1.0);
+		return;
+	}
+	float fluid_depth = max(context.terrain_distance - context.fluid_distance, 0.0);
+	vec3 final_color = mixSurfaceAndFluidColor(surface_color, fluid_color, fluid_depth,
+		render_data.camera_height_above_surface);
 	output_color = vec4(final_color, 1.0);
 }

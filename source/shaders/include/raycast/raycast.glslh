@@ -2,44 +2,48 @@
 
 #include "planet_sphere.glslh"
 
-struct RaycastHit
+struct RayCastContext
 {
-	bool hit;
-	uint material;
-	int lod;
-	float distance;
-	vec3 normal;
-	bool underwater;
-	float water_distance;
-};
-
-struct RaycastTraceState
-{
+	// Result data. Invalid material IDs mark absent terrain or fluid hits.
+	uint terrain_material;
+	uint fluid_material;
+	int terrain_lod;
+	int fluid_lod;
+	float terrain_distance;
+	float fluid_distance;
+	vec3 terrain_normal;
+	vec3 fluid_normal;
+	// Trace state retained between ray-marching iterations.
 	float distance;
 	float maximum_distance;
 	float previous_density;
+	float previous_terrain_density;
+	float previous_fluid_density;
 	float previous_distance;
 	uint previous_material;
 	vec3 previous_normal;
 	int lod_cursor;
 	bool has_previous_sample;
-	bool underwater_pass;
-	float water_entry_distance;
-	int water_lod;
+	bool inside_fluid;
+	float fluid_entry_distance;
+	vec3 fluid_entry_normal;
+	int fluid_entry_lod;
+	// Current scalar-field sample selected for this iteration.
+	int sample_lod;
+	float sample_step;
+	float sample_density;
+	float sample_terrain_density;
+	float sample_fluid_density;
+	uint sample_material;
+	vec3 sample_normal;
 };
 
-struct RaycastSample
-{
-	int lod;
-	float step;
-	float density;
-	uint material;
-	vec3 normal;
-};
+const uint raycast_invalid_material = 0xffffffffu;
 
 const int raycast_step_finished = 0;
 const int raycast_step_sample_ready = 1;
 const int raycast_step_skipped_empty = 2;
+const float raycast_max_fluid_travel_distance = 10.0;
 
 uint collisionMaskWordOffset(uint level)
 {
@@ -174,7 +178,8 @@ bool advanceAcrossEmptyCollisionRegion(int lod, vec3 direction, float distance, 
 }
 
 bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 normal,
-	out vec3 grid, out ivec3 density_position, out float fluid_density, out bool fluid_dominant)
+	out vec3 grid, out ivec3 density_position, out float terrain_density,
+	out float fluid_density, out bool fluid_dominant)
 {
 	PlanetLodUniform lod_data = render_data.lod[lod];
 	grid = (ray_offset - lod_data.origin) / lod_data.voxel_step;
@@ -192,6 +197,7 @@ bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 n
 		/ vec3(textureSize(terrain_density_atlas, 0));
 	float terrain_sample = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.voxel_step;
 	float fluid_sample = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.voxel_step;
+	terrain_density = terrain_sample;
 	density = max(terrain_sample, fluid_sample);
 	fluid_density = fluid_sample;
 	fluid_dominant = fluid_sample > terrain_sample;
@@ -231,12 +237,13 @@ void sampleFieldMaterialBlend(int lod, vec3 ray_offset, out uint first, out uint
 	second_weight = 0.0;
 	float unused_density;
 	float unused_fluid_density;
+	float unused_terrain_density;
 	vec3 unused_normal;
 	vec3 grid;
 	ivec3 density_position;
 	bool fluid_dominant;
 	if(!sampleFieldGeometry(lod, ray_offset, unused_density, unused_normal, grid, density_position,
-		unused_fluid_density, fluid_dominant))
+		unused_terrain_density, unused_fluid_density, fluid_dominant))
 	{
 		return;
 	}
@@ -288,19 +295,18 @@ void sampleFieldMaterialBlend(int lod, vec3 ray_offset, out uint first, out uint
 	}
 }
 
-bool sampleField(int lod, vec3 ray_offset, out float density, out uint material, out vec3 normal)
+bool sampleField(int lod, vec3 ray_offset, out float density, out float terrain_density,
+	out float fluid_density, out uint material, out vec3 normal)
 {
 	vec3 grid;
 	ivec3 density_position;
-	float unused_fluid_density;
 	bool fluid_dominant;
 	if(!sampleFieldGeometry(lod, ray_offset, density, normal, grid, density_position,
-		unused_fluid_density, fluid_dominant))
+		terrain_density, fluid_density, fluid_dominant))
 	{
 		return false;
 	}
-	material = fluid_dominant && unused_fluid_density > 0.0
-		? 4u : sampleFieldMaterial(grid, density_position);
+	material = sampleFieldMaterial(grid, density_position);
 	return true;
 }
 
@@ -311,36 +317,13 @@ float densityCrossingFraction(float previous_density, float density)
 		? clamp(previous_density / density_delta, 0.0, 1.0) : 0.5;
 }
 
-void blendParentLod(int lod, vec3 ray_offset, float distance, inout float density, inout uint material,
-	inout vec3 normal, bool resolve_material)
+vec3 fluidDensityNormal(vec3 direction, float distance)
 {
-	float step = render_data.lod[lod].voxel_step;
-	if(lod + 1 >= 8 || distance <= step * 12.0
-		|| (render_data.active_lod_mask & (1 << (lod + 1))) == 0)
-	{
-		return;
-	}
-	float parent_density;
-	vec3 parent_normal;
-	vec3 parent_grid;
-	ivec3 parent_density_position;
-	float parent_fluid_density;
-	bool parent_fluid_dominant;
-	if(sampleFieldGeometry(lod + 1, ray_offset, parent_density, parent_normal,
-		parent_grid, parent_density_position, parent_fluid_density, parent_fluid_dominant))
-	{
-		float transition = smoothstep(step * 12.0, step * 24.0, distance);
-		density = mix(density, parent_density, transition);
-		normal = normalize(mix(normal, parent_normal, transition));
-		if(resolve_material && transition >= 0.5)
-		{
-			material = parent_fluid_dominant && parent_fluid_density > 0.0
-				? 4u : sampleFieldMaterial(parent_grid, parent_density_position);
-		}
-	}
+	vec3 position = render_data.planet_local_camera_position + direction * distance;
+	return normalize(-position);
 }
 
-void refineDensityCrossing(vec3 direction, int lod, float distance_a, float density_a, uint material_a,
+void refineIntersectionDistance(vec3 direction, int lod, float distance_a, float density_a, uint material_a,
 	vec3 normal_a, float distance_b, float density_b, uint material_b, vec3 normal_b,
 	out float hit_distance, out uint hit_material, out vec3 hit_normal)
 {
@@ -362,26 +345,25 @@ void refineDensityCrossing(vec3 direction, int lod, float distance_a, float dens
 		vec3 middle_normal;
 		vec3 middle_grid;
 		ivec3 middle_density_position;
+		float middle_terrain_density;
 		float middle_fluid_density;
 		bool middle_fluid_dominant;
 		if(!sampleFieldGeometry(lod, direction * middle_distance, middle_density, middle_normal,
-			middle_grid, middle_density_position, middle_fluid_density, middle_fluid_dominant))
+			middle_grid, middle_density_position, middle_terrain_density,
+			middle_fluid_density, middle_fluid_dominant))
 		{
 			break;
 		}
-		uint unused_material = 0u;
-		blendParentLod(lod, direction * middle_distance, middle_distance,
-			middle_density, unused_material, middle_normal, false);
-		if(middle_density > 0.0)
+		if(middle_terrain_density > 0.0)
 		{
 			inside_distance = middle_distance;
-			inside_density = middle_density;
+			inside_density = middle_terrain_density;
 			inside_normal = middle_normal;
 		}
 		else
 		{
 			outside_distance = middle_distance;
-			outside_density = middle_density;
+			outside_density = middle_terrain_density;
 			outside_normal = middle_normal;
 		}
 	}
@@ -392,52 +374,117 @@ void refineDensityCrossing(vec3 direction, int lod, float distance_a, float dens
 	hit_material = inside_material;
 	hit_normal = normalize(mix(outside_normal, inside_normal, refined_fraction));
 	float final_inside_density;
+	float final_inside_terrain_density;
+	float final_inside_fluid_density;
 	uint final_inside_material;
 	vec3 final_inside_normal;
 	if(sampleField(lod, direction * inside_distance, final_inside_density,
-		final_inside_material, final_inside_normal))
+		final_inside_terrain_density, final_inside_fluid_density, final_inside_material, final_inside_normal))
 	{
-		blendParentLod(lod, direction * inside_distance, inside_distance,
-			final_inside_density, final_inside_material, final_inside_normal, true);
-		if(final_inside_density > 0.0)
+		if(final_inside_terrain_density > 0.0)
 		{
 			hit_material = final_inside_material;
 		}
 	}
 }
 
-RaycastHit makeRaycastMiss()
+RayCastContext makeRayCastContext()
 {
-	RaycastHit hit;
-	hit.hit = false;
-	hit.material = 0u;
-	hit.lod = -1;
-	hit.distance = 0.0;
-	hit.normal = vec3(0.0, 1.0, 0.0);
-	hit.underwater = false;
-	hit.water_distance = 0.0;
-	return hit;
+	RayCastContext context;
+	context.terrain_material = raycast_invalid_material;
+	context.fluid_material = raycast_invalid_material;
+	context.terrain_lod = -1;
+	context.fluid_lod = -1;
+	context.terrain_distance = 0.0;
+	context.fluid_distance = 0.0;
+	context.terrain_normal = vec3(0.0, 1.0, 0.0);
+	context.fluid_normal = vec3(0.0, 1.0, 0.0);
+	context.distance = 0.0;
+	context.maximum_distance = 0.0;
+	context.previous_density = -1.0;
+	context.previous_terrain_density = -1.0;
+	context.previous_fluid_density = -1.0;
+	context.previous_distance = 0.0;
+	context.previous_material = 0u;
+	context.previous_normal = vec3(0.0, 1.0, 0.0);
+	context.lod_cursor = 0;
+	context.has_previous_sample = false;
+	context.inside_fluid = false;
+	context.fluid_entry_distance = 0.0;
+	context.fluid_entry_normal = vec3(0.0, 1.0, 0.0);
+	context.fluid_entry_lod = -1;
+	context.sample_lod = -1;
+	context.sample_step = 0.0;
+	context.sample_density = 0.0;
+	context.sample_terrain_density = 0.0;
+	context.sample_fluid_density = 0.0;
+	context.sample_material = 0u;
+	context.sample_normal = vec3(0.0, 1.0, 0.0);
+	return context;
 }
 
-bool beginRaycastTrace(vec3 direction, out RaycastTraceState state)
+bool hasRaycastHit(RayCastContext context)
+{
+	return context.terrain_material != raycast_invalid_material
+		|| context.fluid_material != raycast_invalid_material;
+}
+
+void resetRaycastHit(inout RayCastContext context)
+{
+	context.terrain_material = raycast_invalid_material;
+	context.fluid_material = raycast_invalid_material;
+	context.terrain_lod = -1;
+	context.fluid_lod = -1;
+	context.terrain_distance = 0.0;
+	context.fluid_distance = 0.0;
+	context.terrain_normal = vec3(0.0, 1.0, 0.0);
+	context.fluid_normal = vec3(0.0, 1.0, 0.0);
+}
+
+float nearestRaycastHitDistance(RayCastContext context)
+{
+	if(context.terrain_material == raycast_invalid_material)
+	{
+		return context.fluid_distance;
+	}
+	if(context.fluid_material == raycast_invalid_material)
+	{
+		return context.terrain_distance;
+	}
+	return min(context.terrain_distance, context.fluid_distance);
+}
+
+void setFluidOnlyHit(inout RayCastContext context, uint material)
+{
+	resetRaycastHit(context);
+	context.fluid_material = material;
+	context.fluid_lod = context.fluid_entry_lod;
+	context.fluid_distance = context.fluid_entry_distance;
+	context.fluid_normal = context.fluid_entry_normal;
+}
+
+bool beginRaycastTrace(vec3 direction, inout RayCastContext state)
 {
 	if(!intersectPlanetBoundingSphere(direction, state.distance, state.maximum_distance))
 	{
 		return false;
 	}
 	state.previous_density = -1.0;
+	state.previous_terrain_density = -1.0;
+	state.previous_fluid_density = -1.0;
 	state.previous_distance = state.distance;
 	state.previous_material = 0u;
 	state.previous_normal = vec3(0.0, 1.0, 0.0);
 	state.lod_cursor = render_data.minimum_active_lod;
 	state.has_previous_sample = false;
-	state.underwater_pass = false;
-	state.water_entry_distance = 0.0;
-	state.water_lod = -1;
+	state.inside_fluid = false;
+	state.fluid_entry_distance = 0.0;
+	state.fluid_entry_normal = vec3(0.0, 1.0, 0.0);
+	state.fluid_entry_lod = -1;
 	return true;
 }
 
-int nextRaycastSample(vec3 direction, inout RaycastTraceState state, out RaycastSample ray_sample)
+int nextRaycastSample(vec3 direction, inout RayCastContext state)
 {
 	float step = 1.0;
 	for(int lod = state.lod_cursor; lod < 8; ++lod)
@@ -453,7 +500,7 @@ int nextRaycastSample(vec3 direction, inout RaycastTraceState state, out Raycast
 			state.lod_cursor = lod + 1;
 			continue;
 		}
-		if(!state.underwater_pass && (!state.has_previous_sample || state.previous_density <= 0.0))
+		if(!state.inside_fluid && (!state.has_previous_sample || state.previous_density <= 0.0))
 		{
 			float next_distance;
 			if(advanceAcrossEmptyCollisionRegion(lod, direction, state.distance, next_distance))
@@ -462,13 +509,12 @@ int nextRaycastSample(vec3 direction, inout RaycastTraceState state, out Raycast
 				return raycast_step_skipped_empty;
 			}
 		}
-		if(sampleField(lod, direction * state.distance, ray_sample.density,
-			ray_sample.material, ray_sample.normal))
+		if(sampleField(lod, direction * state.distance, state.sample_density,
+			state.sample_terrain_density, state.sample_fluid_density,
+			state.sample_material, state.sample_normal))
 		{
-			ray_sample.lod = lod;
-			ray_sample.step = step;
-			blendParentLod(ray_sample.lod, direction * state.distance, state.distance,
-				ray_sample.density, ray_sample.material, ray_sample.normal, true);
+			state.sample_lod = lod;
+			state.sample_step = step;
 			return raycast_step_sample_ready;
 		}
 		state.lod_cursor = lod + 1;
@@ -479,122 +525,153 @@ int nextRaycastSample(vec3 direction, inout RaycastTraceState state, out Raycast
 	}
 	state.distance += step * 0.5;
 	state.previous_density = -1.0;
+	state.previous_terrain_density = -1.0;
+	state.previous_fluid_density = -1.0;
 	state.has_previous_sample = false;
 	return raycast_step_skipped_empty;
 }
 
-void rememberRaycastSample(RaycastSample ray_sample, inout RaycastTraceState state)
+void rememberRaycastSample(inout RayCastContext state)
 {
-	state.previous_density = ray_sample.density;
+	state.previous_density = state.sample_density;
+	state.previous_terrain_density = state.sample_terrain_density;
+	state.previous_fluid_density = state.sample_fluid_density;
 	state.previous_distance = state.distance;
-	state.previous_material = ray_sample.material;
-	state.previous_normal = ray_sample.normal;
+	state.previous_material = state.sample_material;
+	state.previous_normal = state.sample_normal;
 	state.has_previous_sample = true;
 }
 
-bool processRaycastSample(vec3 direction, RaycastSample ray_sample,
-	inout RaycastTraceState state, out RaycastHit hit)
+bool processRaycastSample(vec3 direction, inout RayCastContext state)
 {
-	hit = makeRaycastMiss();
+	resetRaycastHit(state);
 	if(!state.has_previous_sample)
 	{
-		rememberRaycastSample(ray_sample, state);
-		state.underwater_pass = ray_sample.density > 0.0 && ray_sample.material == 4u;
-		if(state.underwater_pass)
+		rememberRaycastSample(state);
+		state.inside_fluid = state.sample_fluid_density > 0.0 && state.sample_terrain_density <= 0.0;
+		if(state.inside_fluid)
 		{
-			state.water_entry_distance = state.distance;
-			state.water_lod = ray_sample.lod;
+			state.fluid_entry_distance = state.distance;
+			state.fluid_entry_normal = fluidDensityNormal(direction, state.distance);
+			state.fluid_entry_lod = state.sample_lod;
 		}
-		state.distance += max(ray_sample.step * 0.5, 0.25);
+		state.distance += max(state.sample_step * 0.5, 0.25);
 		return false;
 	}
-	bool has_density_crossing = (state.previous_density <= 0.0 && ray_sample.density > 0.0)
-		|| (state.previous_density > 0.0 && ray_sample.density <= 0.0);
-	float crossing_fraction = densityCrossingFraction(state.previous_density, ray_sample.density);
-	float crossing_distance = mix(state.previous_distance, state.distance, crossing_fraction);
-	uint crossing_material = state.previous_density > 0.0 ? state.previous_material : ray_sample.material;
-	uint surface_material = has_density_crossing ? crossing_material : ray_sample.material;
-	vec3 crossing_normal = normalize(mix(state.previous_normal, ray_sample.normal, crossing_fraction));
-	if(has_density_crossing)
+	bool has_terrain_crossing = state.previous_terrain_density <= 0.0 && state.sample_terrain_density > 0.0;
+	bool has_fluid_entry = state.previous_fluid_density <= 0.0 && state.sample_fluid_density > 0.0;
+	bool has_fluid_exit = state.previous_fluid_density > 0.0 && state.sample_fluid_density <= 0.0;
+	float fluid_entry_distance = state.fluid_entry_distance;
+	if(has_fluid_entry)
 	{
-		refineDensityCrossing(direction, ray_sample.lod, state.previous_distance, state.previous_density,
-			state.previous_material, state.previous_normal, state.distance, ray_sample.density,
-			ray_sample.material, ray_sample.normal, crossing_distance, crossing_material, crossing_normal);
+		float fluid_fraction = densityCrossingFraction(state.previous_fluid_density, state.sample_fluid_density);
+		fluid_entry_distance = mix(state.previous_distance, state.distance, fluid_fraction);
 	}
-	if(state.underwater_pass)
+	float fluid_exit_distance = state.distance;
+	if(has_fluid_exit)
 	{
-		float water_exit_distance = state.previous_density > 0.0 && ray_sample.density <= 0.0
-			? crossing_distance : state.distance;
-		float water_distance = water_exit_distance - state.water_entry_distance;
-		if(water_distance >= 5.0 || (state.previous_density > 0.0 && ray_sample.density <= 0.0))
+		float fluid_fraction = densityCrossingFraction(state.previous_fluid_density, state.sample_fluid_density);
+		fluid_exit_distance = mix(state.previous_distance, state.distance, fluid_fraction);
+	}
+	if(has_terrain_crossing)
+	{
+		float terrain_fraction = densityCrossingFraction(
+			state.previous_terrain_density, state.sample_terrain_density);
+		float terrain_distance = mix(state.previous_distance, state.distance, terrain_fraction);
+		uint terrain_material = state.sample_material;
+		vec3 terrain_normal = normalize(mix(state.previous_normal, state.sample_normal, terrain_fraction));
+		refineIntersectionDistance(direction, state.sample_lod,
+			state.previous_distance, state.previous_terrain_density, state.previous_material,
+			state.previous_normal, state.distance, state.sample_terrain_density, state.sample_material,
+			state.sample_normal, terrain_distance, terrain_material, terrain_normal);
+		bool has_fluid_before_terrain = state.inside_fluid || has_fluid_entry;
+		float active_fluid_entry_distance = state.inside_fluid
+			? state.fluid_entry_distance : fluid_entry_distance;
+		bool fluid_exited_before_terrain = has_fluid_exit && fluid_exit_distance < terrain_distance;
+		if(has_fluid_before_terrain && active_fluid_entry_distance < terrain_distance)
 		{
-			hit.hit = true;
-			hit.material = 4u;
-			hit.lod = state.water_lod;
-			hit.distance = state.water_entry_distance;
-			hit.underwater = true;
+			if(!state.inside_fluid)
+			{
+				state.fluid_entry_distance = active_fluid_entry_distance;
+				state.fluid_entry_normal = fluidDensityNormal(direction, active_fluid_entry_distance);
+				state.fluid_entry_lod = state.sample_lod;
+			}
+			if(fluid_exited_before_terrain)
+			{
+				setFluidOnlyHit(state, state.previous_material);
+				return true;
+			}
+			if(terrain_distance - active_fluid_entry_distance > raycast_max_fluid_travel_distance)
+			{
+				uint fluid_material = state.inside_fluid
+					? state.previous_material : state.sample_material;
+				setFluidOnlyHit(state, fluid_material);
+				return true;
+			}
+			state.terrain_material = terrain_material;
+			state.terrain_lod = state.sample_lod;
+			state.terrain_distance = terrain_distance;
+			state.terrain_normal = terrain_normal;
+			state.fluid_material = state.inside_fluid
+				? state.previous_material : state.sample_material;
+			state.fluid_lod = state.inside_fluid ? state.fluid_entry_lod : state.sample_lod;
+			state.fluid_distance = active_fluid_entry_distance;
+			state.fluid_normal = fluidDensityNormal(direction, active_fluid_entry_distance);
 			return true;
 		}
-		if(surface_material != 4u && ray_sample.density > 0.0)
-		{
-			hit.hit = true;
-			hit.material = surface_material;
-			hit.lod = ray_sample.lod;
-			hit.distance = has_density_crossing ? crossing_distance : state.distance;
-			hit.normal = has_density_crossing ? crossing_normal : ray_sample.normal;
-			hit.underwater = true;
-			hit.water_distance = max(hit.distance - state.water_entry_distance, 0.0);
-			return true;
-		}
+		state.terrain_material = terrain_material;
+		state.terrain_lod = state.sample_lod;
+		state.terrain_distance = terrain_distance;
+		state.terrain_normal = terrain_normal;
+		return true;
 	}
-	else if(state.previous_density <= 0.0 && ray_sample.density > 0.0)
+	if(has_fluid_exit && state.inside_fluid)
 	{
-		if(surface_material == 4u)
+		setFluidOnlyHit(state, state.previous_material);
+		return true;
+	}
+	if(state.inside_fluid)
+	{
+		if(state.distance - state.fluid_entry_distance > raycast_max_fluid_travel_distance)
 		{
-			state.underwater_pass = true;
-			state.water_entry_distance = crossing_distance;
-			state.water_lod = ray_sample.lod;
-		}
-		else
-		{
-			hit.hit = true;
-			hit.material = surface_material;
-			hit.lod = ray_sample.lod;
-			hit.distance = crossing_distance;
-			hit.normal = crossing_normal;
+			setFluidOnlyHit(state, state.previous_material);
 			return true;
 		}
 	}
-	rememberRaycastSample(ray_sample, state);
-	state.distance += max(ray_sample.step * 0.5, 0.25);
+	else if(has_fluid_entry)
+	{
+		state.inside_fluid = true;
+		state.fluid_entry_distance = fluid_entry_distance;
+		state.fluid_entry_normal = fluidDensityNormal(direction, fluid_entry_distance);
+		state.fluid_entry_lod = state.sample_lod;
+	}
+	rememberRaycastSample(state);
+	state.distance += max(state.sample_step * 0.5, 0.25);
 	return false;
 }
 
-RaycastHit raycastPlanetSurface(vec3 direction)
+RayCastContext raycastPlanetSurface(vec3 direction)
 {
-	RaycastHit miss = makeRaycastMiss();
-	RaycastTraceState state;
-	if(!beginRaycastTrace(direction, state))
+	RayCastContext context = makeRayCastContext();
+	if(!beginRaycastTrace(direction, context))
 	{
-		return miss;
+		return context;
 	}
-	for(int iteration = 0; iteration < 4096 && state.distance < state.maximum_distance; ++iteration)
+	for(int iteration = 0; iteration < 4096 && context.distance < context.maximum_distance; ++iteration)
 	{
-		RaycastSample ray_sample;
-		int step_status = nextRaycastSample(direction, state, ray_sample);
+		int step_status = nextRaycastSample(direction, context);
 		if(step_status == raycast_step_finished)
 		{
-			return miss;
+			return context;
 		}
 		if(step_status == raycast_step_skipped_empty)
 		{
 			continue;
 		}
-		RaycastHit hit;
-		if(processRaycastSample(direction, ray_sample, state, hit))
+		if(processRaycastSample(direction, context))
 		{
-			return hit;
+			return context;
 		}
 	}
-	return miss;
+	return context;
 }

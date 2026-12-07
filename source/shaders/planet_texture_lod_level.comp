@@ -21,10 +21,10 @@ void main()
 		vec3 direction = normalize(render_data.camera_front
 			+ render_data.camera_right * ndc.x * render_data.camera_tan_half_vertical_fov * render_data.camera_aspect_ratio
 			- render_data.camera_up * ndc.y * render_data.camera_tan_half_vertical_fov);
-		RaycastHit hit = raycastPlanetSurface(direction);
-		if(hit.hit)
+		RayCastContext context = raycastPlanetSurface(direction);
+		if(hasRaycastHit(context))
 		{
-			ray_lod = log2(max(hit.distance / 24.0, 1.0));
+			ray_lod = log2(max(nearestRaycastHitDistance(context) / 24.0, 1.0));
 		}
 	}
 	ray_lod_samples[ray_index] = ray_lod;
