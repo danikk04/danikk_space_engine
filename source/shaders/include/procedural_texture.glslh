@@ -153,8 +153,8 @@ bool addTextureNoiseLayer(vec3 point, TextureNoiseLayer layer, float min_lod, fl
 
 vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
 {
-	ivec3 world_tile_origin = ivec3(round((render_data.camera_position_radius.xyz
-		- render_data.camera_altitude.yzw) / 32.0));
+	ivec3 world_tile_origin = ivec3(round((render_data.planet_local_camera_position
+		- render_data.material_texture_origin) / 32.0));
 	float aggregate = 0.0;
 	float total_weight = 0.0;
 	int active_layer_count = 0;

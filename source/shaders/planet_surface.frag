@@ -4,15 +4,26 @@ layout(set = 0, binding = 0) uniform sampler3D terrain_density_atlas;
 layout(set = 0, binding = 1) uniform usampler3D material_atlas;
 layout(set = 0, binding = 2) uniform sampler3D gradient_atlas;
 layout(set = 0, binding = 3) uniform sampler3D fluid_density_atlas;
+struct PlanetLodUniform
+{
+	vec3 origin;
+	float voxel_step;
+};
 layout(std140, set = 0, binding = 4) uniform PlanetRenderData
 {
-	vec4 camera_right_tan_fov;
-	vec4 camera_up_aspect;
-	vec4 camera_front_max_distance;
-	vec4 camera_position_radius;
-	vec4 camera_radial_height;
-	vec4 camera_altitude;
-	vec4 lod_origin_step[8];
+	vec3 camera_right;
+	float camera_tan_half_vertical_fov;
+	vec3 camera_up;
+	float camera_aspect_ratio;
+	vec3 camera_front;
+	float ray_max_distance;
+	vec3 planet_local_camera_position;
+	float planet_outer_radius;
+	vec3 camera_radial_up;
+	float camera_height_above_outer_radius;
+	vec3 material_texture_origin;
+	float camera_height_above_surface;
+	PlanetLodUniform lod[8];
 	int active_lod_mask;
 	int minimum_active_lod;
 	int raycast_width;
@@ -61,9 +72,9 @@ void main()
 		return;
 	}
 	vec2 ndc = gl_FragCoord.xy / vec2(render_data.raycast_width, render_data.raycast_height) * 2.0 - 1.0;
-	vec3 direction = normalize(render_data.camera_front_max_distance.xyz
-		+ render_data.camera_right_tan_fov.xyz * ndc.x * render_data.camera_right_tan_fov.w * render_data.camera_up_aspect.w
-		- render_data.camera_up_aspect.xyz * ndc.y * render_data.camera_right_tan_fov.w);
+	vec3 direction = normalize(render_data.camera_front
+		+ render_data.camera_right * ndc.x * render_data.camera_tan_half_vertical_fov * render_data.camera_aspect_ratio
+		- render_data.camera_up * ndc.y * render_data.camera_tan_half_vertical_fov);
 	RaycastHit hit = raycastPlanetSurface(direction);
 	if(!hit.hit)
 	{
@@ -71,7 +82,7 @@ void main()
 		return;
 	}
 	float texture_lod = texture_lod_input.value.x;
-	vec3 hit_position = render_data.camera_altitude.yzw + direction * hit.distance;
+	vec3 hit_position = render_data.material_texture_origin + direction * hit.distance;
 	vec3 ray_offset = direction * hit.distance;
 	vec3 hit_color = sampleTerrainMaterialColor(hit.lod, ray_offset, hit_position,
 		texture_lod, hit.material);
@@ -79,7 +90,7 @@ void main()
 	if(hit.material != 4u && hit.lod + 1 < 8
 		&& (render_data.active_lod_mask & (1 << (hit.lod + 1))) != 0)
 	{
-		float step = render_data.lod_origin_step[hit.lod].w;
+		float step = render_data.lod[hit.lod].voxel_step;
 		float transition = smoothstep(step * 12.0, step * 24.0, hit.distance);
 		if(transition > 0.0)
 		{
@@ -97,7 +108,7 @@ void main()
 			output_color = vec4(water_color, 1.0);
 			return;
 		}
-		float transparency = 1.0 - smoothstep(100.0, 200.0, render_data.camera_altitude.x);
+		float transparency = 1.0 - smoothstep(100.0, 200.0, render_data.camera_height_above_surface);
 		float water_blend = (0.5 + 0.1 * hit.water_distance) * transparency;
 		output_color = vec4(mix(hit_color, water_color, water_blend), 1.0);
 		return;

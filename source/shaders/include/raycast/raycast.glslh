@@ -16,8 +16,8 @@ struct RaycastHit
 bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 normal,
 	out vec3 grid, out ivec3 density_position, out float fluid_density, out bool fluid_dominant)
 {
-	vec4 lod_data = render_data.lod_origin_step[lod];
-	grid = (ray_offset - lod_data.xyz) / lod_data.w;
+	PlanetLodUniform lod_data = render_data.lod[lod];
+	grid = (ray_offset - lod_data.origin) / lod_data.voxel_step;
 	if(any(lessThan(grid, vec3(0.0))) || any(greaterThanEqual(grid, vec3(47.0)))) return false;
 	ivec3 cell = ivec3(floor(grid));
 	ivec3 chunk_coordinate = cell / 16;
@@ -31,15 +31,15 @@ bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 n
 	vec3 atlas_coordinate = (vec3(atlas_offset + ivec3(1)) + chunk_grid + 0.5)
 		/ vec3(textureSize(terrain_density_atlas, 0));
 #if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
-	float terrain_sample = texelFetch(terrain_density_atlas, density_position, 0).r * lod_data.w;
-	float fluid_sample = texelFetch(fluid_density_atlas, density_position, 0).r * lod_data.w;
+	float terrain_sample = texelFetch(terrain_density_atlas, density_position, 0).r * lod_data.voxel_step;
+	float fluid_sample = texelFetch(fluid_density_atlas, density_position, 0).r * lod_data.voxel_step;
 	density = max(terrain_sample, fluid_sample);
 	fluid_density = fluid_sample;
 	fluid_dominant = fluid_sample > terrain_sample;
 	normal = normalize(texelFetch(gradient_atlas, density_position, 0).xyz);
 #else
-	float terrain_sample = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
-	float fluid_sample = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	float terrain_sample = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.voxel_step;
+	float fluid_sample = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.voxel_step;
 	density = max(terrain_sample, fluid_sample);
 	fluid_density = fluid_sample;
 	fluid_dominant = fluid_sample > terrain_sample;
@@ -170,7 +170,7 @@ void blendParentLod(int lod, vec3 ray_offset, float distance, inout float densit
 #if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
 	return;
 #else
-	float step = render_data.lod_origin_step[lod].w;
+	float step = render_data.lod[lod].voxel_step;
 	if(lod + 1 >= 8 || distance <= step * 12.0
 		|| (render_data.active_lod_mask & (1 << (lod + 1))) == 0)
 	{
@@ -301,7 +301,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 				lod_cursor = lod + 1;
 				continue;
 			}
-			step = render_data.lod_origin_step[lod].w;
+			step = render_data.lod[lod].voxel_step;
 			if(distance > 24.0 * step)
 			{
 				lod_cursor = lod + 1;

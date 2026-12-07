@@ -2,10 +2,10 @@
 
 bool intersectPlanetBoundingSphere(vec3 direction, out float entry_distance, out float exit_distance)
 {
-	float sphere_radius = render_data.camera_position_radius.w;
-	float relative_height = render_data.camera_radial_height.w / sphere_radius;
+	float sphere_radius = render_data.planet_outer_radius;
+	float relative_height = render_data.camera_height_above_outer_radius / sphere_radius;
 	float camera_radius_scale = 1.0 + relative_height;
-	float radial_cosine = dot(render_data.camera_radial_height.xyz, direction);
+	float radial_cosine = dot(render_data.camera_radial_up, direction);
 	float radius_difference_scale = relative_height * (2.0 + relative_height);
 	float discriminant_scale = radial_cosine * radial_cosine
 		- radius_difference_scale * (1.0 - radial_cosine * radial_cosine);
@@ -37,6 +37,6 @@ bool intersectPlanetBoundingSphere(vec3 direction, out float entry_distance, out
 		return false;
 	}
 	entry_distance = max(entry_distance, 0.0);
-	exit_distance = min(exit_distance, render_data.camera_front_max_distance.w);
+	exit_distance = min(exit_distance, render_data.ray_max_distance);
 	return entry_distance < exit_distance;
 }
