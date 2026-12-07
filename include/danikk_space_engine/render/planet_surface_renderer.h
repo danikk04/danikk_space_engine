@@ -4,6 +4,7 @@
 #include <danikk_space_engine/vulkan/descriptor_set_collection.h>
 #include <danikk_space_engine/vulkan/render_target.h>
 #include <danikk_space_engine/vulkan/shader.h>
+#include <danikk_space_engine/vulkan/storage_buffer.h>
 #include <danikk_space_engine/vulkan/texture_3d.h>
 #include <danikk_space_engine/vulkan/uniform_buffer.h>
 #include <danikk_space_engine/render/planet_texture_lod_level_compute_pass.h>
@@ -43,6 +44,12 @@ namespace danikk_space_engine
 				sampled_image_binding_count = uniform_binding + 1,
 				framebuffer_scale = 4
 			};
+			struct FrameData
+			{
+				StorageBuffer texture_lod_level_buffer;
+				StorageBuffer lod_chunk_cache_buffer;
+				PlanetRenderUniforms uniforms = {};
+			};
 
 			Texture3D terrain_density_texture; ///< GPU terrain-density atlas sampled by the planet raycast.
 			Texture3D fluid_density_texture; ///< GPU atlas storing fluid independently from terrain density.
@@ -57,11 +64,7 @@ namespace danikk_space_engine
 			DescriptorSetCollection descriptor_sets; ///< Per-frame descriptor layout, pool, and sets.
 			UniformBuffer uniform_buffer; ///< Per-frame camera and LOD uniform buffers.
 			PlanetTextureLodLevelComputePass texture_lod_level_compute_pass; ///< Computes one shared procedural-texture LOD for the next frame.
-			VkBuffer texture_lod_level_buffers[frames_in_flight] = {}; ///< GPU LOD result buffer for each in-flight frame slot.
-			VkDeviceMemory texture_lod_level_memories[frames_in_flight] = {}; ///< Host-visible allocations backing the per-frame LOD buffers.
-		VkBuffer lod_chunk_cache_buffers[frames_in_flight] = {}; ///< Per-frame int slot maps for the 3x3x3 chunks of each LOD.
-		VkDeviceMemory lod_chunk_cache_memories[frames_in_flight] = {}; ///< Host-visible allocations backing chunk slot maps.
-			PlanetRenderUniforms frame_uniforms[frames_in_flight] = {}; ///< CPU mirrors uploaded to the uniform buffers.
+			FrameData frame_data[frames_in_flight] = {}; ///< Vulkan buffers and CPU uniforms associated with each in-flight frame.
 
 		void createDescriptors();
 		void createTextureLodLevelBuffer();

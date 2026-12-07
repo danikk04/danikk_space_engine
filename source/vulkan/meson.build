@@ -5,6 +5,7 @@ sources += files(
 	'render_target.cpp',
 	'shader.cpp',
 	'swapchain.cpp',
+	'storage_buffer.cpp',
 	'texture_2d.cpp',
 	'texture_3d.cpp',
 	'uniform_buffer.cpp',

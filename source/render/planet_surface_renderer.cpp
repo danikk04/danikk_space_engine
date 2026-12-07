@@ -62,26 +62,8 @@ namespace danikk_space_engine
 		gradient_texture.shutdown();
 		for(uint32 index = 0; index < frames_in_flight; ++index)
 		{
-			if(lod_chunk_cache_buffers[index] != VK_NULL_HANDLE)
-			{
-				vkDestroyBuffer(getVulkanContext().getDevice(), lod_chunk_cache_buffers[index], nullptr);
-				lod_chunk_cache_buffers[index] = VK_NULL_HANDLE;
-			}
-			if(lod_chunk_cache_memories[index] != VK_NULL_HANDLE)
-			{
-				vkFreeMemory(getVulkanContext().getDevice(), lod_chunk_cache_memories[index], nullptr);
-				lod_chunk_cache_memories[index] = VK_NULL_HANDLE;
-			}
-			if(texture_lod_level_buffers[index] != VK_NULL_HANDLE)
-			{
-				vkDestroyBuffer(getVulkanContext().getDevice(), texture_lod_level_buffers[index], nullptr);
-				texture_lod_level_buffers[index] = VK_NULL_HANDLE;
-			}
-			if(texture_lod_level_memories[index] != VK_NULL_HANDLE)
-			{
-				vkFreeMemory(getVulkanContext().getDevice(), texture_lod_level_memories[index], nullptr);
-				texture_lod_level_memories[index] = VK_NULL_HANDLE;
-			}
+			frame_data[index].lod_chunk_cache_buffer.shutdown();
+			frame_data[index].texture_lod_level_buffer.shutdown();
 		}
 	}
 	void PlanetSurfaceRenderer::createDescriptors()
@@ -130,81 +112,20 @@ namespace danikk_space_engine
 
 	void PlanetSurfaceRenderer::createTextureLodLevelBuffer()
 	{
-		const VkDevice device = getVulkanContext().getDevice();
 		for(uint32 index = 0; index < frames_in_flight; ++index)
 		{
-			VkBufferCreateInfo buffer_info{};
-			buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-			buffer_info.size = sizeof(float) * 4;
-			buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-			buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-			VkResult result = vkCreateBuffer(device, &buffer_info, nullptr, &texture_lod_level_buffers[index]);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot create planet texture LOD level buffer: VkResult %", static_cast<int32>(result));
-			}
-			VkMemoryRequirements requirements{};
-			vkGetBufferMemoryRequirements(device, texture_lod_level_buffers[index], &requirements);
-			VkMemoryAllocateInfo allocation_info{};
-			allocation_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-			allocation_info.allocationSize = requirements.size;
-			allocation_info.memoryTypeIndex = getVulkanContext().findMemoryType(requirements.memoryTypeBits,
-				VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-			result = vkAllocateMemory(device, &allocation_info, nullptr, &texture_lod_level_memories[index]);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot allocate planet texture LOD level memory: VkResult %", static_cast<int32>(result));
-			}
-			result = vkBindBufferMemory(device, texture_lod_level_buffers[index], texture_lod_level_memories[index], 0);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot bind planet texture LOD level memory: VkResult %", static_cast<int32>(result));
-			}
+			frame_data[index].texture_lod_level_buffer.init(sizeof(float) * 4);
 			float initial_values[4] = {};
-			void* mapped_data = nullptr;
-			result = vkMapMemory(device, texture_lod_level_memories[index], 0, sizeof(initial_values), 0, &mapped_data);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot map planet texture LOD level memory: VkResult %", static_cast<int32>(result));
-			}
-			std::memcpy(mapped_data, initial_values, sizeof(initial_values));
-			vkUnmapMemory(device, texture_lod_level_memories[index]);
+			frame_data[index].texture_lod_level_buffer.upload(initial_values, sizeof(initial_values));
 		}
 	}
 
 	void PlanetSurfaceRenderer::createLodChunkCacheBuffers()
 	{
-		const VkDevice device = getVulkanContext().getDevice();
-		const VkDeviceSize buffer_size = sizeof(int32) * PlanetRenderSystem::lod_count * 27;
+		const size_t buffer_size = sizeof(int32) * PlanetRenderSystem::lod_count * 27;
 		for(uint32 index = 0; index < frames_in_flight; ++index)
 		{
-			VkBufferCreateInfo buffer_info{};
-			buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-			buffer_info.size = buffer_size;
-			buffer_info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-			buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-			VkResult result = vkCreateBuffer(device, &buffer_info, nullptr, &lod_chunk_cache_buffers[index]);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot create planet LOD chunk-cache buffer: VkResult %", static_cast<int32>(result));
-			}
-			VkMemoryRequirements requirements{};
-			vkGetBufferMemoryRequirements(device, lod_chunk_cache_buffers[index], &requirements);
-			VkMemoryAllocateInfo allocation_info{};
-			allocation_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-			allocation_info.allocationSize = requirements.size;
-			allocation_info.memoryTypeIndex = getVulkanContext().findMemoryType(requirements.memoryTypeBits,
-				VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-			result = vkAllocateMemory(device, &allocation_info, nullptr, &lod_chunk_cache_memories[index]);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot allocate planet LOD chunk-cache memory: VkResult %", static_cast<int32>(result));
-			}
-			result = vkBindBufferMemory(device, lod_chunk_cache_buffers[index], lod_chunk_cache_memories[index], 0);
-			if(result != VK_SUCCESS)
-			{
-				formatFatalError("Cannot bind planet LOD chunk-cache buffer: VkResult %", static_cast<int32>(result));
-			}
+			frame_data[index].lod_chunk_cache_buffer.init(buffer_size);
 		}
 	}
 
@@ -424,14 +345,14 @@ namespace danikk_space_engine
 		if(graphics_pipeline.isInitialized() && planet_system.has_render_target && planet_system.sampled_planet_id != 0 && has_ready_lod)
 		{
 			texture_lod_level_compute_pass.record(command_buffer, descriptor_sets.getSet(frame_index),
-				texture_lod_level_buffers[frame_index]);
+				frame_data[frame_index].texture_lod_level_buffer.getBuffer());
 		}
 	}
 
 	void PlanetSurfaceRenderer::updateUniforms(PlanetRenderSystem& planet_system, const VkExtent2D& framebuffer_extent, const VkExtent2D& raycast_extent)
 	{
 		const uint32 frame_index = getVulkanContext().getCurrentFrameIndex();
-		PlanetRenderUniforms& uniforms = frame_uniforms[frame_index];
+		PlanetRenderUniforms& uniforms = frame_data[frame_index].uniforms;
 		uniforms = {};
 		CameraSystem& camera = getCameraSystem();
 		const WorldBody& planet_body = getWorldBodySystem().getWorldBody(getPlanetSystem().getPlanet(planet_system.sampled_planet_id).world_body_id);
@@ -499,15 +420,7 @@ namespace danikk_space_engine
 		uniforms.raycast_width = raycast_extent.width;
 		uniforms.raycast_height = raycast_extent.height;
 		uniform_buffer.upload(frame_index, &uniforms, sizeof(PlanetRenderUniforms));
-		void* chunk_cache_data = nullptr;
-		VkResult map_result = vkMapMemory(getVulkanContext().getDevice(), lod_chunk_cache_memories[frame_index],
-			0, sizeof(chunk_cache_slots), 0, &chunk_cache_data);
-		if(map_result != VK_SUCCESS)
-		{
-			formatFatalError("Cannot map planet LOD chunk-cache memory: VkResult %", static_cast<int32>(map_result));
-		}
-		std::memcpy(chunk_cache_data, chunk_cache_slots, sizeof(chunk_cache_slots));
-		vkUnmapMemory(getVulkanContext().getDevice(), lod_chunk_cache_memories[frame_index]);
+		frame_data[frame_index].lod_chunk_cache_buffer.upload(chunk_cache_slots, sizeof(chunk_cache_slots));
 
 		VkDescriptorImageInfo image_infos[sampled_image_binding_count]{};
 		image_infos[0] = {terrain_density_texture.getSampler(), terrain_density_texture.getView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
@@ -518,9 +431,9 @@ namespace danikk_space_engine
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		VkDescriptorBufferInfo buffer_info{uniform_buffer.getBuffer(frame_index), 0, sizeof(PlanetRenderUniforms)};
 		const uint32 previous_frame_index = (frame_index + frames_in_flight - 1) % frames_in_flight;
-		VkDescriptorBufferInfo texture_lod_input_info{texture_lod_level_buffers[previous_frame_index], 0, sizeof(float) * 4};
-		VkDescriptorBufferInfo texture_lod_output_info{texture_lod_level_buffers[frame_index], 0, sizeof(float) * 4};
-		VkDescriptorBufferInfo lod_chunk_cache_info{lod_chunk_cache_buffers[frame_index], 0, sizeof(chunk_cache_slots)};
+		VkDescriptorBufferInfo texture_lod_input_info{frame_data[previous_frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
+		VkDescriptorBufferInfo texture_lod_output_info{frame_data[frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
+		VkDescriptorBufferInfo lod_chunk_cache_info{frame_data[frame_index].lod_chunk_cache_buffer.getBuffer(), 0, sizeof(chunk_cache_slots)};
 		VkWriteDescriptorSet writes[descriptor_binding_count]{};
 		for(uint32 index = 0; index < uniform_binding; ++index)
 		{
