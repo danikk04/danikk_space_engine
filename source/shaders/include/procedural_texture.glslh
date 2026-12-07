@@ -151,8 +151,10 @@ bool addTextureNoiseLayer(vec3 point, TextureNoiseLayer layer, float min_lod, fl
 	return true;
 }
 
-vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
+vec3 sampleTextureNoise(uint material_id, vec3 point, float lod_level)
 {
+	int material_index = material_id < material_texture_noise_count ? int(material_id) : 0;
+	int texture_noise_index = material_texture_noise_indices[material_index];
 	ivec3 world_tile_origin = ivec3(round((render_data.planet_local_camera_position
 		- render_data.material_texture_origin) / 32.0));
 	float aggregate = 0.0;
@@ -183,11 +185,4 @@ vec3 sampleTextureNoise(int texture_noise_index, vec3 point, float lod_level)
 	float strata = smoothstep(0.42, 0.68, aggregate);
 	return mix(linearColorFromHex(texture_noises[texture_noise_index].dark_color),
 		linearColorFromHex(texture_noises[texture_noise_index].light_color), strata);
-}
-
-vec3 terrainSurfaceColor(uint material_id, vec3 point, float lod_level)
-{
-	int material_index = material_id < material_texture_noise_count ? int(material_id) : 0;
-	int texture_noise_index = material_texture_noise_indices[material_index];
-	return sampleTextureNoise(texture_noise_index, point, lod_level);
 }

@@ -58,11 +58,15 @@ namespace danikk_space_engine
 			const VkExtent2D& target_extent = raycast_pass.getTargetExtent();
 			PlanetRenderUniforms uniforms{};
 			int32 chunk_cache_slots[PlanetLodWindowManager::lod_count * 27];
+			uint32 collision_mask_words[PlanetLodChunkCache::capacity
+				* PlanetLodChunkCache::CollisionMask::word_count];
 			RaycastUniformLoader::load(planet_selector, lod_window_manager, extent.width, extent.height,
 				target_extent.width, target_extent.height, uniforms,
 				std::span<int32>(chunk_cache_slots, PlanetLodWindowManager::lod_count * 27));
+			lod_window_manager.copyCollisionMasks(std::span<uint32>(collision_mask_words));
 			frame_resources.uploadFrameData(frame_index, uniforms,
-				std::span<const int32>(chunk_cache_slots, PlanetLodWindowManager::lod_count * 27));
+				std::span<const int32>(chunk_cache_slots, PlanetLodWindowManager::lod_count * 27),
+				std::span<const uint32>(collision_mask_words));
 			frame_resources.updateFrameDescriptors(frame_index, lod_texture_atlas,
 				raycast_pass.getTargetSampler(), raycast_pass.getTargetView());
 		}

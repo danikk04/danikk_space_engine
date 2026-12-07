@@ -77,6 +77,21 @@ namespace danikk_space_engine
 		return chunk_cache.getEntry(slot);
 	}
 
+	void PlanetLodWindowManager::copyCollisionMasks(std::span<uint32> destination) const
+	{
+		constexpr size_t word_count = PlanetLodChunkCache::CollisionMask::word_count;
+		const size_t expected_size = chunk_cache.size() * word_count;
+		if(destination.size() != expected_size)
+		{
+			return;
+		}
+		for(size_t slot = 0; slot < chunk_cache.size(); ++slot)
+		{
+			const PlanetLodChunkCache::CollisionMask& mask = chunk_cache.getEntry(slot).collision_mask;
+			std::memcpy(destination.data() + slot * word_count, mask.words, sizeof(mask.words));
+		}
+	}
+
 	void PlanetLodWindowManager::removeChunk(size_t slot)
 	{
 		chunk_cache.remove(slot);
@@ -212,6 +227,7 @@ namespace danikk_space_engine
 						DynamicArray<float> fluid_chunk;
 						DynamicArray<uint8> material_chunk;
 						DynamicArray<glm::vec4> gradient_chunk;
+						PlanetLodChunkCache::CollisionMask collision_mask;
 						terrain_chunk.resize(chunk_sample_count);
 						fluid_chunk.resize(chunk_sample_count);
 						material_chunk.resize(chunk_sample_count);
@@ -244,9 +260,11 @@ namespace danikk_space_engine
 								}
 							}
 						}
+						buildCollisionMask(terrain_chunk.data(), fluid_chunk.data(), collision_mask);
 						const PlanetLodChunkCache::Key chunk_key = makeChunkCacheKey(job.planet->id,
 							job.lod_level, job.origin, chunk_x, chunk_y, chunk_z);
 						chunks_stored &= storeChunk(chunk_key, job.terrain_revision, chunk_has_positive_density,
+							collision_mask,
 							terrain_chunk, fluid_chunk, material_chunk, gradient_chunk) >= 0;
 					}
 				}
@@ -351,7 +369,8 @@ namespace danikk_space_engine
 	}
 
 	int32 PlanetLodWindowManager::storeChunk(const PlanetLodChunkCache::Key& key, uint64 terrain_revision,
-		bool has_positive_density, DynamicArray<float>& terrain_density, DynamicArray<float>& fluid_density,
+		bool has_positive_density, const PlanetLodChunkCache::CollisionMask& collision_mask,
+		DynamicArray<float>& terrain_density, DynamicArray<float>& fluid_density,
 		DynamicArray<uint8>& materials, DynamicArray<glm::vec4>& gradient)
 	{
 		int32 referenced_slots[lod_count * 27];
@@ -370,8 +389,80 @@ namespace danikk_space_engine
 				}
 			}
 		}
-		return chunk_cache.store(key, terrain_revision, has_positive_density, terrain_density,
+		return chunk_cache.store(key, terrain_revision, has_positive_density, collision_mask, terrain_density,
 			fluid_density, materials, gradient, chunk_texture_size * chunk_texture_size * chunk_texture_size,
 			std::span<const int32>(referenced_slots));
+	}
+
+	void PlanetLodWindowManager::buildCollisionMask(const float* terrain_density, const float* fluid_density,
+		PlanetLodChunkCache::CollisionMask& collision_mask)
+	{
+		constexpr uint32 chunk_cell_count = block_samples;
+		constexpr uint32 sample_edge = chunk_texture_size;
+		constexpr uint32 level3_cell_edge = chunk_cell_count / 8;
+		for(uint32 z = 0; z < 8; ++z)
+		{
+			for(uint32 y = 0; y < 8; ++y)
+			{
+				for(uint32 x = 0; x < 8; ++x)
+				{
+					bool empty = true;
+					const uint32 first_x = chunk_halo + x * level3_cell_edge;
+					const uint32 first_y = chunk_halo + y * level3_cell_edge;
+					const uint32 first_z = chunk_halo + z * level3_cell_edge;
+					for(uint32 sample_z = first_z; sample_z <= first_z + level3_cell_edge && empty; ++sample_z)
+					{
+						for(uint32 sample_y = first_y; sample_y <= first_y + level3_cell_edge && empty; ++sample_y)
+						{
+							for(uint32 sample_x = first_x; sample_x <= first_x + level3_cell_edge; ++sample_x)
+							{
+								const size_t sample = (static_cast<size_t>(sample_z) * sample_edge + sample_y)
+									* sample_edge + sample_x;
+								if(terrain_density[sample] > 0.0f || fluid_density[sample] > 0.0f)
+								{
+									empty = false;
+									break;
+								}
+							}
+						}
+					}
+					const uint32 node = (z * 8 + y) * 8 + x;
+					collision_mask.setEmpty(3, node, empty);
+				}
+			}
+		}
+		for(int level = 2; level >= 0; --level)
+		{
+			const uint32 axis_count = 1u << level;
+			const uint32 child_axis_count = axis_count * 2;
+			for(uint32 z = 0; z < axis_count; ++z)
+			{
+				for(uint32 y = 0; y < axis_count; ++y)
+				{
+					for(uint32 x = 0; x < axis_count; ++x)
+					{
+						bool empty = true;
+						for(uint32 child_z = 0; child_z < 2 && empty; ++child_z)
+						{
+							for(uint32 child_y = 0; child_y < 2 && empty; ++child_y)
+							{
+								for(uint32 child_x = 0; child_x < 2; ++child_x)
+								{
+									const uint32 child_index = (((z * 2 + child_z) * child_axis_count
+										+ (y * 2 + child_y)) * child_axis_count) + (x * 2 + child_x);
+									if(!collision_mask.isEmpty(static_cast<uint32>(level + 1), child_index))
+									{
+										empty = false;
+										break;
+									}
+								}
+							}
+						}
+						const uint32 node = (z * axis_count + y) * axis_count + x;
+						collision_mask.setEmpty(static_cast<uint32>(level), node, empty);
+					}
+				}
+			}
+		}
 	}
 }

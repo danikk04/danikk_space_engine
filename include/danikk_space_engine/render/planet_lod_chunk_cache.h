@@ -31,12 +31,24 @@ namespace danikk_space_engine
 			size_t operator()(const Key& key) const;
 		};
 
+		struct CollisionMask
+		{
+			static constexpr uint32 word_count = 20; ///< 1+8+64+512 bits occupy five aligned uvec4 values.
+			uint32 words[word_count] = {}; ///< Set bits mark regions guaranteed empty of both terrain and fluid.
+
+			void setEmpty(uint32 level, uint32 node_index, bool empty);
+			bool isEmpty(uint32 level, uint32 node_index) const;
+		};
+		static_assert(sizeof(CollisionMask) == CollisionMask::word_count * sizeof(uint32));
+		static_assert((CollisionMask::word_count * sizeof(uint32)) % 16 == 0);
+
 		struct Entry
 		{
 			Key key; ///< Hash-table key identifying this cached chunk.
 			uint64 terrain_revision = 0; ///< Terrain edit revision sampled into the arrays.
 			uint64 last_used = 0; ///< LRU timestamp used to select an entry for eviction.
 			bool has_positive_density = false; ///< Occupancy classification for fast LOD selection.
+			CollisionMask collision_mask; ///< Aligned bit hierarchy used to skip guaranteed-empty regions.
 			danikk_framework::DynamicArray<float> terrain_density; ///< Pending upload of this chunk's terrain samples.
 			danikk_framework::DynamicArray<float> fluid_density; ///< Pending upload of this chunk's fluid samples.
 			danikk_framework::DynamicArray<uint8> materials; ///< Pending upload of this chunk's material IDs.
@@ -56,6 +68,7 @@ namespace danikk_space_engine
 		int32 find(const Key& key) const;
 		void markUsed(size_t slot);
 		int32 store(const Key& key, uint64 terrain_revision, bool has_positive_density,
+			const CollisionMask& collision_mask,
 			danikk_framework::DynamicArray<float>& terrain_density,
 			danikk_framework::DynamicArray<float>& fluid_density,
 			danikk_framework::DynamicArray<uint8>& materials,

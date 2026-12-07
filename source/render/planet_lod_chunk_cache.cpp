@@ -5,6 +5,38 @@
 
 namespace danikk_space_engine
 {
+	void PlanetLodChunkCache::CollisionMask::setEmpty(uint32 level, uint32 node_index, bool empty)
+	{
+		constexpr uint32 word_offsets[4] = {0, 1, 2, 4};
+		constexpr uint32 node_counts[4] = {1, 8, 64, 512};
+		if(level >= 4 || node_index >= node_counts[level])
+		{
+			return;
+		}
+		const uint32 word_index = word_offsets[level] + node_index / 32;
+		const uint32 bit = 1u << (node_index % 32);
+		if(empty)
+		{
+			words[word_index] |= bit;
+		}
+		else
+		{
+			words[word_index] &= ~bit;
+		}
+	}
+
+	bool PlanetLodChunkCache::CollisionMask::isEmpty(uint32 level, uint32 node_index) const
+	{
+		constexpr uint32 word_offsets[4] = {0, 1, 2, 4};
+		constexpr uint32 node_counts[4] = {1, 8, 64, 512};
+		if(level >= 4 || node_index >= node_counts[level])
+		{
+			return false;
+		}
+		const uint32 word_index = word_offsets[level] + node_index / 32;
+		return (words[word_index] & (1u << (node_index % 32))) != 0;
+	}
+
 	bool PlanetLodChunkCache::Key::operator==(const Key& other) const
 	{
 		return planet_id == other.planet_id && lod_level == other.lod_level
@@ -48,6 +80,7 @@ namespace danikk_space_engine
 	}
 
 	int32 PlanetLodChunkCache::store(const Key& key, uint64 terrain_revision, bool has_positive_density,
+		const CollisionMask& collision_mask,
 		danikk_framework::DynamicArray<float>& terrain_density,
 		danikk_framework::DynamicArray<float>& fluid_density,
 		danikk_framework::DynamicArray<uint8>& materials,
@@ -100,6 +133,7 @@ namespace danikk_space_engine
 		entry.terrain_revision = terrain_revision;
 		entry.last_used = ++clock;
 		entry.has_positive_density = has_positive_density;
+		entry.collision_mask = collision_mask;
 		entry.terrain_density = std::move(terrain_density);
 		entry.fluid_density = std::move(fluid_density);
 		entry.materials = std::move(materials);

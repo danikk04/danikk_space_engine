@@ -21,13 +21,15 @@ namespace danikk_space_engine
 			texture_lod_input_binding = upscale_texture_binding + 1,
 			texture_lod_output_binding = texture_lod_input_binding + 1,
 			lod_chunk_cache_binding = texture_lod_output_binding + 1,
-			descriptor_binding_count = lod_chunk_cache_binding + 1,
+			chunk_collision_mask_binding = lod_chunk_cache_binding + 1,
+			descriptor_binding_count = chunk_collision_mask_binding + 1,
 			sampled_image_binding_count = uniform_binding + 1
 		};
 		struct FrameData
 		{
 			StorageBuffer texture_lod_level_buffer; ///< GPU result buffer for the shared procedural texture LOD.
 			StorageBuffer lod_chunk_cache_buffer; ///< GPU map from LOD windows to stable atlas slots.
+			StorageBuffer chunk_collision_mask_buffer; ///< Empty-region bitsets indexed by stable cache slot.
 		};
 
 		DescriptorSetCollection descriptor_sets; ///< Per-frame raycast and upscale descriptors.
@@ -42,7 +44,7 @@ namespace danikk_space_engine
 		void shutdown();
 		void updateTargetDescriptors(VkSampler sampler, VkImageView view);
 		void uploadFrameData(uint32 frame_index, const PlanetRenderUniforms& uniforms,
-			std::span<const int32> chunk_cache_slots);
+			std::span<const int32> chunk_cache_slots, std::span<const uint32> collision_mask_words);
 		void updateFrameDescriptors(uint32 frame_index, const PlanetLodTextureAtlas& atlas,
 			VkSampler target_sampler, VkImageView target_view);
 		VkDescriptorSetLayout getLayout() const;

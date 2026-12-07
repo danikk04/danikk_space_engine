@@ -19,6 +19,7 @@ namespace danikk_space_engine
 		descriptor_sets.shutdown();
 		for(uint32 index = 0; index < frames_in_flight; ++index)
 		{
+			frame_data[index].chunk_collision_mask_buffer.shutdown();
 			frame_data[index].lod_chunk_cache_buffer.shutdown();
 			frame_data[index].texture_lod_level_buffer.shutdown();
 		}
@@ -58,13 +59,17 @@ namespace danikk_space_engine
 		bindings[lod_chunk_cache_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 		bindings[lod_chunk_cache_binding].descriptorCount = 1;
 		bindings[lod_chunk_cache_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
+		bindings[chunk_collision_mask_binding].binding = chunk_collision_mask_binding;
+		bindings[chunk_collision_mask_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		bindings[chunk_collision_mask_binding].descriptorCount = 1;
+		bindings[chunk_collision_mask_binding].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
 		VkDescriptorPoolSize pool_sizes[3]{};
 		pool_sizes[0].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		pool_sizes[0].descriptorCount = frames_in_flight * sampled_image_binding_count;
 		pool_sizes[1].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 		pool_sizes[1].descriptorCount = frames_in_flight;
 		pool_sizes[2].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-		pool_sizes[2].descriptorCount = frames_in_flight * 3;
+		pool_sizes[2].descriptorCount = frames_in_flight * 4;
 		descriptor_sets.init(bindings, descriptor_binding_count, pool_sizes, 3);
 	}
 
@@ -77,6 +82,9 @@ namespace danikk_space_engine
 			const float initial_values[4] = {};
 			frame_data[index].texture_lod_level_buffer.upload(initial_values, sizeof(initial_values));
 			frame_data[index].lod_chunk_cache_buffer.init(cache_map_size);
+			const size_t collision_mask_size = PlanetLodChunkCache::capacity
+				* PlanetLodChunkCache::CollisionMask::word_count * sizeof(uint32);
+			frame_data[index].chunk_collision_mask_buffer.init(collision_mask_size);
 		}
 	}
 
@@ -97,10 +105,12 @@ namespace danikk_space_engine
 	}
 
 	void RaycastFrameResources::uploadFrameData(uint32 frame_index, const PlanetRenderUniforms& uniforms,
-		std::span<const int32> chunk_cache_slots)
+		std::span<const int32> chunk_cache_slots, std::span<const uint32> collision_mask_words)
 	{
 		uniform_buffer.upload(frame_index, &uniforms, sizeof(PlanetRenderUniforms));
 		frame_data[frame_index].lod_chunk_cache_buffer.upload(chunk_cache_slots.data(), chunk_cache_slots.size_bytes());
+		frame_data[frame_index].chunk_collision_mask_buffer.upload(collision_mask_words.data(),
+			collision_mask_words.size_bytes());
 	}
 
 	void RaycastFrameResources::updateFrameDescriptors(uint32 frame_index, const PlanetLodTextureAtlas& atlas,
@@ -125,6 +135,10 @@ namespace danikk_space_engine
 		const VkDeviceSize cache_map_size = sizeof(int32) * PlanetLodWindowManager::lod_count * 27;
 		VkDescriptorBufferInfo lod_chunk_cache_info{
 			frame_data[frame_index].lod_chunk_cache_buffer.getBuffer(), 0, cache_map_size};
+		const VkDeviceSize collision_mask_size = PlanetLodChunkCache::capacity
+			* PlanetLodChunkCache::CollisionMask::word_count * sizeof(uint32);
+		VkDescriptorBufferInfo collision_mask_info{
+			frame_data[frame_index].chunk_collision_mask_buffer.getBuffer(), 0, collision_mask_size};
 		VkWriteDescriptorSet writes[descriptor_binding_count]{};
 		for(uint32 index = 0; index < uniform_binding; ++index)
 		{
@@ -165,6 +179,12 @@ namespace danikk_space_engine
 		writes[lod_chunk_cache_binding].descriptorCount = 1;
 		writes[lod_chunk_cache_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 		writes[lod_chunk_cache_binding].pBufferInfo = &lod_chunk_cache_info;
+		writes[chunk_collision_mask_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		writes[chunk_collision_mask_binding].dstSet = descriptor_sets.getSet(frame_index);
+		writes[chunk_collision_mask_binding].dstBinding = chunk_collision_mask_binding;
+		writes[chunk_collision_mask_binding].descriptorCount = 1;
+		writes[chunk_collision_mask_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		writes[chunk_collision_mask_binding].pBufferInfo = &collision_mask_info;
 		descriptor_sets.update(writes, descriptor_binding_count);
 	}
 

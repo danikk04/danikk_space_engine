@@ -47,10 +47,13 @@ namespace danikk_space_engine
 		PlanetLodWindowManager();
 
 		int32 storeChunk(const PlanetLodChunkCache::Key& key, uint64 terrain_revision,
-			bool has_positive_density, danikk_framework::DynamicArray<float>& terrain_density,
+			bool has_positive_density, const PlanetLodChunkCache::CollisionMask& collision_mask,
+			danikk_framework::DynamicArray<float>& terrain_density,
 			danikk_framework::DynamicArray<float>& fluid_density,
 			danikk_framework::DynamicArray<uint8>& materials,
 			danikk_framework::DynamicArray<glm::vec4>& gradient);
+		static void buildCollisionMask(const float* terrain_density, const float* fluid_density,
+			PlanetLodChunkCache::CollisionMask& collision_mask);
 	public:
 		void shutdown();
 		void invalidateInactiveWindows(PlanetId planet_id, int base_lod, const glm::dvec3& camera_position);
@@ -62,6 +65,7 @@ namespace danikk_space_engine
 		size_t getChunkUploadSlotCount() const;
 		int32 findChunk(const PlanetLodChunkCache::Key& key) const;
 		const PlanetLodChunkCache::Entry& getChunkUploadEntry(size_t slot) const;
+		void copyCollisionMasks(std::span<uint32> destination) const;
 		void removeChunk(size_t slot);
 		void markChunkUploaded(size_t slot);
 		void cancelReplacementUpload(uint32 index);
