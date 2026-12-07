@@ -143,7 +143,11 @@ namespace danikk_space_engine
 					const double effective_fluid_density = excavated_land ? -1.0 : fluid_density;
 					job.terrain_density[index] = static_cast<float>(terrain_density / job.step);
 					job.fluid_density[index] = static_cast<float>(effective_fluid_density / job.step);
-					job.has_positive_density |= terrain_density > 0.0 || effective_fluid_density > 0.0;
+					// Keep LOD windows whose fluid boundary may cross between grid samples.
+					// The stored fluid field is normalized by step, so sqrt(3)/2 bounds
+					// the distance from any point in a voxel to its nearest corner sample.
+					job.has_positive_density |= terrain_density > 0.0
+						|| effective_fluid_density / job.step > -0.8660254037844386;
 					material_mask[index] = terrain_density > 0.0 ? 1 : 0;
 					water_mask[index] = effective_fluid_density > terrain_density
 						&& effective_fluid_density > 0.0 ? 1 : 0;

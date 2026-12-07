@@ -236,13 +236,11 @@ namespace danikk_space_engine
 									fluid_chunk[destination] = job.fluid_density[source];
 									material_chunk[destination] = job.materials[source];
 									gradient_chunk[destination] = job.gradient[source];
-									if(x >= chunk_halo && x < chunk_halo + block_samples
-										&& y >= chunk_halo && y < chunk_halo + block_samples
-										&& z >= chunk_halo && z < chunk_halo + block_samples)
-									{
-										chunk_has_positive_density |= job.terrain_density[source] > 0.0f
-											|| job.fluid_density[source] > 0.0f;
-									}
+									// Include halo samples too: ray samples near chunk boundaries
+									// interpolate across them. Fluid density is normalized by LOD
+									// step, so retain chunks within half a voxel diagonal of zero.
+									chunk_has_positive_density |= job.terrain_density[source] > 0.0f
+										|| job.fluid_density[source] > -0.8660254f;
 								}
 							}
 						}

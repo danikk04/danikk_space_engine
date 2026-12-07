@@ -91,7 +91,7 @@ void main()
 #endif
 	if(hit.underwater)
 	{
-		vec3 water_color = linearColorFromHex(0x2468C8u);
+		vec3 water_color = terrainSurfaceColor(4u, hit_position, texture_lod);
 		if(hit.material == 4u)
 		{
 			output_color = vec4(water_color, 1.0);

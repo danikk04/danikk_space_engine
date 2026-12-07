@@ -14,7 +14,7 @@ struct RaycastHit
 };
 
 bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 normal,
-	out vec3 grid, out ivec3 density_position)
+	out vec3 grid, out ivec3 density_position, out float fluid_density, out bool fluid_dominant)
 {
 	vec4 lod_data = render_data.lod_origin_step[lod];
 	grid = (ray_offset - lod_data.xyz) / lod_data.w;
@@ -31,14 +31,18 @@ bool sampleFieldGeometry(int lod, vec3 ray_offset, out float density, out vec3 n
 	vec3 atlas_coordinate = (vec3(atlas_offset + ivec3(1)) + chunk_grid + 0.5)
 		/ vec3(textureSize(terrain_density_atlas, 0));
 #if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
-	float terrain_density = texelFetch(terrain_density_atlas, density_position, 0).r * lod_data.w;
-	float fluid_density = texelFetch(fluid_density_atlas, density_position, 0).r * lod_data.w;
-	density = max(terrain_density, fluid_density);
+	float terrain_sample = texelFetch(terrain_density_atlas, density_position, 0).r * lod_data.w;
+	float fluid_sample = texelFetch(fluid_density_atlas, density_position, 0).r * lod_data.w;
+	density = max(terrain_sample, fluid_sample);
+	fluid_density = fluid_sample;
+	fluid_dominant = fluid_sample > terrain_sample;
 	normal = normalize(texelFetch(gradient_atlas, density_position, 0).xyz);
 #else
-	float terrain_density = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
-	float fluid_density = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
-	density = max(terrain_density, fluid_density);
+	float terrain_sample = textureLod(terrain_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	float fluid_sample = textureLod(fluid_density_atlas, atlas_coordinate, 0.0).r * lod_data.w;
+	density = max(terrain_sample, fluid_sample);
+	fluid_density = fluid_sample;
+	fluid_dominant = fluid_sample > terrain_sample;
 	normal = normalize(textureLod(gradient_atlas, atlas_coordinate, 0.0).xyz);
 #endif
 	return true;
@@ -75,11 +79,19 @@ void sampleFieldMaterialBlend(int lod, vec3 ray_offset, out uint first, out uint
 	second = 0u;
 	second_weight = 0.0;
 	float unused_density;
+	float unused_fluid_density;
 	vec3 unused_normal;
 	vec3 grid;
 	ivec3 density_position;
-	if(!sampleFieldGeometry(lod, ray_offset, unused_density, unused_normal, grid, density_position))
+	bool fluid_dominant;
+	if(!sampleFieldGeometry(lod, ray_offset, unused_density, unused_normal, grid, density_position,
+		unused_fluid_density, fluid_dominant))
 	{
+		return;
+	}
+	if(fluid_dominant && unused_fluid_density > 0.0)
+	{
+		first = 4u;
 		return;
 	}
 #if defined(PLANET_DISABLE_CHUNK_GRADIENTS)
@@ -133,11 +145,15 @@ bool sampleField(int lod, vec3 ray_offset, out float density, out uint material,
 {
 	vec3 grid;
 	ivec3 density_position;
-	if(!sampleFieldGeometry(lod, ray_offset, density, normal, grid, density_position))
+	float unused_fluid_density;
+	bool fluid_dominant;
+	if(!sampleFieldGeometry(lod, ray_offset, density, normal, grid, density_position,
+		unused_fluid_density, fluid_dominant))
 	{
 		return false;
 	}
-	material = sampleFieldMaterial(grid, density_position);
+	material = fluid_dominant && unused_fluid_density > 0.0
+		? 4u : sampleFieldMaterial(grid, density_position);
 	return true;
 }
 
@@ -164,15 +180,18 @@ void blendParentLod(int lod, vec3 ray_offset, float distance, inout float densit
 	vec3 parent_normal;
 	vec3 parent_grid;
 	ivec3 parent_density_position;
+	float parent_fluid_density;
+	bool parent_fluid_dominant;
 	if(sampleFieldGeometry(lod + 1, ray_offset, parent_density, parent_normal,
-		parent_grid, parent_density_position))
+		parent_grid, parent_density_position, parent_fluid_density, parent_fluid_dominant))
 	{
 		float transition = smoothstep(step * 12.0, step * 24.0, distance);
 		density = mix(density, parent_density, transition);
 		normal = normalize(mix(normal, parent_normal, transition));
 		if(resolve_material && transition >= 0.5)
 		{
-			material = sampleFieldMaterial(parent_grid, parent_density_position);
+			material = parent_fluid_dominant && parent_fluid_density > 0.0
+				? 4u : sampleFieldMaterial(parent_grid, parent_density_position);
 		}
 	}
 #endif
@@ -200,8 +219,10 @@ void refineDensityCrossing(vec3 direction, int lod, float distance_a, float dens
 		vec3 middle_normal;
 		vec3 middle_grid;
 		ivec3 middle_density_position;
+		float middle_fluid_density;
+		bool middle_fluid_dominant;
 		if(!sampleFieldGeometry(lod, direction * middle_distance, middle_density, middle_normal,
-			middle_grid, middle_density_position))
+			middle_grid, middle_density_position, middle_fluid_density, middle_fluid_dominant))
 		{
 			break;
 		}
@@ -311,7 +332,7 @@ RaycastHit raycastPlanetSurface(vec3 direction)
 			previous_distance = distance;
 			previous_material = material;
 			previous_normal = normal;
-			underwater_pass = material == 4u;
+			underwater_pass = density > 0.0 && material == 4u;
 			if(underwater_pass)
 			{
 				water_entry_distance = distance;
