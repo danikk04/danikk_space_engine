@@ -11,6 +11,12 @@
 
 namespace danikk_space_engine
 {
+	PlanetLodWindowManager& getPlanetLodWindowManager()
+	{
+		static PlanetLodWindowManager manager;
+		return manager;
+	}
+
 	PlanetLodWindowManager::PlanetLodWindowManager()
 	{
 		windows.resize(lod_count);
@@ -51,19 +57,63 @@ namespace danikk_space_engine
 		return false;
 	}
 
-	PlanetLodWindowManager::Window& PlanetLodWindowManager::getWindow(uint32 index)
-	{
-		return windows[index];
-	}
-
 	const PlanetLodWindowManager::Window& PlanetLodWindowManager::getWindow(uint32 index) const
 	{
 		return windows[index];
 	}
 
-	PlanetLodChunkCache& PlanetLodWindowManager::getChunkCache()
+	size_t PlanetLodWindowManager::getChunkUploadSlotCount() const
 	{
-		return chunk_cache;
+		return chunk_cache.size();
+	}
+
+	int32 PlanetLodWindowManager::findChunk(const PlanetLodChunkCache::Key& key) const
+	{
+		return chunk_cache.find(key);
+	}
+
+	const PlanetLodChunkCache::Entry& PlanetLodWindowManager::getChunkUploadEntry(size_t slot) const
+	{
+		return chunk_cache.getEntry(slot);
+	}
+
+	void PlanetLodWindowManager::removeChunk(size_t slot)
+	{
+		chunk_cache.remove(slot);
+	}
+
+	void PlanetLodWindowManager::markChunkUploaded(size_t slot)
+	{
+		PlanetLodChunkCache::Entry& entry = chunk_cache.getEntry(slot);
+		entry.terrain_density.resize(0);
+		entry.fluid_density.resize(0);
+		entry.materials.resize(0);
+		entry.gradient.resize(0);
+	}
+
+	void PlanetLodWindowManager::cancelReplacementUpload(uint32 index)
+	{
+		Window& window = windows[index];
+		window.replacement_upload_pending = false;
+		window.replacement_lod_level = -1;
+	}
+
+	void PlanetLodWindowManager::completeReplacementUpload(uint32 index,
+		std::span<const int32> resolved_chunk_slots, bool has_positive_density)
+	{
+		if(resolved_chunk_slots.size() != 27)
+		{
+			return;
+		}
+		Window& window = windows[index];
+		std::memcpy(window.chunk_cache_slots, resolved_chunk_slots.data(), sizeof(window.chunk_cache_slots));
+		window.origin = window.replacement_origin;
+		window.lod_level = window.replacement_lod_level;
+		window.planet_id = window.replacement_planet_id;
+		window.terrain_revision = window.replacement_terrain_revision;
+		window.has_positive_density = has_positive_density;
+		window.ready = true;
+		window.replacement_upload_pending = false;
 	}
 
 	size_t PlanetLodWindowManager::sampleIndex(uint32 x, uint32 y, uint32 z)

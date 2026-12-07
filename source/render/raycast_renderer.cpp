@@ -40,19 +40,19 @@ namespace danikk_space_engine
 	void RaycastRenderer::prepareFrame(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
 	{
 		PlanetRenderSelector& planet_selector = getPlanetRenderSelector();
-		PlanetLodWindowManager& lod_window_manager = planet_selector.getLodWindowManager();
+		PlanetLodWindowManager& lod_window_manager = getPlanetLodWindowManager();
 		PlanetLodChunkUploader::releaseFrameUploads(lod_texture_atlas, frame_index);
 		PlanetLodChunkUploader::uploadPendingChunks(lod_window_manager, lod_texture_atlas,
-			planet_selector.sampled_planet_id, planet_selector.sampled_base_lod,
-			planet_selector.sampled_camera_position, command_buffer, frame_index);
+			planet_selector.getSampledPlanetId(), planet_selector.getSampledBaseLod(),
+			planet_selector.getSampledCameraPosition(), command_buffer, frame_index);
 		if(raycast_pass.ensureTarget(extent))
 		{
 			frame_resources.updateTargetDescriptors(raycast_pass.getTargetSampler(), raycast_pass.getTargetView());
 		}
 		const bool has_ready_lod = lod_window_manager.hasReadyWindow(
-			planet_selector.sampled_planet_id, planet_selector.sampled_base_lod);
-		const bool should_raycast = planet_selector.has_render_target
-			&& planet_selector.sampled_planet_id != 0 && has_ready_lod;
+			planet_selector.getSampledPlanetId(), planet_selector.getSampledBaseLod());
+		const bool should_raycast = planet_selector.hasRenderTarget()
+			&& planet_selector.getSampledPlanetId() != 0 && has_ready_lod;
 		if(should_raycast)
 		{
 			const VkExtent2D& target_extent = raycast_pass.getTargetExtent();

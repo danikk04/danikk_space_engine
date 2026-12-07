@@ -1,14 +1,12 @@
 #pragma once
 
 #include <danikk_space_engine/id.h>
-#include <danikk_space_engine/render/planet_lod_window_manager.h>
 
 namespace danikk_space_engine
 {
 	/// @brief Selects the planet under the camera and coordinates its terrain LOD streaming.
 	class PlanetRenderSelector
 	{
-		PlanetLodWindowManager lod_window_manager; ///< Owns active LOD windows, their generator, and chunk cache.
 		PlanetId sampled_planet_id; ///< Planet currently selected for volume streaming.
 		int sampled_base_lod; ///< Lowest-resolution index selected from camera altitude.
 		glm::dvec3 sampled_camera_position; ///< Camera position in selected planet-local coordinates.
@@ -17,8 +15,6 @@ namespace danikk_space_engine
 		bool has_render_target; ///< True while the camera is associated with a planet.
 
 		friend PlanetRenderSelector& getPlanetRenderSelector();
-		friend class RaycastRenderer;
-		friend class RaycastUniformLoader;
 		PlanetRenderSelector();
 		PlanetRenderSelector(const PlanetRenderSelector&) = delete;
 		PlanetRenderSelector& operator=(const PlanetRenderSelector&) = delete;
@@ -28,8 +24,11 @@ namespace danikk_space_engine
 	public:
 		void shutdown();
 		void tick();
-		PlanetLodWindowManager& getLodWindowManager();
-		const PlanetLodWindowManager& getLodWindowManager() const;
+		PlanetId getSampledPlanetId() const;
+		int getSampledBaseLod() const;
+		const glm::dvec3& getSampledCameraPosition() const;
+		double getSampledCameraHeight() const;
+		bool hasRenderTarget() const;
 	};
 
 	PlanetRenderSelector& getPlanetRenderSelector();

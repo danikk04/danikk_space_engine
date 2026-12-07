@@ -36,6 +36,7 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/planet/system.h>
+#include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <danikk_space_engine/render/planet_render_selector.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/save/system.h>
@@ -93,6 +94,7 @@ namespace danikk_space_engine
 		getStaticAssetCollection().load();
 		getGUIRenderer().init();
 		getPlanetRenderSelector();
+		getPlanetLodWindowManager();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -127,6 +129,7 @@ namespace danikk_space_engine
 		frame_loop.join();
 		tick_loop.join();
 		getVulkanContext().waitIdle();
+		getPlanetLodWindowManager().shutdown();
 		getPlanetRenderSelector().shutdown();
 		getPlanetUpscaleRenderer().shutdown();
 		getRaycastRenderer().shutdown();

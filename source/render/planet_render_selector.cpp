@@ -1,6 +1,7 @@
 #include <cmath>
 #include <limits>
 
+#include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <danikk_space_engine/render/planet_render_selector.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/data.h>
@@ -24,7 +25,6 @@ namespace danikk_space_engine
 
 	void PlanetRenderSelector::shutdown()
 	{
-		lod_window_manager.shutdown();
 		sampled_planet_id = 0;
 		sampled_base_lod = 0;
 		sampled_camera_position = glm::dvec3(0.0);
@@ -35,7 +35,8 @@ namespace danikk_space_engine
 
 	void PlanetRenderSelector::tick()
 	{
-		lod_window_manager.pollGenerationJobs(sampled_planet_id, sampled_base_lod, sampled_camera_position);
+		getPlanetLodWindowManager().pollGenerationJobs(sampled_planet_id, sampled_base_lod,
+			sampled_camera_position);
 		CameraSystem& camera = getCameraSystem();
 		const PlanetSystem& planet_system = getPlanetSystem();
 		const WorldBodySystem& body_system = getWorldBodySystem();
@@ -58,7 +59,7 @@ namespace danikk_space_engine
 		}
 		if(selected_planet == nullptr)
 		{
-			lod_window_manager.invalidateInactiveWindows(0, -1, glm::dvec3(0.0));
+			getPlanetLodWindowManager().invalidateInactiveWindows(0, -1, glm::dvec3(0.0));
 			sampled_planet_id = 0;
 			sampled_camera_height = 0.0;
 			has_render_target = false;
@@ -81,17 +82,32 @@ namespace danikk_space_engine
 		sampled_camera_position = selected_local_camera;
 		sampled_camera_height = selected_height;
 		has_render_target = true;
-		lod_window_manager.ensureGenerationJobs(*selected_planet, base_lod, selected_local_camera);
+		getPlanetLodWindowManager().ensureGenerationJobs(*selected_planet, base_lod, selected_local_camera);
 	}
 
-	PlanetLodWindowManager& PlanetRenderSelector::getLodWindowManager()
+	PlanetId PlanetRenderSelector::getSampledPlanetId() const
 	{
-		return lod_window_manager;
+		return sampled_planet_id;
 	}
 
-	const PlanetLodWindowManager& PlanetRenderSelector::getLodWindowManager() const
+	int PlanetRenderSelector::getSampledBaseLod() const
 	{
-		return lod_window_manager;
+		return sampled_base_lod;
+	}
+
+	const glm::dvec3& PlanetRenderSelector::getSampledCameraPosition() const
+	{
+		return sampled_camera_position;
+	}
+
+	double PlanetRenderSelector::getSampledCameraHeight() const
+	{
+		return sampled_camera_height;
+	}
+
+	bool PlanetRenderSelector::hasRenderTarget() const
+	{
+		return has_render_target;
 	}
 
 	int PlanetRenderSelector::targetBaseLod(double height, int maximum_lod)

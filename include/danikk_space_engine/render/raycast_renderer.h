@@ -35,4 +35,5 @@ namespace danikk_space_engine
 	};
 
 	RaycastRenderer& getRaycastRenderer();
+
 }

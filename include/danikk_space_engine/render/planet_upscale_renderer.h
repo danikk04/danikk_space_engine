@@ -28,4 +28,5 @@ namespace danikk_space_engine
 	};
 
 	PlanetUpscaleRenderer& getPlanetUpscaleRenderer();
+
 }
