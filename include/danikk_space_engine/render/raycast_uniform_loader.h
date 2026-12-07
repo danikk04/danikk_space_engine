@@ -6,7 +6,8 @@
 
 namespace danikk_space_engine
 {
-	class PlanetRenderSystem;
+	class PlanetRenderSelector;
+	class PlanetLodWindowManager;
 
 	struct PlanetRenderUniforms
 	{
@@ -27,7 +28,8 @@ namespace danikk_space_engine
 	class RaycastUniformLoader
 	{
 	public:
-		static void load(const PlanetRenderSystem& planet_system, uint32 framebuffer_width, uint32 framebuffer_height,
+		static void load(const PlanetRenderSelector& planet_selector, const PlanetLodWindowManager& lod_window_manager,
+			uint32 framebuffer_width, uint32 framebuffer_height,
 			uint32 raycast_width, uint32 raycast_height, PlanetRenderUniforms& uniforms,
 			std::span<int32> chunk_cache_slots);
 	};

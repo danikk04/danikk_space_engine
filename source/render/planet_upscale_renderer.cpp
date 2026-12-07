@@ -1,33 +1,33 @@
-#include <danikk_space_engine/render/planet_surface_renderer.h>
+#include <danikk_space_engine/render/planet_upscale_renderer.h>
 #include <danikk_space_engine/render/raycast_renderer.h>
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 
 namespace danikk_space_engine
 {
-	PlanetSurfaceRenderer& getPlanetSurfaceRenderer()
+	PlanetUpscaleRenderer& getPlanetUpscaleRenderer()
 	{
-		static PlanetSurfaceRenderer renderer;
+		static PlanetUpscaleRenderer renderer;
 		return renderer;
 	}
 
-	void PlanetSurfaceRenderer::init()
+	void PlanetUpscaleRenderer::init()
 	{
 		if(graphics_pipeline.isInitialized())
 		{
-			formatFatalError("PlanetSurfaceRenderer is already initialized");
+			formatFatalError("PlanetUpscaleRenderer is already initialized");
 		}
 		fragment_shader.init("shaders/planet_upscale.frag.spv");
 		initializePipeline();
 	}
 
-	void PlanetSurfaceRenderer::shutdown()
+	void PlanetUpscaleRenderer::shutdown()
 	{
 		graphics_pipeline.shutdown();
 		fragment_shader.shutdown();
 	}
 
-	void PlanetSurfaceRenderer::initializePipeline()
+	void PlanetUpscaleRenderer::initializePipeline()
 	{
 		VkVertexInputBindingDescription vertex_binding{};
 		vertex_binding.binding = 0;
@@ -38,7 +38,7 @@ namespace danikk_space_engine
 			nullptr, 0, &descriptor_layout, 1, false);
 	}
 
-	void PlanetSurfaceRenderer::render(VkCommandBuffer command_buffer, const VkExtent2D& extent)
+	void PlanetUpscaleRenderer::render(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 	{
 		if(!graphics_pipeline.isInitialized() || getRaycastRenderer().getTargetView() == VK_NULL_HANDLE
 			|| extent.width == 0 || extent.height == 0)
@@ -55,12 +55,12 @@ namespace danikk_space_engine
 		vkCmdDraw(command_buffer, 3, 1, 0, 0);
 	}
 
-	void PlanetSurfaceRenderer::releasePipeline()
+	void PlanetUpscaleRenderer::releasePipeline()
 	{
 		graphics_pipeline.shutdown();
 	}
 
-	void PlanetSurfaceRenderer::rebuildPipeline()
+	void PlanetUpscaleRenderer::rebuildPipeline()
 	{
 		initializePipeline();
 	}

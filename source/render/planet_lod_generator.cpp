@@ -2,7 +2,7 @@
 #include <utility>
 
 #include <danikk_space_engine/render/planet_lod_generator.h>
-#include <danikk_space_engine/render/planet_render_system.h>
+#include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
@@ -52,8 +52,8 @@ namespace danikk_space_engine
 		{
 			return false;
 		}
-		constexpr uint32 sample_count_per_lod = PlanetRenderSystem::samples_per_lod
-			* PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod;
+		constexpr uint32 sample_count_per_lod = PlanetLodWindowManager::samples_per_lod
+			* PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod;
 		job.planet = &planet;
 		job.origin = origin;
 		job.step = step;
@@ -108,8 +108,8 @@ namespace danikk_space_engine
 	{
 		GenerationJob& job = *static_cast<GenerationJob*>(argument);
 		//warning This worker samples live PlanetData; terrain edits may mutate its octree concurrently.
-		constexpr uint32 sample_count_per_lod = PlanetRenderSystem::samples_per_lod
-			* PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod;
+		constexpr uint32 sample_count_per_lod = PlanetLodWindowManager::samples_per_lod
+			* PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod;
 		job.has_positive_density = false;
 		for(uint8& material : job.materials)
 		{
@@ -120,13 +120,13 @@ namespace danikk_space_engine
 		DynamicArray<uint8> exterior_mask(sample_count_per_lod, uint8(0));
 		DynamicArray<uint8> empty_sample_classification(sample_count_per_lod, uint8(0));
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(job.planet->settings_id);
-		for(uint32 z = 0; z < PlanetRenderSystem::samples_per_lod; ++z)
+		for(uint32 z = 0; z < PlanetLodWindowManager::samples_per_lod; ++z)
 		{
-			for(uint32 y = 0; y < PlanetRenderSystem::samples_per_lod; ++y)
+			for(uint32 y = 0; y < PlanetLodWindowManager::samples_per_lod; ++y)
 			{
-				for(uint32 x = 0; x < PlanetRenderSystem::samples_per_lod; ++x)
+				for(uint32 x = 0; x < PlanetLodWindowManager::samples_per_lod; ++x)
 				{
-					const size_t index = PlanetRenderSystem::sampleIndex(x, y, z);
+					const size_t index = PlanetLodWindowManager::sampleIndex(x, y, z);
 					const glm::dvec3 position = job.origin + glm::dvec3(x, y, z) * job.step;
 					const double terrain_density = PlanetSystem::sampleDensity(*job.planet, position,
 						PlanetTerrainMode::cave_field_with_edits, job.step);
@@ -153,19 +153,19 @@ namespace danikk_space_engine
 		const std::span<uint8> material_span(job.materials.data(), job.materials.size());
 		const bool has_terrain_edits = !job.planet->terrain_edits.ids.empty();
 		constexpr size_t corner_offsets[8] = {
-			0, 1, PlanetRenderSystem::samples_per_lod, PlanetRenderSystem::samples_per_lod + 1,
-			PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod,
-			PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod + 1,
-			PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod + PlanetRenderSystem::samples_per_lod,
-			PlanetRenderSystem::samples_per_lod * PlanetRenderSystem::samples_per_lod
-				+ PlanetRenderSystem::samples_per_lod + 1};
-		for(uint32 z = 0; z + 1 < PlanetRenderSystem::samples_per_lod; ++z)
+			0, 1, PlanetLodWindowManager::samples_per_lod, PlanetLodWindowManager::samples_per_lod + 1,
+			PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod,
+			PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod + 1,
+			PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod + PlanetLodWindowManager::samples_per_lod,
+			PlanetLodWindowManager::samples_per_lod * PlanetLodWindowManager::samples_per_lod
+				+ PlanetLodWindowManager::samples_per_lod + 1};
+		for(uint32 z = 0; z + 1 < PlanetLodWindowManager::samples_per_lod; ++z)
 		{
-			for(uint32 y = 0; y + 1 < PlanetRenderSystem::samples_per_lod; ++y)
+			for(uint32 y = 0; y + 1 < PlanetLodWindowManager::samples_per_lod; ++y)
 			{
-				for(uint32 x = 0; x + 1 < PlanetRenderSystem::samples_per_lod; ++x)
+				for(uint32 x = 0; x + 1 < PlanetLodWindowManager::samples_per_lod; ++x)
 				{
-					const size_t base = PlanetRenderSystem::sampleIndex(x, y, z);
+					const size_t base = PlanetLodWindowManager::sampleIndex(x, y, z);
 					uint8 solid_corners = 0;
 					for(uint32 corner = 0; corner < 8; ++corner)
 					{
@@ -217,10 +217,10 @@ namespace danikk_space_engine
 		}
 		const std::span<const uint8> mask_span(material_mask.data(), material_mask.size());
 		const std::span<const uint8> exterior_span(exterior_mask.data(), exterior_mask.size());
-		glm::ivec3 first_changed(static_cast<int>(PlanetRenderSystem::samples_per_lod));
+		glm::ivec3 first_changed(static_cast<int>(PlanetLodWindowManager::samples_per_lod));
 		glm::ivec3 last_changed(-1);
 		PlanetSystem::sampleMaterialChunk(*job.planet, job.origin,
-			glm::ivec3(PlanetRenderSystem::samples_per_lod), job.step, PlanetTerrainMode::heightmap_with_edits,
+			glm::ivec3(PlanetLodWindowManager::samples_per_lod), job.step, PlanetTerrainMode::heightmap_with_edits,
 			material_span, first_changed, last_changed, mask_span, exterior_span);
 		for(size_t index = 0; index < job.materials.size(); ++index)
 		{
@@ -229,26 +229,26 @@ namespace danikk_space_engine
 				job.materials[index] = static_cast<uint8>(default_materials::water);
 			}
 		}
-		for(uint32 z = 0; z < PlanetRenderSystem::samples_per_lod; ++z)
+		for(uint32 z = 0; z < PlanetLodWindowManager::samples_per_lod; ++z)
 		{
-			for(uint32 y = 0; y < PlanetRenderSystem::samples_per_lod; ++y)
+			for(uint32 y = 0; y < PlanetLodWindowManager::samples_per_lod; ++y)
 			{
-				for(uint32 x = 0; x < PlanetRenderSystem::samples_per_lod; ++x)
+				for(uint32 x = 0; x < PlanetLodWindowManager::samples_per_lod; ++x)
 				{
 					const uint32 xm = x == 0 ? x : x - 1;
-					const uint32 xp = x + 1 == PlanetRenderSystem::samples_per_lod ? x : x + 1;
+					const uint32 xp = x + 1 == PlanetLodWindowManager::samples_per_lod ? x : x + 1;
 					const uint32 ym = y == 0 ? y : y - 1;
-					const uint32 yp = y + 1 == PlanetRenderSystem::samples_per_lod ? y : y + 1;
+					const uint32 yp = y + 1 == PlanetLodWindowManager::samples_per_lod ? y : y + 1;
 					const uint32 zm = z == 0 ? z : z - 1;
-					const uint32 zp = z + 1 == PlanetRenderSystem::samples_per_lod ? z : z + 1;
-					const float dx = job.terrain_density[PlanetRenderSystem::sampleIndex(xp, y, z)]
-						- job.terrain_density[PlanetRenderSystem::sampleIndex(xm, y, z)];
-					const float dy = job.terrain_density[PlanetRenderSystem::sampleIndex(x, yp, z)]
-						- job.terrain_density[PlanetRenderSystem::sampleIndex(x, ym, z)];
-					const float dz = job.terrain_density[PlanetRenderSystem::sampleIndex(x, y, zp)]
-						- job.terrain_density[PlanetRenderSystem::sampleIndex(x, y, zm)];
+					const uint32 zp = z + 1 == PlanetLodWindowManager::samples_per_lod ? z : z + 1;
+					const float dx = job.terrain_density[PlanetLodWindowManager::sampleIndex(xp, y, z)]
+						- job.terrain_density[PlanetLodWindowManager::sampleIndex(xm, y, z)];
+					const float dy = job.terrain_density[PlanetLodWindowManager::sampleIndex(x, yp, z)]
+						- job.terrain_density[PlanetLodWindowManager::sampleIndex(x, ym, z)];
+					const float dz = job.terrain_density[PlanetLodWindowManager::sampleIndex(x, y, zp)]
+						- job.terrain_density[PlanetLodWindowManager::sampleIndex(x, y, zm)];
 					const glm::vec3 normal = glm::normalize(glm::vec3(dx, dy, dz) + glm::vec3(1e-8f));
-					job.gradient[PlanetRenderSystem::sampleIndex(x, y, z)] = glm::vec4(normal, 0.0f);
+					job.gradient[PlanetLodWindowManager::sampleIndex(x, y, z)] = glm::vec4(normal, 0.0f);
 				}
 			}
 		}

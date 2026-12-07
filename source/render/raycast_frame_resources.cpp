@@ -1,5 +1,5 @@
 #include <danikk_space_engine/core/error.h>
-#include <danikk_space_engine/render/planet_render_system.h>
+#include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <danikk_space_engine/render/raycast_frame_resources.h>
 #include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/material/system.h>
@@ -70,7 +70,7 @@ namespace danikk_space_engine
 
 	void RaycastFrameResources::createFrameBuffers()
 	{
-		const size_t cache_map_size = sizeof(int32) * PlanetRenderSystem::lod_count * 27;
+		const size_t cache_map_size = sizeof(int32) * PlanetLodWindowManager::lod_count * 27;
 		for(uint32 index = 0; index < frames_in_flight; ++index)
 		{
 			frame_data[index].texture_lod_level_buffer.init(sizeof(float) * 4);
@@ -122,7 +122,7 @@ namespace danikk_space_engine
 			frame_data[previous_frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
 		VkDescriptorBufferInfo texture_lod_output_info{
 			frame_data[frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
-		const VkDeviceSize cache_map_size = sizeof(int32) * PlanetRenderSystem::lod_count * 27;
+		const VkDeviceSize cache_map_size = sizeof(int32) * PlanetLodWindowManager::lod_count * 27;
 		VkDescriptorBufferInfo lod_chunk_cache_info{
 			frame_data[frame_index].lod_chunk_cache_buffer.getBuffer(), 0, cache_map_size};
 		VkWriteDescriptorSet writes[descriptor_binding_count]{};

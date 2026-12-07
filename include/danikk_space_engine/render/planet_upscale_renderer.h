@@ -7,17 +7,17 @@
 namespace danikk_space_engine
 {
 	/// @brief Upscales the raycast target to the swapchain framebuffer.
-	class PlanetSurfaceRenderer
+	class PlanetUpscaleRenderer
 	{
 		Shader fragment_shader; ///< Fragment shader sampling the reduced-resolution raycast target.
 		GraphicsPipeline graphics_pipeline; ///< Pipeline that enlarges the raycast image into the swapchain.
 
 		void initializePipeline();
 
-		friend PlanetSurfaceRenderer& getPlanetSurfaceRenderer();
-		PlanetSurfaceRenderer() = default;
-		PlanetSurfaceRenderer(const PlanetSurfaceRenderer&) = delete;
-		PlanetSurfaceRenderer& operator=(const PlanetSurfaceRenderer&) = delete;
+		friend PlanetUpscaleRenderer& getPlanetUpscaleRenderer();
+		PlanetUpscaleRenderer() = default;
+		PlanetUpscaleRenderer(const PlanetUpscaleRenderer&) = delete;
+		PlanetUpscaleRenderer& operator=(const PlanetUpscaleRenderer&) = delete;
 
 	public:
 		void init();
@@ -27,5 +27,5 @@ namespace danikk_space_engine
 		void rebuildPipeline();
 	};
 
-	PlanetSurfaceRenderer& getPlanetSurfaceRenderer();
+	PlanetUpscaleRenderer& getPlanetUpscaleRenderer();
 }

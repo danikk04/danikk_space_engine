@@ -2,7 +2,8 @@
 
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/render/planet_lod_chunk_uploader.h>
-#include <danikk_space_engine/render/planet_render_system.h>
+#include <danikk_space_engine/render/planet_lod_window_manager.h>
+#include <danikk_space_engine/render/planet_render_selector.h>
 #include <danikk_space_engine/render/raycast_renderer.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 
@@ -20,8 +21,8 @@ namespace danikk_space_engine
 		{
 			formatFatalError("RaycastRenderer is already initialized");
 		}
-		const uint32 atlas_edge = PlanetRenderSystem::chunk_cache_slots_per_axis
-			* PlanetRenderSystem::chunk_texture_size;
+		const uint32 atlas_edge = PlanetLodChunkCache::slots_per_axis
+			* PlanetLodWindowManager::chunk_texture_size;
 		lod_texture_atlas.init(atlas_edge);
 		frame_resources.init();
 		raycast_pass.init(frame_resources.getLayout());
@@ -38,32 +39,30 @@ namespace danikk_space_engine
 
 	void RaycastRenderer::prepareFrame(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
 	{
-		PlanetRenderSystem& planet_system = getPlanetRenderSystem();
+		PlanetRenderSelector& planet_selector = getPlanetRenderSelector();
+		PlanetLodWindowManager& lod_window_manager = planet_selector.getLodWindowManager();
 		PlanetLodChunkUploader::releaseFrameUploads(lod_texture_atlas, frame_index);
-		PlanetLodChunkUploader::uploadPendingChunks(planet_system, lod_texture_atlas, command_buffer, frame_index);
+		PlanetLodChunkUploader::uploadPendingChunks(lod_window_manager, lod_texture_atlas,
+			planet_selector.sampled_planet_id, planet_selector.sampled_base_lod,
+			planet_selector.sampled_camera_position, command_buffer, frame_index);
 		if(raycast_pass.ensureTarget(extent))
 		{
 			frame_resources.updateTargetDescriptors(raycast_pass.getTargetSampler(), raycast_pass.getTargetView());
 		}
-		bool has_ready_lod = false;
-		for(uint32 index = 0; index < PlanetRenderSystem::lod_count; ++index)
-		{
-			const PlanetRenderSystem::LodWindow& lod = planet_system.lod_windows[index];
-			has_ready_lod |= lod.ready && lod.planet_id == planet_system.sampled_planet_id
-				&& lod.lod_level == planet_system.sampled_base_lod + static_cast<int>(index);
-		}
-		const bool should_raycast = planet_system.has_render_target
-			&& planet_system.sampled_planet_id != 0 && has_ready_lod;
+		const bool has_ready_lod = lod_window_manager.hasReadyWindow(
+			planet_selector.sampled_planet_id, planet_selector.sampled_base_lod);
+		const bool should_raycast = planet_selector.has_render_target
+			&& planet_selector.sampled_planet_id != 0 && has_ready_lod;
 		if(should_raycast)
 		{
 			const VkExtent2D& target_extent = raycast_pass.getTargetExtent();
 			PlanetRenderUniforms uniforms{};
-			int32 chunk_cache_slots[PlanetRenderSystem::lod_count * 27];
-			RaycastUniformLoader::load(planet_system, extent.width, extent.height,
+			int32 chunk_cache_slots[PlanetLodWindowManager::lod_count * 27];
+			RaycastUniformLoader::load(planet_selector, lod_window_manager, extent.width, extent.height,
 				target_extent.width, target_extent.height, uniforms,
-				std::span<int32>(chunk_cache_slots, PlanetRenderSystem::lod_count * 27));
+				std::span<int32>(chunk_cache_slots, PlanetLodWindowManager::lod_count * 27));
 			frame_resources.uploadFrameData(frame_index, uniforms,
-				std::span<const int32>(chunk_cache_slots, PlanetRenderSystem::lod_count * 27));
+				std::span<const int32>(chunk_cache_slots, PlanetLodWindowManager::lod_count * 27));
 			frame_resources.updateFrameDescriptors(frame_index, lod_texture_atlas,
 				raycast_pass.getTargetSampler(), raycast_pass.getTargetView());
 		}
