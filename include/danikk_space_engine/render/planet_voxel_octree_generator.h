@@ -1,9 +1,12 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <memory>
+#include <mutex>
+#include <thread>
 
-#include <danikk_framework/thread.h>
 #include <danikk_space_engine/render/planet_voxel_octree.h>
 
 namespace danikk_space_engine
@@ -11,54 +14,97 @@ namespace danikk_space_engine
 	struct PlanetData;
 	struct PlanetTerrainEdits;
 
-	/// @brief Generates the fixed 64-cubed voxel region selected by the camera ray.
+	/// @brief Expands a surface-voxel frontier outward from the camera ray hit.
 	class PlanetVoxelOctreeGenerator
 	{
 		static constexpr double voxel_size = 0.5;
-		static constexpr double generation_region_size = 32.0;
 		static constexpr double render_window_size = voxel_size * planet_voxel_octree_window_voxels_per_axis;
 		static constexpr double chunk_world_size = voxel_size * planet_voxel_octree_chunk_voxels_per_axis;
-		static constexpr uint32 chunks_per_region_axis = static_cast<uint32>(generation_region_size / chunk_world_size);
 		static constexpr uint32 target_refresh_tick_period = 6;
 		static constexpr float target_raycast_max_distance = 1024.0f;
+		static constexpr uint8 maximum_surface_spread_voxels = 32;
+		static constexpr uint8 voxel_state_unknown = 0;
+		static constexpr uint8 voxel_state_queued = 1;
+		static constexpr uint8 voxel_state_invalid = 2;
+		static constexpr uint8 voxel_state_surface = 3;
 		static constexpr size_t chunk_voxel_count = static_cast<size_t>(planet_voxel_octree_chunk_voxels_per_axis)
 			* planet_voxel_octree_chunk_voxels_per_axis * planet_voxel_octree_chunk_voxels_per_axis;
 
-		struct GenerationJob
+		struct FrontierVoxel
 		{
-			Task task;
-			const PlanetData* planet = nullptr;
-			std::shared_ptr<PlanetTerrainEdits> terrain_edits;
-			glm::dvec3 chunk_origin = glm::dvec3(0.0);
-			uint64 terrain_revision = 0;
-			bool active = false;
-			std::shared_ptr<PlanetVoxelOctreeChunkData> result;
+			glm::ivec3 coordinate = glm::ivec3(0);
+			uint8 depth = 0;
+			bool is_seed = false;
 		};
 
-		GenerationJob job;
+		struct GenerationJob
+		{
+			const PlanetData* planet = nullptr;
+			std::shared_ptr<PlanetTerrainEdits> terrain_edits;
+			glm::ivec3 voxel_coordinate = glm::ivec3(0);
+			uint8 voxel_depth = 0;
+			uint64 terrain_revision = 0;
+			uint64 wave_id = 0;
+			bool result_is_surface = false;
+			uint8 result_material_id = 0;
+		};
+
+		std::mutex worker_mutex;
+		std::condition_variable worker_condition;
+		std::thread worker_thread;
+		bool worker_stop_requested = false;
+		bool worker_is_generating = false;
+		PlanetId worker_planet_id = 0;
+		glm::ivec3 worker_voxel_coordinate = glm::ivec3(0);
 		danikk_framework::DynamicArray<std::shared_ptr<PlanetVoxelOctreeChunkData>> chunk_cache;
+		danikk_framework::DynamicArray<FrontierVoxel> frontier;
+		std::shared_ptr<PlanetTerrainEdits> crawl_terrain_edits;
 		std::atomic<std::shared_ptr<const PlanetVoxelOctreeSnapshot>> published_snapshot;
 		std::atomic<PlanetId> selected_planet_id = 0;
 		PlanetId target_planet_id = 0;
-		glm::dvec3 target_region_origin = glm::dvec3(0.0);
+		glm::ivec3 target_voxel_coordinate = glm::ivec3(0);
+		PlanetId crawl_planet_id = 0;
+		glm::ivec3 crawl_seed_coordinate = glm::ivec3(0);
 		PlanetId render_planet_id = 0;
 		glm::dvec3 render_window_origin = glm::dvec3(0.0);
 		uint64 target_terrain_revision = 0;
+		uint64 crawl_terrain_revision = 0;
+		uint64 crawl_wave_id = 0;
+		uint32 next_atlas_slot = 0;
+		size_t frontier_read_index = 0;
 		uint32 ticks_until_target_refresh = 0;
-		bool has_target_region = false;
+		bool has_target_voxel = false;
+		bool has_crawl_seed = false;
 		bool has_render_window = false;
 		bool render_snapshot_dirty = false;
 		uint64 next_snapshot_revision = 1;
+		std::chrono::steady_clock::time_point last_snapshot_publish_time{};
+		bool has_published_snapshot = false;
 
 		friend PlanetVoxelOctreeGenerator& getPlanetVoxelOctreeGenerator();
-		PlanetVoxelOctreeGenerator() = default;
+		PlanetVoxelOctreeGenerator();
+		~PlanetVoxelOctreeGenerator();
 		PlanetVoxelOctreeGenerator(const PlanetVoxelOctreeGenerator&) = delete;
 		PlanetVoxelOctreeGenerator& operator=(const PlanetVoxelOctreeGenerator&) = delete;
 
 		static void generate(void* argument);
+		void generationWorkerLoop();
 		static size_t chunkVoxelIndex(uint32 x, uint32 y, uint32 z);
+		static glm::ivec3 voxelChunkCoordinate(const glm::ivec3& voxel_coordinate);
+		static glm::ivec3 voxelChunkOrigin(const glm::ivec3& voxel_coordinate);
+		static size_t localVoxelIndex(const glm::ivec3& voxel_coordinate);
 		static size_t findCachedChunk(const danikk_framework::DynamicArray<std::shared_ptr<PlanetVoxelOctreeChunkData>>& cache,
 			PlanetId planet_id, const glm::dvec3& origin);
+		size_t getOrCreateCachedChunk(PlanetId planet_id, const glm::ivec3& voxel_coordinate);
+		void makeCachedChunkMutable(size_t cache_index);
+		uint8 getVoxelState(PlanetId planet_id, const glm::ivec3& voxel_coordinate) const;
+		void enqueueVoxel(const glm::ivec3& voxel_coordinate, uint8 depth, bool is_seed = false);
+		void enqueueSeedVoxel(const glm::ivec3& voxel_coordinate);
+		void enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate, uint8 depth);
+		void invalidateSurfaceCacheAroundTarget();
+		void resetCrawl();
+		void processGenerationCandidate(std::unique_lock<std::mutex>& lock);
+		void publishSnapshotIfDue();
 		std::shared_ptr<PlanetVoxelOctreeSnapshot> createRenderSnapshot(PlanetId planet_id,
 			const glm::dvec3& window_origin);
 		static std::shared_ptr<PlanetTerrainEdits> copyTerrainEdits(const PlanetTerrainEdits& source);
@@ -66,7 +112,7 @@ namespace danikk_space_engine
 		static MaterialId sampleMaterial(const GenerationJob& job, const glm::dvec3& position);
 		void updateLookTarget();
 		void updateRenderWindow();
-		void pollGeneration();
+		void updateCrawlTarget();
 
 	public:
 		void tick();

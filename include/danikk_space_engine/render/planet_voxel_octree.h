@@ -32,14 +32,15 @@ namespace danikk_space_engine
 
 	static_assert(sizeof(PlanetVoxelOctreeNode) == 36);
 
-	/// @brief CPU cache entry for one fixed-size planet-local voxel chunk.
+	/// @brief Stores voxel materials and crawl states for one fixed-size planet-local chunk.
 	struct PlanetVoxelOctreeChunkData
 	{
 		danikk_framework::DynamicArray<uint8> material_ids;
+		danikk_framework::DynamicArray<uint8> voxel_states;
 		glm::dvec3 origin = glm::dvec3(0.0);
 		PlanetId planet_id = 0;
-		uint64 terrain_revision = 0;
-		uint32 atlas_slot = 0;
+		uint64 content_revision = 0;
+		uint32 atlas_slot = planet_voxel_octree_invalid_index;
 	};
 
 	/// @brief Immutable render snapshot for cached chunks inside the camera render radius.

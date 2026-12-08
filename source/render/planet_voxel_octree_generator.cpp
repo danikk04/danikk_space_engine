@@ -1,3 +1,7 @@
+#include <cmath>
+#include <limits>
+
+#include <danikk_framework/thread.h>
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/render/planet_voxel_octree_generator.h>
 #include <danikk_space_engine/systems/camera/camera.h>
@@ -7,7 +11,6 @@
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/world_body/system.h>
 #include <danikk_space_engine/systems/world_body/world_body.h>
-#include <limits>
 
 namespace danikk_space_engine
 {
@@ -26,10 +29,168 @@ namespace danikk_space_engine
 		return generator;
 	}
 
+	PlanetVoxelOctreeGenerator::PlanetVoxelOctreeGenerator()
+	{
+		worker_thread = std::thread(&PlanetVoxelOctreeGenerator::generationWorkerLoop, this);
+	}
+
+	PlanetVoxelOctreeGenerator::~PlanetVoxelOctreeGenerator()
+	{
+		shutdown();
+	}
+
+	void PlanetVoxelOctreeGenerator::generationWorkerLoop()
+	{
+		danikk_framework::thread_label = "VOXEL GENERATOR";
+		std::unique_lock lock(worker_mutex);
+		while(true)
+		{
+			if(worker_stop_requested)
+			{
+				return;
+			}
+			publishSnapshotIfDue();
+			if(frontier_read_index < frontier.size())
+			{
+				processGenerationCandidate(lock);
+				continue;
+			}
+			if(render_snapshot_dirty && has_published_snapshot)
+			{
+				worker_condition.wait_until(lock, last_snapshot_publish_time + std::chrono::seconds(1));
+			}
+			else
+			{
+				worker_condition.wait(lock);
+			}
+		}
+	}
+
+	void PlanetVoxelOctreeGenerator::processGenerationCandidate(std::unique_lock<std::mutex>& lock)
+	{
+		const FrontierVoxel candidate = frontier[frontier_read_index++];
+		const uint8 voxel_state = getVoxelState(crawl_planet_id, candidate.coordinate);
+		if(candidate.is_seed && voxel_state == voxel_state_surface)
+		{
+			enqueueSurfaceNeighbors(candidate.coordinate, 0);
+			return;
+		}
+		if(candidate.is_seed && voxel_state == voxel_state_invalid)
+		{
+			const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, candidate.coordinate);
+			makeCachedChunkMutable(cache_index);
+			chunk_cache[cache_index]->voxel_states[localVoxelIndex(candidate.coordinate)] = voxel_state_unknown;
+			enqueueVoxel(candidate.coordinate, 0, true);
+			return;
+		}
+		if(voxel_state != voxel_state_queued)
+		{
+			return;
+		}
+		GenerationJob calculation;
+		calculation.planet = &getPlanetSystem().getPlanet(crawl_planet_id);
+		calculation.terrain_edits = crawl_terrain_edits;
+		calculation.voxel_coordinate = candidate.coordinate;
+		calculation.voxel_depth = candidate.depth;
+		calculation.terrain_revision = crawl_terrain_revision;
+		calculation.wave_id = crawl_wave_id;
+		worker_is_generating = true;
+		worker_planet_id = crawl_planet_id;
+		worker_voxel_coordinate = candidate.coordinate;
+		lock.unlock();
+		generate(&calculation);
+		lock.lock();
+		worker_is_generating = false;
+		if(worker_stop_requested || calculation.wave_id != crawl_wave_id
+			|| calculation.planet->id != crawl_planet_id
+			|| calculation.terrain_revision != crawl_terrain_revision)
+		{
+			return;
+		}
+		const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(candidate.coordinate);
+		const glm::dvec3 chunk_origin = glm::dvec3(chunk_origin_voxels) * voxel_size;
+		const size_t cache_index = findCachedChunk(chunk_cache, crawl_planet_id, chunk_origin);
+		if(cache_index == static_cast<size_t>(-1))
+		{
+			return;
+		}
+		makeCachedChunkMutable(cache_index);
+		PlanetVoxelOctreeChunkData& chunk = *chunk_cache[cache_index];
+		const size_t local_index = localVoxelIndex(candidate.coordinate);
+		const uint8 old_material_id = chunk.material_ids[local_index];
+		const uint32 old_atlas_slot = chunk.atlas_slot;
+		chunk.voxel_states[local_index] = calculation.result_is_surface ? voxel_state_surface : voxel_state_invalid;
+		const uint8 new_material_id = calculation.result_is_surface ? calculation.result_material_id : 0;
+		if(calculation.result_is_surface && chunk.atlas_slot == planet_voxel_octree_invalid_index)
+		{
+			if(next_atlas_slot >= planet_voxel_octree_atlas_chunk_count)
+			{
+				formatFatalError("Planet voxel texture atlas exceeded its fixed 4096 chunk slots");
+			}
+			chunk.atlas_slot = next_atlas_slot++;
+		}
+		chunk.material_ids[local_index] = new_material_id;
+		if(old_material_id != new_material_id || old_atlas_slot != chunk.atlas_slot)
+		{
+			++chunk.content_revision;
+			if(chunk.content_revision == 0)
+			{
+				++chunk.content_revision;
+			}
+			if(has_render_window && chunk.planet_id == render_planet_id
+				&& glm::all(glm::greaterThanEqual(chunk.origin, render_window_origin))
+				&& glm::all(glm::lessThan(chunk.origin,
+					render_window_origin + glm::dvec3(render_window_size))))
+			{
+				render_snapshot_dirty = true;
+				worker_condition.notify_one();
+			}
+		}
+		if(calculation.result_is_surface)
+		{
+			enqueueSurfaceNeighbors(candidate.coordinate, candidate.depth);
+		}
+	}
+
+	void PlanetVoxelOctreeGenerator::publishSnapshotIfDue()
+	{
+		if(!has_render_window || !render_snapshot_dirty)
+		{
+			return;
+		}
+		const auto now = std::chrono::steady_clock::now();
+		if(has_published_snapshot && now - last_snapshot_publish_time < std::chrono::seconds(1))
+		{
+			return;
+		}
+		published_snapshot.store(createRenderSnapshot(render_planet_id, render_window_origin));
+		render_snapshot_dirty = false;
+		last_snapshot_publish_time = now;
+		has_published_snapshot = true;
+	}
+
 	size_t PlanetVoxelOctreeGenerator::chunkVoxelIndex(uint32 x, uint32 y, uint32 z)
 	{
 		return (static_cast<size_t>(z) * planet_voxel_octree_chunk_voxels_per_axis + y)
 			* planet_voxel_octree_chunk_voxels_per_axis + x;
+	}
+
+	glm::ivec3 PlanetVoxelOctreeGenerator::voxelChunkCoordinate(const glm::ivec3& voxel_coordinate)
+	{
+		return glm::ivec3(glm::floor(glm::dvec3(voxel_coordinate)
+			/ static_cast<double>(planet_voxel_octree_chunk_voxels_per_axis)));
+	}
+
+	glm::ivec3 PlanetVoxelOctreeGenerator::voxelChunkOrigin(const glm::ivec3& voxel_coordinate)
+	{
+		return voxelChunkCoordinate(voxel_coordinate)
+			* static_cast<int32>(planet_voxel_octree_chunk_voxels_per_axis);
+	}
+
+	size_t PlanetVoxelOctreeGenerator::localVoxelIndex(const glm::ivec3& voxel_coordinate)
+	{
+		const glm::ivec3 local = voxel_coordinate - voxelChunkOrigin(voxel_coordinate);
+		return chunkVoxelIndex(static_cast<uint32>(local.x), static_cast<uint32>(local.y), static_cast<uint32>(local.z));
 	}
 
 	std::shared_ptr<PlanetTerrainEdits> PlanetVoxelOctreeGenerator::copyTerrainEdits(const PlanetTerrainEdits& source)
@@ -81,120 +242,47 @@ namespace danikk_space_engine
 	void PlanetVoxelOctreeGenerator::generate(void* argument)
 	{
 		GenerationJob& job = *static_cast<GenerationJob*>(argument);
-		std::shared_ptr<PlanetVoxelOctreeChunkData> chunk = std::make_shared<PlanetVoxelOctreeChunkData>();
-		chunk->material_ids = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, 0);
-		chunk->origin = job.chunk_origin;
-		chunk->planet_id = job.planet->id;
-		chunk->terrain_revision = job.terrain_revision;
-		danikk_framework::DynamicArray<float> densities(chunk_voxel_count, 0.0f);
-		for(uint32 z = 0; z < planet_voxel_octree_chunk_voxels_per_axis; ++z)
+		const glm::dvec3 position = (glm::dvec3(job.voxel_coordinate) + glm::dvec3(0.5)) * voxel_size;
+		if(sampleDensity(job, position) <= 0.0)
 		{
-			for(uint32 y = 0; y < planet_voxel_octree_chunk_voxels_per_axis; ++y)
+			job.result_is_surface = false;
+			job.result_material_id = 0;
+			return;
+		}
+		const glm::dvec3 x_offset(voxel_size, 0.0, 0.0);
+		const glm::dvec3 y_offset(0.0, voxel_size, 0.0);
+		const glm::dvec3 z_offset(0.0, 0.0, voxel_size);
+		bool has_empty_neighbor = sampleDensity(job, position - x_offset) <= 0.0
+			|| sampleDensity(job, position + x_offset) <= 0.0
+			|| sampleDensity(job, position - y_offset) <= 0.0
+			|| sampleDensity(job, position + y_offset) <= 0.0
+			|| sampleDensity(job, position - z_offset) <= 0.0
+			|| sampleDensity(job, position + z_offset) <= 0.0;
+		for(int32 z_sign = -1; z_sign <= 1 && !has_empty_neighbor; z_sign += 2)
+		{
+			for(int32 y_sign = -1; y_sign <= 1 && !has_empty_neighbor; y_sign += 2)
 			{
-				for(uint32 x = 0; x < planet_voxel_octree_chunk_voxels_per_axis; ++x)
+				for(int32 x_sign = -1; x_sign <= 1 && !has_empty_neighbor; x_sign += 2)
 				{
-					const glm::dvec3 position = job.chunk_origin
-						+ (glm::dvec3(x, y, z) + glm::dvec3(0.5)) * voxel_size;
-					densities[chunkVoxelIndex(x, y, z)] = static_cast<float>(sampleDensity(job, position));
+					const glm::dvec3 corner_offset(
+						x_sign * voxel_size, y_sign * voxel_size, z_sign * voxel_size);
+					has_empty_neighbor = sampleDensity(job, position + corner_offset) <= 0.0;
 				}
 			}
 		}
-		const bool has_edits = !job.terrain_edits->ids.empty();
-		for(uint32 z = 0; z < planet_voxel_octree_chunk_voxels_per_axis; ++z)
+		job.result_is_surface = has_empty_neighbor;
+		job.result_material_id = 0;
+		if(!has_empty_neighbor)
 		{
-			for(uint32 y = 0; y < planet_voxel_octree_chunk_voxels_per_axis; ++y)
-			{
-				for(uint32 x = 0; x < planet_voxel_octree_chunk_voxels_per_axis; ++x)
-				{
-					const size_t local_index = chunkVoxelIndex(x, y, z);
-					if(densities[local_index] <= 0.0f)
-					{
-						continue;
-					}
-					const glm::dvec3 position = job.chunk_origin
-						+ (glm::dvec3(x, y, z) + glm::dvec3(0.5)) * voxel_size;
-					bool is_surface_voxel = false;
-					if(x > 0)
-					{
-						is_surface_voxel = densities[chunkVoxelIndex(x - 1, y, z)] <= 0.0f;
-					}
-					else
-					{
-						is_surface_voxel = sampleDensity(job, position - glm::dvec3(voxel_size, 0.0, 0.0)) <= 0.0;
-					}
-					if(!is_surface_voxel)
-					{
-						if(x + 1 < planet_voxel_octree_chunk_voxels_per_axis)
-						{
-							is_surface_voxel = densities[chunkVoxelIndex(x + 1, y, z)] <= 0.0f;
-						}
-						else
-						{
-							is_surface_voxel = sampleDensity(job, position + glm::dvec3(voxel_size, 0.0, 0.0)) <= 0.0;
-						}
-					}
-					if(!is_surface_voxel)
-					{
-						if(y > 0)
-						{
-							is_surface_voxel = densities[chunkVoxelIndex(x, y - 1, z)] <= 0.0f;
-						}
-						else
-						{
-							is_surface_voxel = sampleDensity(job, position - glm::dvec3(0.0, voxel_size, 0.0)) <= 0.0;
-						}
-					}
-					if(!is_surface_voxel)
-					{
-						if(y + 1 < planet_voxel_octree_chunk_voxels_per_axis)
-						{
-							is_surface_voxel = densities[chunkVoxelIndex(x, y + 1, z)] <= 0.0f;
-						}
-						else
-						{
-							is_surface_voxel = sampleDensity(job, position + glm::dvec3(0.0, voxel_size, 0.0)) <= 0.0;
-						}
-					}
-					if(!is_surface_voxel)
-					{
-						if(z > 0)
-						{
-							is_surface_voxel = densities[chunkVoxelIndex(x, y, z - 1)] <= 0.0f;
-						}
-						else
-						{
-							is_surface_voxel = sampleDensity(job, position - glm::dvec3(0.0, 0.0, voxel_size)) <= 0.0;
-						}
-					}
-					if(!is_surface_voxel)
-					{
-						if(z + 1 < planet_voxel_octree_chunk_voxels_per_axis)
-						{
-							is_surface_voxel = densities[chunkVoxelIndex(x, y, z + 1)] <= 0.0f;
-						}
-						else
-						{
-							is_surface_voxel = sampleDensity(job, position + glm::dvec3(0.0, 0.0, voxel_size)) <= 0.0;
-						}
-					}
-					if(!is_surface_voxel)
-					{
-						continue;
-					}
-					MaterialId material = default_materials::stone;
-					if(has_edits || densities[local_index] <= 6.0f)
-					{
-						material = sampleMaterial(job, position);
-					}
-					if(material == default_materials::void_material)
-					{
-						material = default_materials::stone;
-					}
-					chunk->material_ids[local_index] = static_cast<uint8>(material);
-				}
-			}
+			return;
 		}
-		job.result = std::move(chunk);
+		MaterialId material = default_materials::stone;
+		material = sampleMaterial(job, position);
+		if(material == default_materials::void_material)
+		{
+			material = default_materials::stone;
+		}
+		job.result_material_id = static_cast<uint8>(material);
 	}
 
 	size_t PlanetVoxelOctreeGenerator::findCachedChunk(
@@ -209,6 +297,186 @@ namespace danikk_space_engine
 			}
 		}
 		return static_cast<size_t>(-1);
+	}
+
+	size_t PlanetVoxelOctreeGenerator::getOrCreateCachedChunk(PlanetId planet_id,
+		const glm::ivec3& voxel_coordinate)
+	{
+		const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(voxel_coordinate);
+		const glm::dvec3 chunk_origin = glm::dvec3(chunk_origin_voxels) * voxel_size;
+		const size_t cache_index = findCachedChunk(chunk_cache, planet_id, chunk_origin);
+		if(cache_index != static_cast<size_t>(-1))
+		{
+			return cache_index;
+		}
+		if(chunk_cache.size() >= planet_voxel_octree_max_cached_chunk_count)
+		{
+			formatFatalError("Planet voxel cache exceeded its fixed 4096 chunk entries");
+		}
+		std::shared_ptr<PlanetVoxelOctreeChunkData> chunk = std::make_shared<PlanetVoxelOctreeChunkData>();
+		chunk->material_ids = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, 0);
+		chunk->voxel_states = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, voxel_state_unknown);
+		chunk->origin = chunk_origin;
+		chunk->planet_id = planet_id;
+		chunk_cache.pushMove(chunk);
+		return chunk_cache.size() - 1;
+	}
+
+	void PlanetVoxelOctreeGenerator::makeCachedChunkMutable(size_t cache_index)
+	{
+		if(chunk_cache[cache_index].use_count() > 1)
+		{
+			chunk_cache[cache_index] = std::make_shared<PlanetVoxelOctreeChunkData>(*chunk_cache[cache_index]);
+		}
+	}
+
+	uint8 PlanetVoxelOctreeGenerator::getVoxelState(PlanetId planet_id,
+		const glm::ivec3& voxel_coordinate) const
+	{
+		const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(voxel_coordinate);
+		const glm::dvec3 chunk_origin = glm::dvec3(chunk_origin_voxels) * voxel_size;
+		const size_t cache_index = findCachedChunk(chunk_cache, planet_id, chunk_origin);
+		if(cache_index == static_cast<size_t>(-1))
+		{
+			return voxel_state_unknown;
+		}
+		return chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)];
+	}
+
+	void PlanetVoxelOctreeGenerator::enqueueVoxel(const glm::ivec3& voxel_coordinate, uint8 depth, bool is_seed)
+	{
+		if(depth > maximum_surface_spread_voxels || getVoxelState(crawl_planet_id, voxel_coordinate) != voxel_state_unknown)
+		{
+			return;
+		}
+		const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, voxel_coordinate);
+		makeCachedChunkMutable(cache_index);
+		chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)] = voxel_state_queued;
+		FrontierVoxel candidate;
+		candidate.coordinate = voxel_coordinate;
+		candidate.depth = depth;
+		candidate.is_seed = is_seed;
+		frontier.pushMove(candidate);
+	}
+
+	void PlanetVoxelOctreeGenerator::enqueueSeedVoxel(const glm::ivec3& voxel_coordinate)
+	{
+		const uint8 state = getVoxelState(crawl_planet_id, voxel_coordinate);
+		if(state == voxel_state_unknown)
+		{
+			enqueueVoxel(voxel_coordinate, 0, true);
+			return;
+		}
+		if(state == voxel_state_invalid)
+		{
+			const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, voxel_coordinate);
+			makeCachedChunkMutable(cache_index);
+			chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)] = voxel_state_unknown;
+			enqueueVoxel(voxel_coordinate, 0, true);
+			return;
+		}
+		FrontierVoxel seed;
+		seed.coordinate = voxel_coordinate;
+		seed.depth = 0;
+		seed.is_seed = true;
+		frontier.pushMove(seed);
+	}
+
+	void PlanetVoxelOctreeGenerator::enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate, uint8 depth)
+	{
+		if(depth >= maximum_surface_spread_voxels)
+		{
+			return;
+		}
+		const uint8 neighbor_depth = depth + 1;
+		enqueueVoxel(voxel_coordinate + glm::ivec3(-1, 0, 0), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(1, 0, 0), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, -1, 0), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 1, 0), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, -1), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, 1), neighbor_depth);
+	}
+
+	void PlanetVoxelOctreeGenerator::invalidateSurfaceCacheAroundTarget()
+	{
+		const glm::dvec3 target_position = (glm::dvec3(target_voxel_coordinate) + glm::dvec3(0.5)) * voxel_size;
+		const double invalidation_radius = maximum_surface_spread_voxels * voxel_size;
+		const double invalidation_radius_squared = invalidation_radius * invalidation_radius;
+		for(size_t chunk_index = 0; chunk_index < chunk_cache.size(); ++chunk_index)
+		{
+			const std::shared_ptr<PlanetVoxelOctreeChunkData>& cached_chunk = chunk_cache[chunk_index];
+			if(cached_chunk->planet_id != target_planet_id)
+			{
+				continue;
+			}
+			const glm::dvec3 closest_point = glm::clamp(target_position, cached_chunk->origin,
+				cached_chunk->origin + glm::dvec3(chunk_world_size));
+			const glm::dvec3 offset = closest_point - target_position;
+			if(glm::dot(offset, offset) > invalidation_radius_squared)
+			{
+				continue;
+			}
+			makeCachedChunkMutable(chunk_index);
+			PlanetVoxelOctreeChunkData& chunk = *chunk_cache[chunk_index];
+			bool has_material = false;
+			for(size_t voxel_index = 0; voxel_index < chunk.material_ids.size(); ++voxel_index)
+			{
+				chunk.voxel_states[voxel_index] = voxel_state_unknown;
+				if(chunk.material_ids[voxel_index] != 0)
+				{
+					chunk.material_ids[voxel_index] = 0;
+					has_material = true;
+				}
+			}
+			if(!has_material)
+			{
+				continue;
+			}
+			++chunk.content_revision;
+			if(chunk.content_revision == 0)
+			{
+				++chunk.content_revision;
+			}
+			if(has_render_window && chunk.planet_id == render_planet_id
+				&& glm::all(glm::greaterThanEqual(chunk.origin, render_window_origin))
+				&& glm::all(glm::lessThan(chunk.origin,
+					render_window_origin + glm::dvec3(render_window_size))))
+			{
+				render_snapshot_dirty = true;
+			}
+		}
+	}
+
+	void PlanetVoxelOctreeGenerator::resetCrawl()
+	{
+		if(worker_is_generating)
+		{
+			const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(worker_voxel_coordinate);
+			const glm::dvec3 chunk_origin = glm::dvec3(chunk_origin_voxels) * voxel_size;
+			const size_t cache_index = findCachedChunk(chunk_cache, worker_planet_id, chunk_origin);
+			if(cache_index != static_cast<size_t>(-1))
+			{
+				makeCachedChunkMutable(cache_index);
+				chunk_cache[cache_index]->voxel_states[localVoxelIndex(worker_voxel_coordinate)] = voxel_state_unknown;
+			}
+		}
+		for(size_t frontier_index = 0; frontier_index < frontier.size(); ++frontier_index)
+		{
+			const glm::ivec3 voxel_coordinate = frontier[frontier_index].coordinate;
+			const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(voxel_coordinate);
+			const glm::dvec3 chunk_origin = glm::dvec3(chunk_origin_voxels) * voxel_size;
+			const size_t cache_index = findCachedChunk(chunk_cache, crawl_planet_id, chunk_origin);
+			if(cache_index == static_cast<size_t>(-1))
+			{
+				continue;
+			}
+			makeCachedChunkMutable(cache_index);
+			chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)] = voxel_state_unknown;
+		}
+		frontier.resize(0);
+		frontier_read_index = 0;
+		has_crawl_seed = false;
+		++crawl_wave_id;
 	}
 
 	std::shared_ptr<PlanetVoxelOctreeSnapshot> PlanetVoxelOctreeGenerator::createRenderSnapshot(
@@ -229,7 +497,8 @@ namespace danikk_space_engine
 		for(size_t chunk_index = 0; chunk_index < chunk_cache.size(); ++chunk_index)
 		{
 			const std::shared_ptr<PlanetVoxelOctreeChunkData>& chunk = chunk_cache[chunk_index];
-			if(chunk->planet_id != planet_id || glm::any(glm::lessThan(chunk->origin, window_origin))
+			if(chunk->planet_id != planet_id || chunk->atlas_slot == planet_voxel_octree_invalid_index
+				|| glm::any(glm::lessThan(chunk->origin, window_origin))
 				|| glm::any(glm::greaterThanEqual(chunk->origin, window_maximum)))
 			{
 				continue;
@@ -271,16 +540,67 @@ namespace danikk_space_engine
 		const RaycastHit hit = getRaycastSystem().castFromCamera(target_raycast_max_distance);
 		if(!hit.hit || !hit.hit_terrain || !getPlanetSystem().isPlanet(hit.planet_id))
 		{
-			has_target_region = false;
+			has_target_voxel = false;
 			return;
 		}
 		const PlanetData& planet = getPlanetSystem().getPlanet(hit.planet_id);
 		const WorldBody& body = getWorldBodySystem().getWorldBody(planet.world_body_id);
 		const glm::dvec3 local_hit = glm::conjugate(body.rotation) * (hit.position - body.position);
-		const glm::dvec3 region_origin = glm::floor(local_hit / generation_region_size) * generation_region_size;
-		has_target_region = true;
+		const glm::dvec3 local_normal = glm::conjugate(body.rotation) * glm::dvec3(hit.normal);
+		glm::dvec3 seed_position = local_hit;
+		if(glm::length(local_normal) > 1e-6)
+		{
+			seed_position -= glm::normalize(local_normal) * (voxel_size * 0.5);
+		}
+		target_voxel_coordinate = glm::ivec3(glm::floor(seed_position / voxel_size));
+		has_target_voxel = true;
 		target_planet_id = hit.planet_id;
-		target_region_origin = region_origin;
+	}
+
+	void PlanetVoxelOctreeGenerator::updateCrawlTarget()
+	{
+		if(!has_target_voxel)
+		{
+			return;
+		}
+		const PlanetData& planet = getPlanetSystem().getPlanet(target_planet_id);
+		std::lock_guard worker_lock(worker_mutex);
+		std::shared_ptr<PlanetTerrainEdits> terrain_edits;
+		bool terrain_changed = false;
+		bool same_planet_terrain_changed = false;
+		{
+			std::lock_guard terrain_lock(planet.terrain_edit_mutex);
+			target_terrain_revision = planet.terrain_revision;
+			same_planet_terrain_changed = has_crawl_seed && crawl_planet_id == target_planet_id
+				&& crawl_terrain_revision != target_terrain_revision;
+			terrain_changed = !has_crawl_seed || crawl_planet_id != target_planet_id
+				|| crawl_terrain_revision != target_terrain_revision;
+			if(terrain_changed)
+			{
+				terrain_edits = copyTerrainEdits(planet.terrain_edits);
+			}
+		}
+		const bool seed_changed = !has_crawl_seed
+			|| glm::any(glm::notEqual(crawl_seed_coordinate, target_voxel_coordinate));
+		if(!terrain_changed && !seed_changed)
+		{
+			return;
+		}
+		if(terrain_changed)
+		{
+			resetCrawl();
+			if(same_planet_terrain_changed)
+			{
+				invalidateSurfaceCacheAroundTarget();
+			}
+			crawl_terrain_edits = std::move(terrain_edits);
+			crawl_planet_id = target_planet_id;
+			crawl_terrain_revision = target_terrain_revision;
+			has_crawl_seed = true;
+		}
+		crawl_seed_coordinate = target_voxel_coordinate;
+		enqueueSeedVoxel(crawl_seed_coordinate);
+		worker_condition.notify_one();
 	}
 
 	void PlanetVoxelOctreeGenerator::updateRenderWindow()
@@ -306,74 +626,35 @@ namespace danikk_space_engine
 		}
 		if(selected_planet == nullptr)
 		{
+			std::lock_guard worker_lock(worker_mutex);
 			if(has_render_window)
 			{
 				published_snapshot.store(nullptr);
+				has_published_snapshot = false;
+				last_snapshot_publish_time = std::chrono::steady_clock::time_point{};
 			}
 			has_render_window = false;
 			render_planet_id = 0;
 			selected_planet_id.store(0);
+			render_snapshot_dirty = false;
 			return;
 		}
 		constexpr double render_window_reanchor_distance = render_window_size / 8.0;
 		const glm::dvec3 window_origin = glm::floor(
 			(selected_local_camera - glm::dvec3(render_window_size * 0.5))
 			/ render_window_reanchor_distance) * render_window_reanchor_distance;
+		std::lock_guard worker_lock(worker_mutex);
 		const bool window_changed = !has_render_window || render_planet_id != selected_planet->id
 			|| glm::any(glm::notEqual(render_window_origin, window_origin));
+		if(window_changed)
+		{
+			render_snapshot_dirty = true;
+		}
 		render_planet_id = selected_planet->id;
 		render_window_origin = window_origin;
 		has_render_window = true;
 		selected_planet_id.store(render_planet_id);
-		if(window_changed || render_snapshot_dirty)
-		{
-			published_snapshot.store(createRenderSnapshot(render_planet_id, render_window_origin));
-			render_snapshot_dirty = false;
-		}
-	}
-
-	void PlanetVoxelOctreeGenerator::pollGeneration()
-	{
-		if(!job.active || !job.task.isEnd())
-		{
-			return;
-		}
-		job.task.waitFor();
-		job.active = false;
-		job.planet = nullptr;
-		job.terrain_edits.reset();
-		if(job.result != nullptr)
-		{
-			const size_t cache_index = findCachedChunk(chunk_cache, job.result->planet_id, job.result->origin);
-			size_t stored_index = cache_index;
-			if(cache_index == static_cast<size_t>(-1))
-			{
-				if(chunk_cache.size() >= planet_voxel_octree_max_cached_chunk_count)
-				{
-					formatFatalError("Planet voxel texture atlas exceeded its fixed 4096 chunk slots");
-				}
-				job.result->atlas_slot = static_cast<uint32>(chunk_cache.size());
-				chunk_cache.pushMove(job.result);
-				stored_index = chunk_cache.size() - 1;
-			}
-			else
-			{
-				job.result->atlas_slot = chunk_cache[cache_index]->atlas_slot;
-				chunk_cache[cache_index] = job.result;
-			}
-			const PlanetVoxelOctreeChunkData& completed_chunk = *chunk_cache[stored_index];
-			if(has_render_window && completed_chunk.planet_id == render_planet_id
-				&& glm::all(glm::greaterThanEqual(completed_chunk.origin, render_window_origin))
-				&& glm::all(glm::lessThan(completed_chunk.origin,
-					render_window_origin + glm::dvec3(render_window_size))))
-			{
-				render_snapshot_dirty = true;
-			}
-		}
-		else
-		{
-			job.result.reset();
-		}
+		worker_condition.notify_one();
 	}
 
 	void PlanetVoxelOctreeGenerator::tick()
@@ -387,66 +668,30 @@ namespace danikk_space_engine
 		{
 			--ticks_until_target_refresh;
 		}
-		pollGeneration();
+		updateCrawlTarget();
 		updateRenderWindow();
-		if(has_target_region)
-		{
-			const PlanetData& planet = getPlanetSystem().getPlanet(target_planet_id);
-			std::lock_guard terrain_lock(planet.terrain_edit_mutex);
-			target_terrain_revision = planet.terrain_revision;
-		}
-		if(!has_target_region)
-		{
-			return;
-		}
-		if(job.active)
-		{
-			return;
-		}
-		for(uint32 z = 0; z < chunks_per_region_axis; ++z)
-		{
-			for(uint32 y = 0; y < chunks_per_region_axis; ++y)
-			{
-				for(uint32 x = 0; x < chunks_per_region_axis; ++x)
-				{
-					const glm::dvec3 chunk_origin = target_region_origin + glm::dvec3(x, y, z) * chunk_world_size;
-					const size_t cache_index = findCachedChunk(chunk_cache, target_planet_id, chunk_origin);
-					if(cache_index != static_cast<size_t>(-1)
-						&& chunk_cache[cache_index]->terrain_revision == target_terrain_revision)
-					{
-						continue;
-					}
-					job.planet = &getPlanetSystem().getPlanet(target_planet_id);
-					{
-						std::lock_guard terrain_lock(job.planet->terrain_edit_mutex);
-						job.terrain_revision = job.planet->terrain_revision;
-						target_terrain_revision = job.terrain_revision;
-						job.terrain_edits = copyTerrainEdits(job.planet->terrain_edits);
-					}
-					job.chunk_origin = chunk_origin;
-					job.result.reset();
-					job.active = true;
-					job.task = Task(&PlanetVoxelOctreeGenerator::generate, &job);
-					job.task.run();
-					return;
-				}
-			}
-		}
 	}
 
 	void PlanetVoxelOctreeGenerator::shutdown()
 	{
-		if(job.active)
 		{
-			job.task.waitFor();
-			job.active = false;
+			std::lock_guard lock(worker_mutex);
+			worker_stop_requested = true;
 		}
-		job.result.reset();
-		job.terrain_edits.reset();
-		job.planet = nullptr;
+		worker_condition.notify_all();
+		if(worker_thread.joinable())
+		{
+			worker_thread.join();
+		}
+		resetCrawl();
+		frontier.resize(0);
+		frontier_read_index = 0;
+		crawl_terrain_edits.reset();
 		published_snapshot.store(nullptr);
 		selected_planet_id.store(0);
+		has_target_voxel = false;
 		has_render_window = false;
+		has_published_snapshot = false;
 		render_planet_id = 0;
 		render_snapshot_dirty = false;
 	}

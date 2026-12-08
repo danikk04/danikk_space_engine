@@ -163,8 +163,12 @@ namespace danikk_space_engine
 		{
 			const PlanetVoxelOctreeChunkData& chunk = *snapshot.chunks[chunk_index];
 			const uint32 atlas_chunk_index = chunk.atlas_slot;
+			if(atlas_chunk_index >= atlas_chunk_count)
+			{
+				formatFatalError("Planet voxel chunk has an invalid atlas slot");
+			}
 			if(uploaded_chunk_planet_ids[atlas_chunk_index] == chunk.planet_id
-				&& uploaded_chunk_revisions[atlas_chunk_index] == chunk.terrain_revision
+				&& uploaded_chunk_revisions[atlas_chunk_index] == chunk.content_revision
 				&& glm::all(glm::equal(uploaded_chunk_origins[atlas_chunk_index], chunk.origin)))
 			{
 				continue;
@@ -177,7 +181,7 @@ namespace danikk_space_engine
 				chunk_extent, chunk_extent, chunk_extent, chunk.material_ids.data(), chunk.material_ids.size());
 			uploaded_chunk_planet_ids[atlas_chunk_index] = chunk.planet_id;
 			uploaded_chunk_origins[atlas_chunk_index] = chunk.origin;
-			uploaded_chunk_revisions[atlas_chunk_index] = chunk.terrain_revision;
+			uploaded_chunk_revisions[atlas_chunk_index] = chunk.content_revision;
 		}
 		uploaded_revision[frame_index] = snapshot.revision;
 	}
