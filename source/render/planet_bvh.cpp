@@ -7,7 +7,7 @@ namespace danikk_space_engine
 {
 	uint32 PlanetBvhBuilder::appendWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 		std::span<const PlanetBvhSurface> surfaces, const glm::dvec3& origin_offset,
-		double block_size, std::span<const glm::vec4> finer_coverage)
+		double block_size)
 	{
 		constexpr uint32 invalid_index = std::numeric_limits<uint32>::max();
 		constexpr uint32 blocks_per_axis = PlanetLodWindowManager::blocks_per_axis;
@@ -33,28 +33,6 @@ namespace danikk_space_engine
 			const glm::vec3 projected_radius = glm::sqrt(glm::vec3(squared.y + squared.z,
 				squared.x + squared.z, squared.x + squared.y)) * surface.point_radius.w;
 			const glm::vec3 extent = projected_radius + padding;
-			bool fully_covered = false;
-			bool overlaps_coverage = false;
-			for(const glm::vec4& coverage : finer_coverage)
-			{
-				if(coverage.w <= 0.0f)
-				{
-					continue;
-				}
-				const glm::vec3 offset = glm::abs(center - glm::vec3(coverage));
-				const glm::vec3 half_extent(coverage.w);
-				if(glm::all(glm::lessThan(offset + extent, half_extent)))
-				{
-					fully_covered = true;
-					break;
-				}
-				overlaps_coverage |= glm::all(glm::lessThanEqual(offset, half_extent + extent));
-			}
-			if(fully_covered)
-			{
-				continue;
-			}
-			leaf.surface.metadata.w = overlaps_coverage ? 1u : 0u;
 			leaf.bounds_minimum = glm::vec4(center - extent, 0.0f);
 			leaf.bounds_maximum = glm::vec4(center + extent, 0.0f);
 			leaf.data = glm::uvec4(0u, 0u, 0u, 1u << surface.metadata.y);
@@ -115,21 +93,96 @@ namespace danikk_space_engine
 		return roots.front();
 	}
 
-	int32 PlanetBvhBuilder::finish(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, std::span<uint32> window_roots)
+	int32 PlanetBvhBuilder::attachWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
+		int32 tree_root, uint32 window_root, int lod_level)
 	{
-		if(window_roots.empty())
+		nodes[window_root].data.y = static_cast<uint32>(lod_level + 1);
+		if(tree_root < 0)
+		{
+			return static_cast<int32>(window_root);
+		}
+		return static_cast<int32>(insertSurface(nodes, static_cast<uint32>(tree_root), window_root));
+	}
+
+	int32 PlanetBvhBuilder::buildVisibleTree(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
+		int32 tree_root, danikk_framework::DynamicArray<PlanetBvhNode>& visible,
+		std::span<const glm::vec4> coverage, int base_lod)
+	{
+		if(tree_root < 0)
 		{
 			return -1;
 		}
-		const uint32 root_index = joinRoots(nodes, window_roots);
-		assignEscapeIndices(nodes, root_index, static_cast<uint32>(nodes.size()));
-		return static_cast<int32>(root_index);
+		return copyVisibleBranch(source, tree_root, visible, coverage, base_lod, {});
+	}
+
+	int32 PlanetBvhBuilder::copyVisibleBranch(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
+		uint32 node_index, danikk_framework::DynamicArray<PlanetBvhNode>& visible,
+		std::span<const glm::vec4> coverage, int base_lod, std::span<const glm::vec4> finer_coverage)
+	{
+		const PlanetBvhNode& original = source[node_index];
+		if(original.data.w == 0u)
+		{
+			return -1;
+		}
+		if(original.data.y != 0u)
+		{
+			const int window_lod = static_cast<int>(original.data.y) - 1;
+			const int finer_count = glm::clamp(window_lod - base_lod, 0, static_cast<int>(coverage.size()));
+			finer_coverage = coverage.first(finer_count);
+		}
+		bool overlaps_coverage = false;
+		for(const glm::vec4& window : finer_coverage)
+		{
+			if(window.w <= 0.0f)
+			{
+				continue;
+			}
+			const glm::vec3 minimum = glm::vec3(original.bounds_minimum) - glm::vec3(window);
+			const glm::vec3 maximum = glm::vec3(original.bounds_maximum) - glm::vec3(window);
+			const glm::vec3 extent(window.w);
+			if(glm::all(glm::greaterThan(minimum, -extent)) && glm::all(glm::lessThan(maximum, extent)))
+			{
+				return -1;
+			}
+			overlaps_coverage |= glm::all(glm::lessThanEqual(minimum, extent))
+				&& glm::all(glm::greaterThanEqual(maximum, -extent));
+		}
+		const uint32 new_index = static_cast<uint32>(visible.size());
+		visible.push(original);
+		if(original.data.z == 0u)
+		{
+			visible[new_index].data.x = new_index + 1u;
+			visible[new_index].surface.metadata.w = overlaps_coverage ? 1u : 0u;
+			return static_cast<int32>(new_index);
+		}
+		if(!overlaps_coverage)
+		{
+			finer_coverage = {};
+		}
+		uint32 child_count = 0;
+		for(uint32 index = 0; index < original.data.z; ++index)
+		{
+			const int32 child = copyVisibleBranch(source, original.traversal[index], visible, coverage, base_lod, finer_coverage);
+			if(child >= 0)
+			{
+				visible[new_index].traversal[child_count++] = static_cast<uint32>(child);
+			}
+		}
+		if(child_count == 0)
+		{
+			visible.resize(new_index);
+			return -1;
+		}
+		visible[new_index].data.z = child_count;
+		visible[new_index].data.x = static_cast<uint32>(visible.size());
+		updateAggregate(visible, new_index);
+		return static_cast<int32>(new_index);
 	}
 
 	uint32 PlanetBvhBuilder::insertSurface(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 		uint32 node_index, uint32 surface_node_index)
 	{
-		if(nodes[node_index].data.z == 0u)
+		if(nodes[node_index].data.z == 0u || nodes[node_index].data.y != 0u)
 		{
 			PlanetBvhNode parent{};
 			parent.traversal = glm::uvec4(node_index, surface_node_index, 0u, 0u);
@@ -202,18 +255,4 @@ namespace danikk_space_engine
 		return 2.0f * (extent.x * extent.y + extent.y * extent.z + extent.z * extent.x);
 	}
 
-	void PlanetBvhBuilder::assignEscapeIndices(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
-		uint32 node_index, uint32 escape_index)
-	{
-		PlanetBvhNode& node = nodes[node_index];
-		node.data.x = escape_index;
-		const uint32 child_count = node.data.z;
-		for(uint32 child_index = 0; child_index < child_count; ++child_index)
-		{
-			const uint32 child_node_index = node.traversal[child_index];
-			const uint32 child_escape_index = child_index + 1u < child_count
-				? node.traversal[child_index + 1u] : escape_index;
-			assignEscapeIndices(nodes, child_node_index, child_escape_index);
-		}
-	}
 }

@@ -41,6 +41,11 @@ namespace danikk_space_engine
 		void bindFrameBuffers(uint32 frame_index);
 
 	public:
+		static constexpr size_t getBvhNodeCapacity()
+		{
+			return bvh_node_buffer_size_bytes / sizeof(PlanetBvhNode);
+		}
+
 		void init();
 		void shutdown();
 		void updateTargetDescriptors(VkSampler sampler, VkImageView view);

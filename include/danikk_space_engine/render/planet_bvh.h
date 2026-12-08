@@ -21,7 +21,7 @@ namespace danikk_space_engine
 		glm::vec4 bounds_minimum; ///< Minimum shared-origin AABB corner; w is unused.
 		glm::vec4 bounds_maximum; ///< Maximum shared-origin AABB corner; w is unused.
 		glm::uvec4 traversal; ///< Child node indices; only the first data.z entries are used.
-		glm::uvec4 data; ///< Escape node index in x, child count in z, aggregate medium mask in w.
+		glm::uvec4 data; ///< Escape index, window root LOD plus one (or zero), child count, and medium mask.
 		PlanetBvhSurface surface; ///< Inline surface for leaves; internal nodes leave it unused.
 	};
 
@@ -36,13 +36,18 @@ namespace danikk_space_engine
 			uint32 node_index, uint32 surface_node_index);
 		static void updateAggregate(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, uint32 node_index);
 		static float surfaceArea(const PlanetBvhNode& node);
-		static void assignEscapeIndices(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
-			uint32 node_index, uint32 escape_index);
+		static int32 copyVisibleBranch(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
+			uint32 node_index, danikk_framework::DynamicArray<PlanetBvhNode>& visible,
+			std::span<const glm::vec4> coverage, int base_lod, std::span<const glm::vec4> finer_coverage);
 
 	public:
 		static uint32 appendWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 			std::span<const PlanetBvhSurface> surfaces, const glm::dvec3& origin_offset,
-			double block_size, std::span<const glm::vec4> finer_coverage);
-		static int32 finish(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, std::span<uint32> window_roots);
+			double block_size);
+		static int32 attachWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, int32 tree_root,
+			uint32 window_root, int lod_level);
+		static int32 buildVisibleTree(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
+			int32 tree_root, danikk_framework::DynamicArray<PlanetBvhNode>& visible,
+			std::span<const glm::vec4> coverage, int base_lod);
 	};
 }

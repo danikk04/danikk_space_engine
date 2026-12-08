@@ -35,8 +35,6 @@ namespace danikk_space_engine
 
 	void PlanetRenderSelector::tick()
 	{
-		getPlanetLodWindowManager().pollGenerationJobs(sampled_planet_id, sampled_base_lod,
-			sampled_camera_position);
 		CameraSystem& camera = getCameraSystem();
 		const PlanetSystem& planet_system = getPlanetSystem();
 		const WorldBodySystem& body_system = getWorldBodySystem();
@@ -59,7 +57,6 @@ namespace danikk_space_engine
 		}
 		if(selected_planet == nullptr)
 		{
-			getPlanetLodWindowManager().invalidateInactiveWindows(0, -1, glm::dvec3(0.0));
 			sampled_planet_id = 0;
 			sampled_camera_height = 0.0;
 			has_render_target = false;
