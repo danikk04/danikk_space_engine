@@ -37,12 +37,19 @@ vec3 sampleSurfaceColor(RayCastContext context, vec3 ray_direction, float textur
 	return sampleTerrainMaterialColor(context.terrain_material, hit_position, texture_lod);
 }
 
-vec3 mixSurfaceAndFluidColor(vec3 surface_color, vec3 fluid_color,
-	float fluid_depth, float camera_height_above_surface)
+float fluidBlend(RayCastContext context)
 {
-	float transparency = 1.0 - smoothstep(100.0, 200.0, camera_height_above_surface);
-	float fluid_blend = min(fluid_depth / raycast_max_fluid_travel_distance, 1.0) * transparency;
-	return mix(surface_color, fluid_color, fluid_blend);
+	if(context.fluid_material == raycast_invalid_material)
+	{
+		return 0.0;
+	}
+	if(context.terrain_material == raycast_invalid_material)
+	{
+		return 1.0;
+	}
+	float fluid_depth = max(context.terrain_distance - context.fluid_distance, 0.0);
+	float transparency = 1.0 - smoothstep(100.0, 200.0, render_data.camera_height_above_surface);
+	return min(fluid_depth / raycast_max_fluid_travel_distance, 1.0) * transparency;
 }
 
 void main()
@@ -60,21 +67,19 @@ void main()
 		return;
 	}
 	float texture_lod = texture_lod_input.value.x;
-	vec3 surface_color = sampleSurfaceColor(context, ray_direction, texture_lod);
-	if(context.fluid_material == raycast_invalid_material)
+	float blend = fluidBlend(context);
+	if(blend == 0.0)
 	{
-		output_color = vec4(surface_color, 1.0);
+		output_color = vec4(sampleSurfaceColor(context, ray_direction, texture_lod), 1.0);
 		return;
 	}
 	vec3 fluid_position = render_data.material_texture_origin + ray_direction * context.fluid_distance;
 	vec3 fluid_color = sampleTextureNoise(context.fluid_material, fluid_position, texture_lod);
-	if(context.terrain_material == raycast_invalid_material)
+	if(blend == 1.0)
 	{
 		output_color = vec4(fluid_color, 1.0);
 		return;
 	}
-	float fluid_depth = max(context.terrain_distance - context.fluid_distance, 0.0);
-	vec3 final_color = mixSurfaceAndFluidColor(surface_color, fluid_color, fluid_depth,
-		render_data.camera_height_above_surface);
-	output_color = vec4(final_color, 1.0);
+	vec3 surface_color = sampleSurfaceColor(context, ray_direction, texture_lod);
+	output_color = vec4(mix(surface_color, fluid_color, blend), 1.0);
 }

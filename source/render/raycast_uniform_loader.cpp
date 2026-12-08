@@ -26,7 +26,6 @@ namespace danikk_space_engine
 		const glm::vec3 up = glm::vec3(world_to_planet * camera_body.rotation * glm::dvec3(camera.getUp()));
 		const glm::vec3 front = glm::vec3(world_to_planet * camera_body.rotation * glm::dvec3(camera.getFront()));
 		const double camera_height = planet_selector.getSampledCameraHeight();
-		constexpr double base_voxel_step = 1.0;
 		const PlanetSettings& settings = getPlanetSystem().getPlanetSettings(
 			getPlanetSystem().getPlanet(planet_selector.getSampledPlanetId()).settings_id);
 		const double relief = settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
@@ -40,8 +39,10 @@ namespace danikk_space_engine
 					planet.terrain_edits.records[edit_id].getMaximumRadiusFromOrigin(1.0));
 			}
 		}
-		const double lod_limit = 40.0 * std::ldexp(base_voxel_step,
-			planet_selector.getSampledBaseLod() + static_cast<int>(PlanetLodWindowManager::lod_count) - 1);
+		const int highest_window_lod = planet_selector.getSampledBaseLod() + static_cast<int>(PlanetLodWindowManager::lod_count) - 1;
+		// Include a snapped window's far corner and the surface patches on its outer faces.
+		const double maximum_axis_cells = 0.5 * (PlanetLodWindowManager::cells_per_lod + PlanetLodWindowManager::cells_per_block) + 1.0;
+		const double lod_limit = std::sqrt(3.0) * maximum_axis_cells * PlanetLodWindowManager::voxelStep(highest_window_lod);
 		uniforms.camera_right = right;
 		uniforms.camera_tan_half_vertical_fov = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 		uniforms.camera_up = up;
@@ -63,5 +64,6 @@ namespace danikk_space_engine
 		uniforms.bvh_root_index = bvh_root_index;
 		uniforms.raycast_width = raycast_width;
 		uniforms.raycast_height = raycast_height;
+		uniforms.base_voxel_step = static_cast<float>(PlanetLodWindowManager::base_voxel_step);
 	}
 }

@@ -27,6 +27,9 @@ namespace danikk_space_engine
 		int32 bvh_root_index; ///< Root index in the node buffer, or -1 when no tree is available.
 		int32 raycast_width; ///< Width of the reduced-resolution raycast target in pixels.
 		int32 raycast_height; ///< Height of the reduced-resolution raycast target in pixels.
+		float base_voxel_step; ///< Spacing in metres between adjacent LOD 0 samples.
+		int32 base_lod; ///< Absolute LOD of the first window coverage entry.
+		alignas(16) glm::vec4 lod_window_coverage[8]; ///< Window centres and inner half extents in BVH coordinates.
 	};
 
 	static_assert(offsetof(PlanetRenderUniforms, camera_tan_half_vertical_fov) == 12);
@@ -39,6 +42,9 @@ namespace danikk_space_engine
 	static_assert(offsetof(PlanetRenderUniforms, bvh_root_index) == 108);
 	static_assert(offsetof(PlanetRenderUniforms, raycast_width) == 112);
 	static_assert(offsetof(PlanetRenderUniforms, raycast_height) == 116);
+	static_assert(offsetof(PlanetRenderUniforms, base_voxel_step) == 120);
+	static_assert(offsetof(PlanetRenderUniforms, base_lod) == 124);
+	static_assert(offsetof(PlanetRenderUniforms, lod_window_coverage) == 128);
 
 	/// @brief Builds the camera and BVH uniforms for a raycast frame.
 	class RaycastUniformLoader

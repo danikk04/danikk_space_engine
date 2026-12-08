@@ -49,10 +49,14 @@ namespace danikk_space_engine
 			RaycastUniformLoader::load(planet_selector, extent.width, extent.height,
 				target_extent.width, target_extent.height, bvh->root_index,
 				glm::vec3(planet_selector.getSampledCameraPosition() - bvh->anchor), uniforms);
+			uniforms.base_lod = bvh->base_lod;
+			static_assert(std::size(uniforms.lod_window_coverage) == PlanetLodWindowManager::lod_count);
+			for(uint32 index = 0; index < PlanetLodWindowManager::lod_count; ++index)
+			{
+				uniforms.lod_window_coverage[index] = bvh->window_coverage[index];
+			}
 			frame_resources.uploadFrameData(frame_index, uniforms,
 				std::span<const PlanetBvhNode>(bvh->nodes.begin(), bvh->nodes.size()), bvh->revision);
-			frame_resources.updateFrameDescriptors(frame_index, raycast_pass.getTargetSampler(),
-				raycast_pass.getTargetView());
 		}
 		const VkDescriptorSet descriptor_set = frame_resources.getSet(frame_index);
 		raycast_pass.record(command_buffer, descriptor_set, should_raycast);

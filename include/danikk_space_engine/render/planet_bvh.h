@@ -1,5 +1,7 @@
 #pragma once
 
+#include <span>
+
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_space_engine/default.h>
 
@@ -10,7 +12,7 @@ namespace danikk_space_engine
 	{
 		glm::vec4 point_radius; ///< Page-local point on the surface and patch support radius in metres.
 		glm::vec4 normal; ///< Surface normal; w is unused.
-		glm::uvec4 metadata; ///< Material ID, medium type, absolute LOD, and patch flags.
+		glm::uvec4 metadata; ///< Material ID, medium type, absolute LOD, and whether finer coverage must be checked.
 	};
 
 	/// @brief Four-way BVH node with an inline surface payload for leaf nodes.
@@ -29,6 +31,7 @@ namespace danikk_space_engine
 	/// @brief Builds a flat four-way BVH over surfaces, storing each surface in its leaf node.
 	class PlanetBvhBuilder
 	{
+		static uint32 joinRoots(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, std::span<uint32> roots);
 		static uint32 insertSurface(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 			uint32 node_index, uint32 surface_node_index);
 		static void updateAggregate(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, uint32 node_index);
@@ -37,7 +40,9 @@ namespace danikk_space_engine
 			uint32 node_index, uint32 escape_index);
 
 	public:
-		static int32 build(danikk_framework::DynamicArray<PlanetBvhSurface>& surfaces,
-			danikk_framework::DynamicArray<PlanetBvhNode>& nodes);
+		static uint32 appendWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
+			std::span<const PlanetBvhSurface> surfaces, const glm::dvec3& origin_offset,
+			double block_size, std::span<const glm::vec4> finer_coverage);
+		static int32 finish(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, std::span<uint32> window_roots);
 	};
 }

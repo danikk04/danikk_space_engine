@@ -10,6 +10,10 @@ namespace danikk_space_engine
 		createFrameBuffers();
 		createDescriptors();
 		uniform_buffer.init(sizeof(PlanetRenderUniforms));
+		for(uint32 index = 0; index < frames_in_flight; ++index)
+		{
+			bindFrameBuffers(index);
+		}
 	}
 
 	void RaycastFrameResources::shutdown()
@@ -101,17 +105,25 @@ namespace danikk_space_engine
 				formatFatalError("Unified planet BVH exceeds the fixed 128 MiB storage buffer capacity");
 			}
 			frame.bvh_node_buffer.upload(nodes.data(), nodes.size_bytes());
-			frame.bvh_node_bytes = nodes.size_bytes();
+			if(frame.bvh_node_bytes != nodes.size_bytes())
+			{
+				const VkDescriptorBufferInfo node_info{frame.bvh_node_buffer.getBuffer(), 0, nodes.size_bytes()};
+				VkWriteDescriptorSet write{};
+				write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+				write.dstSet = descriptor_sets.getSet(frame_index);
+				write.dstBinding = bvh_node_binding;
+				write.descriptorCount = 1;
+				write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+				write.pBufferInfo = &node_info;
+				descriptor_sets.update(&write, 1);
+				frame.bvh_node_bytes = nodes.size_bytes();
+			}
 			frame.bvh_revision = bvh_revision;
 		}
 	}
 
-	void RaycastFrameResources::updateFrameDescriptors(uint32 frame_index, VkSampler target_sampler,
-		VkImageView target_view)
+	void RaycastFrameResources::bindFrameBuffers(uint32 frame_index)
 	{
-		const VkDescriptorImageInfo image_info{target_sampler, target_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-		const FrameData& frame = frame_data[frame_index];
-		const VkDescriptorBufferInfo node_info{frame.bvh_node_buffer.getBuffer(), 0, frame.bvh_node_bytes};
 		const VkDescriptorBufferInfo uniform_info{uniform_buffer.getBuffer(frame_index), 0,
 			sizeof(PlanetRenderUniforms)};
 		const uint32 previous_frame_index = (frame_index + frames_in_flight - 1) % frames_in_flight;
@@ -119,33 +131,17 @@ namespace danikk_space_engine
 			frame_data[previous_frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
 		const VkDescriptorBufferInfo texture_lod_output_info{
 			frame_data[frame_index].texture_lod_level_buffer.getBuffer(), 0, sizeof(float) * 4};
-		VkWriteDescriptorSet writes[descriptor_binding_count]{};
-		writes[bvh_node_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		writes[bvh_node_binding].dstBinding = bvh_node_binding;
-		writes[bvh_node_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-		writes[bvh_node_binding].pBufferInfo = &node_info;
-		writes[uniform_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		writes[uniform_binding].dstBinding = uniform_binding;
-		writes[uniform_binding].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-		writes[uniform_binding].pBufferInfo = &uniform_info;
-		writes[upscale_texture_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		writes[upscale_texture_binding].dstBinding = upscale_texture_binding;
-		writes[upscale_texture_binding].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		writes[upscale_texture_binding].pImageInfo = &image_info;
-		writes[texture_lod_input_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		writes[texture_lod_input_binding].dstBinding = texture_lod_input_binding;
-		writes[texture_lod_input_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-		writes[texture_lod_input_binding].pBufferInfo = &texture_lod_input_info;
-		writes[texture_lod_output_binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		writes[texture_lod_output_binding].dstBinding = texture_lod_output_binding;
-		writes[texture_lod_output_binding].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-		writes[texture_lod_output_binding].pBufferInfo = &texture_lod_output_info;
-		for(uint32 index = 0; index < descriptor_binding_count; ++index)
+		const VkDescriptorSet set = descriptor_sets.getSet(frame_index);
+		const VkWriteDescriptorSet writes[] =
 		{
-			writes[index].dstSet = descriptor_sets.getSet(frame_index);
-			writes[index].descriptorCount = 1;
-		}
-		descriptor_sets.update(writes, descriptor_binding_count);
+			{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set, uniform_binding, 0, 1,
+				VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, nullptr, &uniform_info, nullptr},
+			{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set, texture_lod_input_binding, 0, 1,
+				VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &texture_lod_input_info, nullptr},
+			{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set, texture_lod_output_binding, 0, 1,
+				VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &texture_lod_output_info, nullptr},
+		};
+		descriptor_sets.update(writes, std::size(writes));
 	}
 
 	VkDescriptorSetLayout RaycastFrameResources::getLayout() const

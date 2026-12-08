@@ -16,9 +16,12 @@ namespace danikk_space_engine
 	{
 	public:
 		static constexpr uint32 lod_count = 8;
-		static constexpr uint32 block_samples = 16;
-		static constexpr uint32 blocks_per_axis = 3;
-		static constexpr uint32 samples_per_lod = block_samples * blocks_per_axis;
+		static constexpr double base_voxel_step = 0.5;
+		static constexpr uint32 cells_per_block = 16;
+		static constexpr uint32 blocks_per_axis = 4;
+		static constexpr uint32 cells_per_lod = cells_per_block * blocks_per_axis;
+		static constexpr uint32 samples_per_lod = cells_per_lod + 1;
+		static constexpr double base_window_radius = 0.5 * cells_per_lod * base_voxel_step;
 
 		struct BvhSnapshot
 		{
@@ -26,6 +29,8 @@ namespace danikk_space_engine
 			glm::dvec3 anchor;
 			PlanetId planet_id;
 			int32 root_index;
+			int32 base_lod;
+			glm::vec4 window_coverage[lod_count]{}; ///< Window centre and inner half extent in BVH coordinates. Zero extent marks a pending window.
 			uint64 revision;
 		};
 
@@ -65,7 +70,9 @@ namespace danikk_space_engine
 		void ensureGenerationJobs(const PlanetData& planet, int base_lod, const glm::dvec3& camera_position);
 		std::shared_ptr<const BvhSnapshot> getBvhSnapshot() const;
 		static size_t sampleIndex(uint32 x, uint32 y, uint32 z);
-		static glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position, double block_sample_count);
+		static double voxelStep(int level);
+		static int maximumLod(double planet_outer_radius);
+		static glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position);
 	};
 
 	PlanetLodWindowManager& getPlanetLodWindowManager();

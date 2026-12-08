@@ -38,6 +38,7 @@ namespace danikk_space_engine
 
 		void createDescriptors();
 		void createFrameBuffers();
+		void bindFrameBuffers(uint32 frame_index);
 
 	public:
 		void init();
@@ -45,7 +46,6 @@ namespace danikk_space_engine
 		void updateTargetDescriptors(VkSampler sampler, VkImageView view);
 		void uploadFrameData(uint32 frame_index, const PlanetRenderUniforms& uniforms,
 			std::span<const PlanetBvhNode> nodes, uint64 bvh_revision);
-		void updateFrameDescriptors(uint32 frame_index, VkSampler target_sampler, VkImageView target_view);
 		VkDescriptorSetLayout getLayout() const;
 		VkDescriptorSet getSet(uint32 frame_index) const;
 		VkBuffer getTextureLodLevelBuffer(uint32 frame_index) const;

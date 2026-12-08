@@ -67,8 +67,7 @@ namespace danikk_space_engine
 		}
 		const PlanetSettings& settings = planet_system.getPlanetSettings(selected_planet->settings_id);
 		const double relief = settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
-		const int maximum_lod = static_cast<int>(std::ceil(
-			std::log2(glm::max(1.0, (settings.radius + relief) / 23.5))));
+		const int maximum_lod = PlanetLodWindowManager::maximumLod(settings.radius + relief);
 		const int base_lod = targetBaseLod(selected_height, maximum_lod);
 		const bool changed_planet = sampled_planet_id != selected_planet->id;
 		const bool changed_target = changed_planet || sampled_base_lod != base_lod
@@ -116,7 +115,8 @@ namespace danikk_space_engine
 		{
 			return 0;
 		}
-		const double scale = glm::max(height, 31.0) / 31.0;
+		constexpr double base_window_width = 2.0 * PlanetLodWindowManager::base_window_radius;
+		const double scale = glm::max(height, base_window_width) / base_window_width;
 		return glm::clamp(static_cast<int>(std::floor(std::log2(scale))), 0, maximum_lod);
 	}
 }
