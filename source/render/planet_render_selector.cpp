@@ -63,8 +63,7 @@ namespace danikk_space_engine
 			return;
 		}
 		const PlanetSettings& settings = planet_system.getPlanetSettings(selected_planet->settings_id);
-		const double relief = settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
-		const int maximum_lod = PlanetLodWindowManager::maximumLod(settings.radius + relief);
+		const int maximum_lod = PlanetLodWindowManager::maximumVisibleLod(settings.radius);
 		const int base_lod = targetBaseLod(selected_height, maximum_lod);
 		const bool changed_planet = sampled_planet_id != selected_planet->id;
 		const bool changed_target = changed_planet || sampled_base_lod != base_lod
@@ -78,7 +77,15 @@ namespace danikk_space_engine
 		sampled_camera_position = selected_local_camera;
 		sampled_camera_height = selected_height;
 		has_render_target = true;
-		getPlanetLodWindowManager().ensureGenerationJobs(*selected_planet, base_lod, selected_local_camera);
+		// Keep the coarsest window near the surface when the actual camera is beyond its reach.
+		const double maximum_window_altitude = 0.25 * PlanetLodWindowManager::cells_per_lod
+			* PlanetLodWindowManager::voxelStep(maximum_lod);
+		glm::dvec3 window_position = selected_local_camera;
+		if(selected_height > maximum_window_altitude && glm::dot(selected_local_camera, selected_local_camera) > 0.0)
+		{
+			window_position -= glm::normalize(selected_local_camera) * (selected_height - maximum_window_altitude);
+		}
+		getPlanetLodWindowManager().ensureGenerationJobs(*selected_planet, base_lod, window_position, selected_local_camera);
 	}
 
 	PlanetId PlanetRenderSelector::getSampledPlanetId() const

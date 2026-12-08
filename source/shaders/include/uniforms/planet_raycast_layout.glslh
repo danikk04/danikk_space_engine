@@ -2,13 +2,17 @@
 
 struct PlanetBvhNode
 {
-	vec4 bounds_minimum;
-	vec4 bounds_maximum;
-	uvec4 traversal;
-	uvec4 data;
-	vec4 surface_point_radius;
-	vec4 surface_normal;
-	uvec4 surface_metadata;
+	vec3 bounds_minimum;
+	uint escape_index;
+	vec3 bounds_maximum;
+	uint child_count;
+	uint children[4];
+	vec3 surface_normal;
+	uint material_id;
+	int window_lod;
+	uint visible_octant_mask;
+	uint surface_lod;
+	uint check_finer_coverage;
 };
 
 layout(std430, set = 0, binding = 0) readonly buffer PlanetBvhNodeBuffer
@@ -29,7 +33,7 @@ layout(std140, set = 0, binding = 1) uniform PlanetRenderData
 	vec3 camera_radial_up;
 	float camera_height_above_outer_radius;
 	vec3 material_texture_origin;
-	float camera_height_above_surface;
+	float base_window_radius;
 	vec3 bvh_camera_position;
 	int bvh_root_index;
 	int raycast_width;

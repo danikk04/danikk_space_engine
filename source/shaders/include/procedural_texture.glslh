@@ -19,18 +19,17 @@ struct TextureNoise
 	uint dark_color;
 	uint light_color;
 };
-const int texture_noise_count = 4;
+const int texture_noise_count = 3;
 const int stone_texture_noise_index = 0;
 const int grass_texture_noise_index = 1;
 const int dirt_texture_noise_index = 2;
-const int water_texture_noise_index = 3;
 const int material_texture_noise_count = 9;
 const int material_texture_noise_indices[material_texture_noise_count] = int[material_texture_noise_count](
 	stone_texture_noise_index,
 	grass_texture_noise_index,
 	stone_texture_noise_index,
 	stone_texture_noise_index,
-	water_texture_noise_index,
+	stone_texture_noise_index,
 	stone_texture_noise_index,
 	stone_texture_noise_index,
 	dirt_texture_noise_index,
@@ -101,29 +100,7 @@ const TextureNoise texture_noises[texture_noise_count] = TextureNoise[texture_no
 	12,
 	// Two most common brown colors sampled from the Faithful dirt texture.
 	0x79553Au,
-	0x966C4Au),
-	TextureNoise(
-	TextureNoiseLayer[texture_noise_layer_capacity](
-		TextureNoiseLayer(2.0, 0.08, 0.5, noise_function_value_noise),
-		TextureNoiseLayer(1.0, 0.10, 1.0, noise_function_value_noise),
-		TextureNoiseLayer(0.5, 0.12, 2.0, noise_function_value_noise),
-		TextureNoiseLayer(0.125, 0.14, 3.0, noise_function_value_noise),
-		TextureNoiseLayer(0.03125, 0.16, 5.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0078125, 0.16, 7.0, noise_function_value_noise),
-		TextureNoiseLayer(0.001953125, 0.14, 9.0, noise_function_value_noise),
-		TextureNoiseLayer(0.00048828125, 0.10, 11.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0001220703125, 0.10, 16.0, noise_function_value_noise),
-		TextureNoiseLayer(0.000030517578125, 0.10, 20.0, noise_function_value_noise),
-		TextureNoiseLayer(0.00000762939453125, 0.10, 24.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0000019073486328125, 0.10, 28.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise),
-		TextureNoiseLayer(0.0, 0.0, 0.0, noise_function_value_noise)),
-	12,
-	// The light endpoint is Minecraft's river-biome water tint (#3F76E4); the dark endpoint adds texture contrast.
-	0x2C53A0u,
-	0x3F76E4u));
+	0x966C4Au));
 
 float sampleNoiseBaseFunction(int function_type, vec3 point, float frequency, ivec3 world_tile_origin)
 {
@@ -163,6 +140,10 @@ vec3 sampleTextureNoise(uint material_id, vec3 point, float lod_level)
 	for(int layer_index = 0; layer_index < texture_noises[texture_noise_index].layer_count; ++layer_index)
 	{
 		TextureNoiseLayer layer = texture_noises[texture_noise_index].layers[layer_index];
+		if(lod_level >= layer.max_lod)
+		{
+			continue;
+		}
 		float min_lod = layer_index == 0 ? 0.0
 			: texture_noises[texture_noise_index].layers[layer_index - 1].max_lod;
 		if(addTextureNoiseLayer(point, layer, min_lod, lod_level, world_tile_origin, aggregate, total_weight))

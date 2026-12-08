@@ -52,7 +52,7 @@ namespace danikk_space_engine
 		if(window.root_index >= 0)
 		{
 			// Leave retired nodes allocated. The shader skips this branch using its medium mask.
-			bvh_nodes[window.root_index].data.w = 0u;
+			bvh_nodes[window.root_index].visible_octant_mask = 0u;
 			window.root_index = -1;
 			bvh_dirty = true;
 		}
@@ -135,9 +135,16 @@ namespace danikk_space_engine
 		return std::ldexp(base_voxel_step, level);
 	}
 
-	int PlanetLodWindowManager::maximumLod(double planet_outer_radius)
+	double PlanetLodWindowManager::maximumVisibleHalfExtent(double sea_level_radius)
 	{
-		return static_cast<int>(std::ceil(std::log2(glm::max(1.0, planet_outer_radius / base_window_radius))));
+		return sea_level_radius / (2.0 * 512.0);
+	}
+
+	int PlanetLodWindowManager::maximumVisibleLod(double sea_level_radius)
+	{
+		const double base_half_extent = base_voxel_step * PlanetBvhSurface::half_extent_in_voxels;
+		const double scale = glm::max(1.0, maximumVisibleHalfExtent(sea_level_radius) / base_half_extent);
+		return std::ilogb(scale);
 	}
 
 	glm::dvec3 PlanetLodWindowManager::lodOrigin(int level, const glm::dvec3& camera_position)
@@ -162,7 +169,7 @@ namespace danikk_space_engine
 	}
 
 	void PlanetLodWindowManager::ensureGenerationJobs(const PlanetData& planet, int base_lod,
-		const glm::dvec3& camera_position)
+		const glm::dvec3& window_position, const glm::dvec3& camera_position)
 	{
 		if(bvh_planet_id != planet.id)
 		{
@@ -171,14 +178,13 @@ namespace danikk_space_engine
 			bvh_root_index = -1;
 			bvh_planet_id = planet.id;
 			const double anchor_step = std::ldexp(1024.0, base_lod);
-			bvh_anchor = glm::floor(camera_position / anchor_step + glm::dvec3(0.5)) * anchor_step;
+			bvh_anchor = glm::floor(window_position / anchor_step + glm::dvec3(0.5)) * anchor_step;
 			bvh_dirty = true;
 		}
 		pollGenerationJobs(planet.id);
 		const uint64 revision = planet.terrain_revision;
 		const PlanetSettings& settings = PlanetSystem::getPlanetSettings(planet.settings_id);
-		const double relief = settings.maximum_terrain_relief * settings.radius / settings.terrain_noise_reference_radius;
-		const int maximum_lod = maximumLod(settings.radius + relief);
+		const int maximum_lod = maximumVisibleLod(settings.radius);
 		for(uint32 index = 0; index < lod_count; ++index)
 		{
 			const int level = base_lod + static_cast<int>(index);
@@ -186,7 +192,7 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			const glm::dvec3 origin = lodOrigin(level, camera_position);
+			const glm::dvec3 origin = lodOrigin(level, window_position);
 			const Window* window = findWindow(level, origin);
 			if(window != nullptr && window->ready && window->terrain_revision >= window->required_revision)
 			{
@@ -199,10 +205,11 @@ namespace danikk_space_engine
 			const double step = voxelStep(level);
 			lod_generator.startJob(index, planet, origin, step, level, revision);
 		}
-		publishBvh(base_lod, camera_position);
+		publishBvh(base_lod, window_position, camera_position);
 	}
 
-	void PlanetLodWindowManager::publishBvh(int base_lod, const glm::dvec3& camera_position)
+	void PlanetLodWindowManager::publishBvh(int base_lod, const glm::dvec3& window_position,
+		const glm::dvec3& camera_position)
 	{
 		const auto previous = getBvhSnapshot();
 		bool coverage_changed = !previous || previous->base_lod != base_lod;
@@ -211,7 +218,7 @@ namespace danikk_space_engine
 		{
 			const int index = window.lod_level - base_lod;
 			window.current = window.ready && index >= 0 && index < static_cast<int>(lod_count)
-				&& window.origin == lodOrigin(window.lod_level, camera_position);
+				&& window.origin == lodOrigin(window.lod_level, window_position);
 			if(window.current)
 			{
 				const double step = voxelStep(window.lod_level);
@@ -231,7 +238,11 @@ namespace danikk_space_engine
 				coverage_changed |= coverage[index] != previous->window_coverage[index];
 			}
 		}
-		if(!bvh_dirty && !coverage_changed)
+		const double repack_distance = cells_per_block * voxelStep(base_lod);
+		const glm::dvec3 camera_offset = camera_position - bvh_pack_camera_position;
+		const bool should_repack = bvh_root_index >= 0
+			&& glm::dot(camera_offset, camera_offset) >= repack_distance * repack_distance;
+		if(!bvh_dirty && !coverage_changed && !should_repack)
 		{
 			return;
 		}
@@ -245,7 +256,8 @@ namespace danikk_space_engine
 			snapshot->window_coverage[index] = coverage[index];
 		}
 		snapshot->root_index = PlanetBvhBuilder::buildVisibleTree(bvh_nodes, bvh_root_index,
-			snapshot->nodes, coverage, base_lod);
+			snapshot->nodes, coverage, base_lod, glm::vec3(camera_position - bvh_anchor));
+		bvh_pack_camera_position = camera_position;
 		snapshot->revision = ++bvh_revision;
 		bvh_dirty = false;
 		published_bvh.store(std::move(snapshot), std::memory_order_release);

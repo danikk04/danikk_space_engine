@@ -1,4 +1,5 @@
 #include <limits>
+#include <utility>
 
 #include <danikk_space_engine/render/planet_bvh.h>
 #include <danikk_space_engine/render/planet_lod_window_manager.h>
@@ -12,56 +13,56 @@ namespace danikk_space_engine
 		constexpr uint32 invalid_index = std::numeric_limits<uint32>::max();
 		constexpr uint32 blocks_per_axis = PlanetLodWindowManager::blocks_per_axis;
 		constexpr uint32 block_count = blocks_per_axis * blocks_per_axis * blocks_per_axis;
-		uint32 block_roots[2][block_count];
-		for(auto& medium_roots : block_roots)
+		uint32 block_roots[block_count];
+		for(uint32& root : block_roots)
 		{
-			for(uint32& root : medium_roots)
-			{
-				root = invalid_index;
-			}
+			root = invalid_index;
 		}
 		for(const PlanetBvhSurface& surface : surfaces)
 		{
 			PlanetBvhNode leaf{};
-			leaf.surface = surface;
-			const glm::vec3 center(origin_offset + glm::dvec3(surface.point_radius));
-			leaf.surface.point_radius = glm::vec4(center, surface.point_radius.w);
-			const glm::vec3 normal(surface.normal);
-			const glm::vec3 padding = (glm::abs(center) + surface.point_radius.w) * (4.0f * std::numeric_limits<float>::epsilon());
-			// A disk projects to a shorter interval along the axes close to its normal.
-			const glm::vec3 squared = normal * normal;
-			const glm::vec3 projected_radius = glm::sqrt(glm::vec3(squared.y + squared.z,
-				squared.x + squared.z, squared.x + squared.y)) * surface.point_radius.w;
-			const glm::vec3 extent = projected_radius + padding;
-			leaf.bounds_minimum = glm::vec4(center - extent, 0.0f);
-			leaf.bounds_maximum = glm::vec4(center + extent, 0.0f);
-			leaf.data = glm::uvec4(0u, 0u, 0u, 1u << surface.metadata.y);
+			leaf.surface_normal = surface.normal;
+			leaf.material_id = surface.material_id;
+			leaf.surface_lod = surface.lod_level;
+			const glm::vec3 center(origin_offset + glm::dvec3(surface.center));
+			const glm::vec3 extent(surface.half_extent);
+			leaf.bounds_minimum = center - extent;
+			leaf.bounds_maximum = center + extent;
+			leaf.visible_octant_mask = frontFacingOctants(surface.normal);
 			const uint32 leaf_index = static_cast<uint32>(nodes.size());
 			nodes.push(leaf);
-			const glm::uvec3 block(glm::clamp(glm::dvec3(surface.point_radius) / block_size, glm::dvec3(0.0),
+			const glm::uvec3 block(glm::clamp(glm::dvec3(surface.center) / block_size, glm::dvec3(0.0),
 				glm::dvec3(blocks_per_axis - 1)));
 			const uint32 block_index = (block.z * blocks_per_axis + block.y) * blocks_per_axis + block.x;
-			uint32& root = block_roots[surface.metadata.y - 1][block_index];
+			uint32& root = block_roots[block_index];
 			root = root == invalid_index ? leaf_index : insertSurface(nodes, root, leaf_index);
 		}
-		uint32 window_roots[2];
-		size_t window_root_count = 0;
-		for(auto& medium_roots : block_roots)
+		size_t root_count = 0;
+		for(uint32 root : block_roots)
 		{
-			size_t medium_root_count = 0;
-			for(uint32 root : medium_roots)
+			if(root != invalid_index)
 			{
-				if(root != invalid_index)
-				{
-					medium_roots[medium_root_count++] = root;
-				}
-			}
-			if(medium_root_count != 0)
-			{
-				window_roots[window_root_count++] = joinRoots(nodes, std::span(medium_roots, medium_root_count));
+				block_roots[root_count++] = root;
 			}
 		}
-		return window_root_count == 0 ? invalid_index : joinRoots(nodes, std::span(window_roots, window_root_count));
+		return root_count == 0 ? invalid_index : joinRoots(nodes, std::span(block_roots, root_count));
+	}
+
+	uint32 PlanetBvhBuilder::frontFacingOctants(const glm::vec3& normal)
+	{
+		// In an octant where no component can contribute a negative dot product,
+		// the leaf cannot face any ray from that octant.
+		uint32 mask = 0u;
+		for(uint32 octant = 0; octant < 8u; ++octant)
+		{
+			const glm::vec3 sign((octant & 1u) != 0u ? -1.0f : 1.0f,
+				(octant & 2u) != 0u ? -1.0f : 1.0f, (octant & 4u) != 0u ? -1.0f : 1.0f);
+			if(glm::any(glm::lessThan(normal * sign, glm::vec3(0.0f))))
+			{
+				mask |= 1u << octant;
+			}
+		}
+		return mask;
 	}
 
 	uint32 PlanetBvhBuilder::joinRoots(danikk_framework::DynamicArray<PlanetBvhNode>& nodes, std::span<uint32> roots)
@@ -78,10 +79,10 @@ namespace danikk_space_engine
 					continue;
 				}
 				PlanetBvhNode parent{};
-				parent.data.z = static_cast<uint32>(count);
+				parent.child_count = static_cast<uint32>(count);
 				for(uint32 child = 0; child < count; ++child)
 				{
-					parent.traversal[child] = roots[first + child];
+					parent.children[child] = roots[first + child];
 				}
 				const uint32 parent_index = static_cast<uint32>(nodes.size());
 				nodes.push(parent);
@@ -96,7 +97,7 @@ namespace danikk_space_engine
 	int32 PlanetBvhBuilder::attachWindow(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 		int32 tree_root, uint32 window_root, int lod_level)
 	{
-		nodes[window_root].data.y = static_cast<uint32>(lod_level + 1);
+		nodes[window_root].window_lod = lod_level;
 		if(tree_root < 0)
 		{
 			return static_cast<int32>(window_root);
@@ -106,13 +107,91 @@ namespace danikk_space_engine
 
 	int32 PlanetBvhBuilder::buildVisibleTree(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
 		int32 tree_root, danikk_framework::DynamicArray<PlanetBvhNode>& visible,
-		std::span<const glm::vec4> coverage, int base_lod)
+		std::span<const glm::vec4> coverage, int base_lod, const glm::vec3& camera_position)
 	{
+		visible.resize(0);
 		if(tree_root < 0)
 		{
 			return -1;
 		}
-		return copyVisibleBranch(source, tree_root, visible, coverage, base_lod, {});
+		const int32 visible_root = copyVisibleBranch(source, tree_root, visible, coverage, base_lod, {});
+		if(visible_root >= 0)
+		{
+			packSiblingNodes(visible, camera_position);
+		}
+		return visible_root;
+	}
+
+	void PlanetBvhBuilder::assignPackedChildIndices(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
+		uint32 node_index, uint32 escape_index, const glm::vec3& camera_position,
+		std::span<uint32> remap, uint32& next_index)
+	{
+		PlanetBvhNode& node = nodes[node_index];
+		node.escape_index = escape_index;
+		float distance_squared[4];
+		float bounds_area[4];
+		for(uint32 index = 0; index < node.child_count; ++index)
+		{
+			const uint32 child_index = node.children[index];
+			const PlanetBvhNode& child = nodes[child_index];
+			const glm::vec3 delta = camera_position - glm::clamp(camera_position, child.bounds_minimum, child.bounds_maximum);
+			const float distance = glm::dot(delta, delta);
+			const float area = surfaceArea(child);
+			uint32 slot = index;
+			while(slot > 0 && (distance < distance_squared[slot - 1]
+				|| (distance == distance_squared[slot - 1] && area < bounds_area[slot - 1])))
+			{
+				node.children[slot] = node.children[slot - 1];
+				distance_squared[slot] = distance_squared[slot - 1];
+				bounds_area[slot] = bounds_area[slot - 1];
+				--slot;
+			}
+			node.children[slot] = child_index;
+			distance_squared[slot] = distance;
+			bounds_area[slot] = area;
+		}
+		// Reserve the whole sibling group before descending into any of its subtrees.
+		for(uint32 child = 0; child < node.child_count; ++child)
+		{
+			remap[node.children[child]] = next_index++;
+		}
+		for(uint32 child = 0; child < node.child_count; ++child)
+		{
+			const uint32 child_escape = child + 1u < node.child_count ? node.children[child + 1u] : escape_index;
+			assignPackedChildIndices(nodes, node.children[child], child_escape, camera_position, remap, next_index);
+		}
+	}
+
+	void PlanetBvhBuilder::packSiblingNodes(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
+		const glm::vec3& camera_position)
+	{
+		const uint32 node_count = static_cast<uint32>(nodes.size());
+		danikk_framework::DynamicArray<uint32> remap(nodes.size(), 0u);
+		uint32 next_index = 1u;
+		assignPackedChildIndices(nodes, 0u, node_count, camera_position,
+			std::span<uint32>(remap.data(), remap.size()), next_index);
+		for(PlanetBvhNode& node : nodes)
+		{
+			// node_count is the sentinel for the end of traversal, independent of node order.
+			if(node.escape_index != node_count)
+			{
+				node.escape_index = remap[node.escape_index];
+			}
+			for(uint32 child = 0; child < node.child_count; ++child)
+			{
+				node.children[child] = remap[node.children[child]];
+			}
+		}
+		// Apply the permutation in place. Each swap puts one node in its final slot.
+		for(uint32 index = 0; index < node_count; ++index)
+		{
+			while(remap[index] != index)
+			{
+				const uint32 destination = remap[index];
+				std::swap(nodes[index], nodes[destination]);
+				std::swap(remap[index], remap[destination]);
+			}
+		}
 	}
 
 	int32 PlanetBvhBuilder::copyVisibleBranch(const danikk_framework::DynamicArray<PlanetBvhNode>& source,
@@ -120,14 +199,13 @@ namespace danikk_space_engine
 		std::span<const glm::vec4> coverage, int base_lod, std::span<const glm::vec4> finer_coverage)
 	{
 		const PlanetBvhNode& original = source[node_index];
-		if(original.data.w == 0u)
+		if(original.visible_octant_mask == 0u)
 		{
 			return -1;
 		}
-		if(original.data.y != 0u)
+		if(original.window_lod >= 0)
 		{
-			const int window_lod = static_cast<int>(original.data.y) - 1;
-			const int finer_count = glm::clamp(window_lod - base_lod, 0, static_cast<int>(coverage.size()));
+			const int finer_count = glm::clamp(original.window_lod - base_lod, 0, static_cast<int>(coverage.size()));
 			finer_coverage = coverage.first(finer_count);
 		}
 		bool overlaps_coverage = false;
@@ -137,8 +215,8 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			const glm::vec3 minimum = glm::vec3(original.bounds_minimum) - glm::vec3(window);
-			const glm::vec3 maximum = glm::vec3(original.bounds_maximum) - glm::vec3(window);
+			const glm::vec3 minimum = original.bounds_minimum - glm::vec3(window);
+			const glm::vec3 maximum = original.bounds_maximum - glm::vec3(window);
 			const glm::vec3 extent(window.w);
 			if(glm::all(glm::greaterThan(minimum, -extent)) && glm::all(glm::lessThan(maximum, extent)))
 			{
@@ -149,10 +227,9 @@ namespace danikk_space_engine
 		}
 		const uint32 new_index = static_cast<uint32>(visible.size());
 		visible.push(original);
-		if(original.data.z == 0u)
+		if(original.child_count == 0u)
 		{
-			visible[new_index].data.x = new_index + 1u;
-			visible[new_index].surface.metadata.w = overlaps_coverage ? 1u : 0u;
+			visible[new_index].check_finer_coverage = overlaps_coverage ? 1u : 0u;
 			return static_cast<int32>(new_index);
 		}
 		if(!overlaps_coverage)
@@ -160,12 +237,12 @@ namespace danikk_space_engine
 			finer_coverage = {};
 		}
 		uint32 child_count = 0;
-		for(uint32 index = 0; index < original.data.z; ++index)
+		for(uint32 index = 0; index < original.child_count; ++index)
 		{
-			const int32 child = copyVisibleBranch(source, original.traversal[index], visible, coverage, base_lod, finer_coverage);
+			const int32 child = copyVisibleBranch(source, original.children[index], visible, coverage, base_lod, finer_coverage);
 			if(child >= 0)
 			{
-				visible[new_index].traversal[child_count++] = static_cast<uint32>(child);
+				visible[new_index].children[child_count++] = static_cast<uint32>(child);
 			}
 		}
 		if(child_count == 0)
@@ -173,8 +250,7 @@ namespace danikk_space_engine
 			visible.resize(new_index);
 			return -1;
 		}
-		visible[new_index].data.z = child_count;
-		visible[new_index].data.x = static_cast<uint32>(visible.size());
+		visible[new_index].child_count = child_count;
 		updateAggregate(visible, new_index);
 		return static_cast<int32>(new_index);
 	}
@@ -182,12 +258,13 @@ namespace danikk_space_engine
 	uint32 PlanetBvhBuilder::insertSurface(danikk_framework::DynamicArray<PlanetBvhNode>& nodes,
 		uint32 node_index, uint32 surface_node_index)
 	{
-		if(nodes[node_index].data.z == 0u || nodes[node_index].data.y != 0u)
+		if(nodes[node_index].child_count == 0u || nodes[node_index].window_lod >= 0)
 		{
 			PlanetBvhNode parent{};
-			parent.traversal = glm::uvec4(node_index, surface_node_index, 0u, 0u);
-			parent.data = glm::uvec4(0u, 0u, 2u,
-				nodes[node_index].data.w | nodes[surface_node_index].data.w);
+			parent.children[0] = node_index;
+			parent.children[1] = surface_node_index;
+			parent.child_count = 2u;
+			parent.visible_octant_mask = nodes[node_index].visible_octant_mask | nodes[surface_node_index].visible_octant_mask;
 			parent.bounds_minimum = glm::min(nodes[node_index].bounds_minimum,
 				nodes[surface_node_index].bounds_minimum);
 			parent.bounds_maximum = glm::max(nodes[node_index].bounds_maximum,
@@ -197,11 +274,11 @@ namespace danikk_space_engine
 			return parent_index;
 		}
 
-		const uint32 child_count = nodes[node_index].data.z;
+		const uint32 child_count = nodes[node_index].child_count;
 		if(child_count < 4u)
 		{
-			nodes[node_index].traversal[child_count] = surface_node_index;
-			++nodes[node_index].data.z;
+			nodes[node_index].children[child_count] = surface_node_index;
+			++nodes[node_index].child_count;
 			updateAggregate(nodes, node_index);
 			return node_index;
 		}
@@ -210,10 +287,10 @@ namespace danikk_space_engine
 		float best_area_increase = std::numeric_limits<float>::max();
 		for(uint32 child_index = 0; child_index < child_count; ++child_index)
 		{
-			const PlanetBvhNode& child = nodes[nodes[node_index].traversal[child_index]];
-			const glm::vec4 combined_minimum = glm::min(child.bounds_minimum,
+			const PlanetBvhNode& child = nodes[nodes[node_index].children[child_index]];
+			const glm::vec3 combined_minimum = glm::min(child.bounds_minimum,
 				nodes[surface_node_index].bounds_minimum);
-			const glm::vec4 combined_maximum = glm::max(child.bounds_maximum,
+			const glm::vec3 combined_maximum = glm::max(child.bounds_maximum,
 				nodes[surface_node_index].bounds_maximum);
 			PlanetBvhNode combined_bounds{};
 			combined_bounds.bounds_minimum = combined_minimum;
@@ -225,9 +302,9 @@ namespace danikk_space_engine
 				best_child_index = child_index;
 			}
 		}
-		const uint32 child_node_index = nodes[node_index].traversal[best_child_index];
+		const uint32 child_node_index = nodes[node_index].children[best_child_index];
 		const uint32 updated_child_index = insertSurface(nodes, child_node_index, surface_node_index);
-		nodes[node_index].traversal[best_child_index] = updated_child_index;
+		nodes[node_index].children[best_child_index] = updated_child_index;
 		updateAggregate(nodes, node_index);
 		return node_index;
 	}
@@ -236,17 +313,17 @@ namespace danikk_space_engine
 		uint32 node_index)
 	{
 		PlanetBvhNode& node = nodes[node_index];
-		node.bounds_minimum = glm::vec4(std::numeric_limits<float>::max());
-		node.bounds_maximum = glm::vec4(std::numeric_limits<float>::lowest());
-		uint32 medium_mask = 0u;
-		for(uint32 child_index = 0; child_index < node.data.z; ++child_index)
+		node.bounds_minimum = glm::vec3(std::numeric_limits<float>::max());
+		node.bounds_maximum = glm::vec3(std::numeric_limits<float>::lowest());
+		uint32 octant_mask = 0u;
+		for(uint32 child_index = 0; child_index < node.child_count; ++child_index)
 		{
-			const PlanetBvhNode& child = nodes[node.traversal[child_index]];
+			const PlanetBvhNode& child = nodes[node.children[child_index]];
 			node.bounds_minimum = glm::min(node.bounds_minimum, child.bounds_minimum);
 			node.bounds_maximum = glm::max(node.bounds_maximum, child.bounds_maximum);
-			medium_mask |= child.data.w;
+			octant_mask |= child.visible_octant_mask;
 		}
-		node.data.w = medium_mask;
+		node.visible_octant_mask = octant_mask;
 	}
 
 	float PlanetBvhBuilder::surfaceArea(const PlanetBvhNode& node)

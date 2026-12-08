@@ -51,6 +51,7 @@ namespace danikk_space_engine
 		PlanetLodGenerator lod_generator;
 		std::atomic<std::shared_ptr<const BvhSnapshot>> published_bvh; ///< Complete tree currently available to the render thread.
 		glm::dvec3 bvh_anchor = glm::dvec3(0.0); ///< Stable planet-local origin for the unified BVH coordinates.
+		glm::dvec3 bvh_pack_camera_position = glm::dvec3(0.0); ///< Camera position used to order the published nodes.
 		PlanetId bvh_planet_id = 0; ///< Planet whose surfaces currently populate the unified tree.
 		int32 bvh_root_index = -1;
 		uint64 bvh_revision = 0; ///< Changes whenever the unified BVH buffer contents change.
@@ -62,16 +63,18 @@ namespace danikk_space_engine
 		void retireWindow(Window& window);
 		void installResult(const PlanetLodGenerator::Result& result);
 		void pollGenerationJobs(PlanetId active_planet_id);
-		void publishBvh(int base_lod, const glm::dvec3& camera_position);
+		void publishBvh(int base_lod, const glm::dvec3& window_position, const glm::dvec3& camera_position);
 
 	public:
 		void shutdown();
 		void terrainEdited(PlanetId planet_id, uint64 revision, const glm::dvec3& center, double radius);
-		void ensureGenerationJobs(const PlanetData& planet, int base_lod, const glm::dvec3& camera_position);
+		void ensureGenerationJobs(const PlanetData& planet, int base_lod, const glm::dvec3& window_position,
+			const glm::dvec3& camera_position);
 		std::shared_ptr<const BvhSnapshot> getBvhSnapshot() const;
 		static size_t sampleIndex(uint32 x, uint32 y, uint32 z);
 		static double voxelStep(int level);
-		static int maximumLod(double planet_outer_radius);
+		static double maximumVisibleHalfExtent(double sea_level_radius);
+		static int maximumVisibleLod(double sea_level_radius);
 		static glm::dvec3 lodOrigin(int level, const glm::dvec3& camera_position);
 	};
 

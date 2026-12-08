@@ -37,7 +37,7 @@ namespace danikk_space_engine
 			int lod_level = -1; ///< Absolute LOD requested for this job.
 			uint64 terrain_revision = 0; ///< Terrain revision captured when the job was scheduled.
 			bool active = false; ///< True while the worker may access the job's arrays.
-			danikk_framework::DynamicArray<PlanetBvhSurface> surfaces; ///< Worker output for finite surface patches.
+			danikk_framework::DynamicArray<PlanetBvhSurface> surfaces; ///< Cubes generated along the terrain boundary.
 		};
 
 		danikk_framework::Array<GenerationJob, job_capacity> jobs; ///< Fixed worker slots for concurrent LOD generation.

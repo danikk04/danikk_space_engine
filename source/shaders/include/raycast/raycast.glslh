@@ -3,50 +3,31 @@
 struct RayCastContext
 {
 	uint terrain_material;
-	uint fluid_material;
 	int terrain_lod;
-	int fluid_lod;
 	float terrain_distance;
-	float fluid_distance;
 	vec3 terrain_normal;
-	vec3 fluid_normal;
 };
 
 const uint raycast_invalid_material = 0xffffffffu;
-const float raycast_max_fluid_travel_distance = 10.0;
-const uint planet_bvh_medium_fluid = 1u;
-const uint planet_bvh_medium_terrain = 2u;
-const uint planet_bvh_fluid_mask = 1u << planet_bvh_medium_fluid;
-const uint planet_bvh_terrain_mask = 1u << planet_bvh_medium_terrain;
 const int planet_bvh_stack_capacity = 16;
 
 RayCastContext makeRayCastContext()
 {
 	RayCastContext context;
 	context.terrain_material = raycast_invalid_material;
-	context.fluid_material = raycast_invalid_material;
 	context.terrain_lod = -1;
-	context.fluid_lod = -1;
 	context.terrain_distance = 1e30;
-	context.fluid_distance = 1e30;
 	context.terrain_normal = vec3(0.0, 1.0, 0.0);
-	context.fluid_normal = vec3(0.0, 1.0, 0.0);
 	return context;
 }
 
 bool hasRaycastHit(RayCastContext context)
 {
-	return context.terrain_material != raycast_invalid_material
-		|| context.fluid_material != raycast_invalid_material;
-}
-
-float nearestRaycastHitDistance(RayCastContext context)
-{
-	return min(context.terrain_distance, context.fluid_distance);
+	return context.terrain_material != raycast_invalid_material;
 }
 
 bool intersectBvhBounds(vec3 ray_origin, vec3 inverse_direction, bvec3 parallel, vec3 bounds_minimum,
-	vec3 bounds_maximum, float maximum_distance, out float entry_distance)
+	vec3 bounds_maximum, float maximum_distance, bool is_leaf, out float distance)
 {
 	bvec3 outside = notEqual(clamp(ray_origin, bounds_minimum, bounds_maximum), ray_origin);
 	if(any(mix(bvec3(false), outside, parallel)))
@@ -55,36 +36,24 @@ bool intersectBvhBounds(vec3 ray_origin, vec3 inverse_direction, bvec3 parallel,
 	}
 	vec3 first = (bounds_minimum - ray_origin) * inverse_direction;
 	vec3 second = (bounds_maximum - ray_origin) * inverse_direction;
-	vec3 near_axis = mix(min(first, second), vec3(0.0), parallel);
-	vec3 far_axis = mix(max(first, second), vec3(maximum_distance), parallel);
-	entry_distance = max(0.0, max(near_axis.x, max(near_axis.y, near_axis.z)));
-	float exit_distance = min(maximum_distance, min(far_axis.x, min(far_axis.y, far_axis.z)));
-	return entry_distance <= exit_distance;
-}
-
-bool intersectSurfacePatch(vec4 point_radius, vec3 normal, vec3 ray_origin, vec3 ray_direction,
-	float maximum_distance, out float hit_distance)
-{
-	vec3 center = point_radius.xyz;
-	float denominator = dot(normal, ray_direction);
-	if(abs(denominator) < 1e-8)
-	{
-		return false;
-	}
-	hit_distance = dot(normal, center - ray_origin) / denominator;
-	if(hit_distance < 0.0 || hit_distance > maximum_distance)
-	{
-		return false;
-	}
-	vec3 hit_position = ray_origin + ray_direction * hit_distance;
-	vec3 planar_delta = hit_position - center;
-	planar_delta -= normal * dot(planar_delta, normal);
-	return dot(planar_delta, planar_delta) <= point_radius.w * point_radius.w;
+	vec3 near_axis = mix(min(first, second), vec3(-1e30), parallel);
+	vec3 far_axis = mix(max(first, second), vec3(1e30), parallel);
+	float entry_distance = max(near_axis.x, max(near_axis.y, near_axis.z));
+	float exit_distance = min(far_axis.x, min(far_axis.y, far_axis.z));
+	// Internal nodes start at the camera when it is inside; leaves hit the exit face.
+	distance = is_leaf && entry_distance < 0.0 ? exit_distance : max(0.0, entry_distance);
+	return distance >= 0.0 && distance <= min(exit_distance, maximum_distance);
 }
 
 float bvhVoxelStep(uint lod)
 {
 	return render_data.base_voxel_step * exp2(float(lod));
+}
+
+int targetRayLod(float distance)
+{
+	float scale = max(distance / render_data.base_window_radius, 1.0);
+	return max(render_data.base_lod, int(floor(log2(scale))));
 }
 
 bool preferSurfaceHit(uint candidate_lod, float candidate_distance, uint current_material,
@@ -99,16 +68,70 @@ bool preferSurfaceHit(uint candidate_lod, float candidate_distance, uint current
 		return candidate_distance < current_distance;
 	}
 	float tolerance = bvhVoxelStep(max(candidate_lod, uint(current_lod)));
-	return candidate_lod < uint(current_lod)
-		? candidate_distance <= current_distance + tolerance
-		: candidate_distance < current_distance - tolerance;
+	float distance_delta = candidate_distance - current_distance;
+	if(abs(distance_delta) > tolerance)
+	{
+		return distance_delta < 0.0;
+	}
+	int target = targetRayLod(min(candidate_distance, current_distance));
+	int candidate_error = abs(int(candidate_lod) - target);
+	int current_error = abs(current_lod - target);
+	return candidate_error == current_error ? distance_delta < 0.0 : candidate_error < current_error;
 }
 
-float bvhDistanceLimit(uint medium_mask, vec2 medium_limits)
+vec4 intersectBvhChildren(uint first_child, vec3 ray_origin, vec3 inverse_direction,
+	bvec3 parallel, uint ray_octant_bit, float maximum_distance, out bvec4 leaf)
 {
-	float terrain_limit = (medium_mask & planet_bvh_terrain_mask) != 0u ? medium_limits.x : -1.0;
-	float fluid_limit = (medium_mask & planet_bvh_fluid_mask) != 0u ? min(medium_limits.x, medium_limits.y) : -1.0;
-	return max(terrain_limit, fluid_limit);
+	// Each vector lane represents one child. The children are consecutive in the packed BVH.
+	mat3x4 lower = transpose(mat4x3(
+		planet_bvh_nodes.nodes[first_child].bounds_minimum,
+		planet_bvh_nodes.nodes[first_child + 1u].bounds_minimum,
+		planet_bvh_nodes.nodes[first_child + 2u].bounds_minimum,
+		planet_bvh_nodes.nodes[first_child + 3u].bounds_minimum));
+	mat3x4 upper = transpose(mat4x3(
+		planet_bvh_nodes.nodes[first_child].bounds_maximum,
+		planet_bvh_nodes.nodes[first_child + 1u].bounds_maximum,
+		planet_bvh_nodes.nodes[first_child + 2u].bounds_maximum,
+		planet_bvh_nodes.nodes[first_child + 3u].bounds_maximum));
+	uvec4 masks = uvec4(
+		planet_bvh_nodes.nodes[first_child].visible_octant_mask,
+		planet_bvh_nodes.nodes[first_child + 1u].visible_octant_mask,
+		planet_bvh_nodes.nodes[first_child + 2u].visible_octant_mask,
+		planet_bvh_nodes.nodes[first_child + 3u].visible_octant_mask);
+	leaf = equal(uvec4(
+		planet_bvh_nodes.nodes[first_child].child_count,
+		planet_bvh_nodes.nodes[first_child + 1u].child_count,
+		planet_bvh_nodes.nodes[first_child + 2u].child_count,
+		planet_bvh_nodes.nodes[first_child + 3u].child_count), uvec4(0u));
+
+	vec4 entry = vec4(-1e30);
+	vec4 exit = vec4(1e30);
+	for(int axis = 0; axis < 3; ++axis)
+	{
+		vec4 origin = vec4(ray_origin[axis]);
+		if(parallel[axis])
+		{
+			bvec4 inside = equal(clamp(origin, lower[axis], upper[axis]), origin);
+			exit = mix(vec4(-1.0), exit, inside);
+		}
+		else
+		{
+			vec4 first_plane = (lower[axis] - origin) * inverse_direction[axis];
+			vec4 second_plane = (upper[axis] - origin) * inverse_direction[axis];
+			entry = max(entry, min(first_plane, second_plane));
+			exit = min(exit, max(first_plane, second_plane));
+		}
+	}
+	bvec4 starts_in_leaf = mix(bvec4(false), leaf, lessThan(entry, vec4(0.0)));
+	vec4 distance = mix(max(entry, vec4(0.0)), exit, starts_in_leaf);
+	vec4 limit = min(exit, vec4(maximum_distance));
+	bvec4 faces_ray = notEqual(masks & uvec4(ray_octant_bit), uvec4(0u));
+	return mix(vec4(-1.0), distance, mix(bvec4(false), lessThanEqual(distance, limit), faces_ray));
+}
+
+bool bvhLeafFacesRay(uint node_index, vec3 ray_direction)
+{
+	return dot(planet_bvh_nodes.nodes[node_index].surface_normal, ray_direction) < 0.0;
 }
 
 bool coveredByFinerWindow(int surface_lod, vec3 hit_position)
@@ -136,11 +159,15 @@ void tracePlanetBvh(vec3 ray_direction, inout RayCastContext context)
 	vec3 ray_origin = render_data.bvh_camera_position;
 	bvec3 parallel = lessThan(abs(ray_direction), vec3(1e-8));
 	vec3 inverse_direction = 1.0 / mix(ray_direction, vec3(1.0), parallel);
-	vec2 medium_limits = vec2(render_data.ray_max_distance);
+	uvec3 negative = uvec3(lessThan(ray_direction, vec3(0.0)));
+	uint ray_octant_bit = 1u << (negative.x + 2u * negative.y + 4u * negative.z);
+	float maximum_distance = render_data.ray_max_distance;
 	float root_entry;
+	bool root_is_leaf = planet_bvh_nodes.nodes[root_index].child_count == 0u;
 	if(!intersectBvhBounds(ray_origin, inverse_direction, parallel,
-		planet_bvh_nodes.nodes[root_index].bounds_minimum.xyz, planet_bvh_nodes.nodes[root_index].bounds_maximum.xyz,
-		render_data.ray_max_distance, root_entry))
+		planet_bvh_nodes.nodes[root_index].bounds_minimum, planet_bvh_nodes.nodes[root_index].bounds_maximum,
+		render_data.ray_max_distance, root_is_leaf, root_entry)
+		|| (root_is_leaf && !bvhLeafFacesRay(root_index, ray_direction)))
 	{
 		return;
 	}
@@ -169,44 +196,74 @@ void tracePlanetBvh(vec3 ray_direction, inout RayCastContext context)
 		{
 			break;
 		}
-		uvec4 node_data = planet_bvh_nodes.nodes[node_index].data;
-		float maximum_distance = bvhDistanceLimit(node_data.w, medium_limits);
+		uint child_count = planet_bvh_nodes.nodes[node_index].child_count;
 		if(in_fallback)
 		{
-			fallback_node = node_data.x;
-			if(!intersectBvhBounds(ray_origin, inverse_direction, parallel,
-				planet_bvh_nodes.nodes[node_index].bounds_minimum.xyz, planet_bvh_nodes.nodes[node_index].bounds_maximum.xyz,
-				maximum_distance, entry_distance))
-			{
-				continue;
-			}
+			fallback_node = planet_bvh_nodes.nodes[node_index].escape_index;
+		}
+		if((planet_bvh_nodes.nodes[node_index].visible_octant_mask & ray_octant_bit) == 0u)
+		{
+			continue;
+		}
+		if(in_fallback && (!intersectBvhBounds(ray_origin, inverse_direction, parallel,
+				planet_bvh_nodes.nodes[node_index].bounds_minimum, planet_bvh_nodes.nodes[node_index].bounds_maximum,
+				maximum_distance, child_count == 0u, entry_distance)
+				|| (child_count == 0u && !bvhLeafFacesRay(node_index, ray_direction))))
+		{
+			continue;
 		}
 		if(entry_distance > maximum_distance)
 		{
 			continue;
 		}
-		if(node_data.z != 0u)
+		if(child_count != 0u)
 		{
-			uvec4 children = planet_bvh_nodes.nodes[node_index].traversal;
-			if(in_fallback || stack_size + int(node_data.z) > planet_bvh_stack_capacity)
+			uint first_child = planet_bvh_nodes.nodes[node_index].children[0];
+			if(in_fallback || stack_size + int(child_count) > planet_bvh_stack_capacity)
 			{
 				if(!in_fallback)
 				{
-					fallback_end = node_data.x;
+					fallback_end = planet_bvh_nodes.nodes[node_index].escape_index;
 				}
-				fallback_node = children.x;
+				fallback_node = first_child;
 				continue;
 			}
 			// Push farther children first so the stack visits the nearest one next.
 			int first_child_slot = stack_size;
-			for(uint child = 0u; child < node_data.z; ++child)
+			bool use_packet = child_count == 4u;
+			vec4 child_entries;
+			bvec4 child_leaves;
+			if(use_packet)
 			{
-				uint child_index = children[child];
+				child_entries = intersectBvhChildren(first_child, ray_origin, inverse_direction, parallel,
+					ray_octant_bit, maximum_distance, child_leaves);
+			}
+			for(uint child = 0u; child < child_count; ++child)
+			{
+				uint child_index = first_child + child;
 				float child_entry;
-				float child_limit = bvhDistanceLimit(planet_bvh_nodes.nodes[child_index].data.w, medium_limits);
-				if(!intersectBvhBounds(ray_origin, inverse_direction, parallel,
-					planet_bvh_nodes.nodes[child_index].bounds_minimum.xyz,
-					planet_bvh_nodes.nodes[child_index].bounds_maximum.xyz, child_limit, child_entry))
+				bool child_is_leaf;
+				if(use_packet)
+				{
+					child_entry = child_entries[child];
+					child_is_leaf = child_leaves[child];
+					if(child_entry < 0.0)
+					{
+						continue;
+					}
+				}
+				else
+				{
+					child_is_leaf = planet_bvh_nodes.nodes[child_index].child_count == 0u;
+					if((planet_bvh_nodes.nodes[child_index].visible_octant_mask & ray_octant_bit) == 0u
+						|| !intersectBvhBounds(ray_origin, inverse_direction, parallel,
+						planet_bvh_nodes.nodes[child_index].bounds_minimum,
+						planet_bvh_nodes.nodes[child_index].bounds_maximum, maximum_distance, child_is_leaf, child_entry))
+					{
+						continue;
+					}
+				}
+				if(child_is_leaf && !bvhLeafFacesRay(child_index, ray_direction))
 				{
 					continue;
 				}
@@ -220,37 +277,39 @@ void tracePlanetBvh(vec3 ray_direction, inout RayCastContext context)
 			}
 			continue;
 		}
-		float hit_distance;
-		vec3 normal = planet_bvh_nodes.nodes[node_index].surface_normal.xyz;
-		if(intersectSurfacePatch(planet_bvh_nodes.nodes[node_index].surface_point_radius, normal,
-			ray_origin, ray_direction, maximum_distance, hit_distance))
+		float hit_distance = entry_distance;
+		uint material_id = planet_bvh_nodes.nodes[node_index].material_id;
+		uint surface_lod = planet_bvh_nodes.nodes[node_index].surface_lod;
+		if(!preferSurfaceHit(surface_lod, hit_distance, context.terrain_material,
+			context.terrain_lod, context.terrain_distance))
 		{
-			uvec4 surface = planet_bvh_nodes.nodes[node_index].surface_metadata;
-			uint surface_lod = surface.z;
-			if(surface.w != 0u && coveredByFinerWindow(int(surface_lod), ray_origin + hit_distance * ray_direction))
+			continue;
+		}
+		if(planet_bvh_nodes.nodes[node_index].check_finer_coverage != 0u
+			&& coveredByFinerWindow(int(surface_lod), ray_origin + hit_distance * ray_direction))
+		{
+			continue;
+		}
+		context.terrain_material = material_id;
+		context.terrain_lod = int(surface_lod);
+		context.terrain_distance = hit_distance;
+		context.terrain_normal = planet_bvh_nodes.nodes[node_index].surface_normal;
+		uint target_lod = uint(targetRayLod(hit_distance));
+		float next_limit = hit_distance + bvhVoxelStep(max(surface_lod, target_lod));
+		if(next_limit < maximum_distance)
+		{
+			maximum_distance = next_limit;
+			// The limit can only shrink. Remove deferred branches whose first possible hit is already too far.
+			int remaining = 0;
+			for(int pending = 0; pending < stack_size; ++pending)
 			{
-				continue;
+				uvec2 deferred = stack[pending];
+				if(uintBitsToFloat(deferred.y) <= maximum_distance)
+				{
+					stack[remaining++] = deferred;
+				}
 			}
-			if(surface.y == planet_bvh_medium_terrain
-				&& preferSurfaceHit(surface_lod, hit_distance, context.terrain_material,
-					context.terrain_lod, context.terrain_distance))
-			{
-				context.terrain_material = surface.x;
-				context.terrain_lod = int(surface_lod);
-				context.terrain_distance = hit_distance;
-				context.terrain_normal = normal;
-				medium_limits.x = min(render_data.ray_max_distance, hit_distance + bvhVoxelStep(surface_lod));
-			}
-			else if(surface.y == planet_bvh_medium_fluid
-				&& preferSurfaceHit(surface_lod, hit_distance, context.fluid_material,
-					context.fluid_lod, context.fluid_distance))
-			{
-				context.fluid_material = surface.x;
-				context.fluid_lod = int(surface_lod);
-				context.fluid_distance = hit_distance;
-				context.fluid_normal = normal;
-				medium_limits.y = min(render_data.ray_max_distance, hit_distance + bvhVoxelStep(surface_lod));
-			}
+			stack_size = remaining;
 		}
 	}
 }
@@ -261,22 +320,6 @@ RayCastContext raycastPlanetSurface(vec3 direction)
 	if(render_data.bvh_root_index >= 0)
 	{
 		tracePlanetBvh(direction, context);
-	}
-	if(context.fluid_material != raycast_invalid_material && context.terrain_material != raycast_invalid_material)
-	{
-		float fluid_depth = context.terrain_distance - context.fluid_distance;
-		if(fluid_depth <= 0.0)
-		{
-			context.fluid_material = raycast_invalid_material;
-			context.fluid_lod = -1;
-			context.fluid_distance = 1e30;
-		}
-		else if(fluid_depth > raycast_max_fluid_travel_distance)
-		{
-			context.terrain_material = raycast_invalid_material;
-			context.terrain_lod = -1;
-			context.terrain_distance = 1e30;
-		}
 	}
 	return context;
 }
