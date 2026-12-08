@@ -4,8 +4,6 @@
 
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/gui/registry/world_info.h>
-#include <danikk_space_engine/render/planet_lod_window_manager.h>
-#include <danikk_space_engine/render/raycast_frame_resources.h>
 #include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/controller/controller.h>
@@ -235,9 +233,6 @@ namespace danikk_space_engine
 		text << ' ';
 		appendGuiPosition(text, truncated_camera_position);
 		text << '\n';
-		const auto bvh = getPlanetLodWindowManager().getBvhSnapshot();
-		appendLocalizedText(text, LocalizationTextId::debug_bvh_nodes_label);
-		formatAppend(text, ": % / %", bvh ? bvh->accumulated_node_count : size_t(0), RaycastFrameResources::getBvhNodeCapacity());
 	}
 
 	/// @brief Formats the selected allied-unit count and average health.

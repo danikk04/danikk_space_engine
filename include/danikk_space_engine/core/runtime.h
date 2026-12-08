@@ -32,7 +32,6 @@ namespace danikk_space_engine
 		friend Runtime& getRuntime();
 
 		Runtime();
-		static void prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index);
 		static void recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent);
 		static void updateFramePipelines(bool is_rebuilding);
 

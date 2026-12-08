@@ -1,5 +1,4 @@
 #include <danikk_space_engine/core/verbose.h>
-#include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <cmath>
 #include <danikk_framework/log.h>
 #include <danikk_space_engine/systems/material/system.h>
@@ -15,11 +14,9 @@ namespace danikk_space_engine
 		PlanetData* planet = findPlanet(planet_id);
 		if(planet == nullptr) return false;
 		if(!planet->terrain_edits.records.isOccupied(edit_id)) return false;
-		const PlanetTerrainEdit removed_edit = planet->terrain_edits.records[edit_id];
 		if(!planet->terrain_edits.remove(edit_id)) return false;
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		getPlanetLodWindowManager().terrainEdited(planet_id, planet->terrain_revision, removed_edit.getCenter(), removed_edit.getRadius());
 		getSaveSystem().savePlanetTerrainEdits(planet_id);
 		return true;
 	}
@@ -63,7 +60,6 @@ namespace danikk_space_engine
 		}
 		planet->terrain_revision++;
 		if(planet->terrain_revision == 0) planet->terrain_revision++;
-		getPlanetLodWindowManager().terrainEdited(planet_id, planet->terrain_revision, center, radius);
 		if constexpr(verbose::terrain_edit_system)
 		{
 			danikk_framework::formatLogInfo(

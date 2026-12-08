@@ -1,6 +1,0 @@
-#pragma once
-
-layout(std430, set = 0, binding = 4) writeonly buffer TextureLodOutput
-{
-	vec4 value;
-} texture_lod_output;

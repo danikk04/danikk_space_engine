@@ -14,8 +14,6 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/render/planet_upscale_renderer.h>
-#include <danikk_space_engine/render/raycast_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/system/renderer.h>
 #include <danikk_space_engine/gui/registry/registry.h>
@@ -36,8 +34,6 @@
 #include <danikk_space_engine/systems/localization/system.h>
 #include <danikk_space_engine/systems/physics/physics.h>
 #include <danikk_space_engine/systems/planet/system.h>
-#include <danikk_space_engine/render/planet_lod_window_manager.h>
-#include <danikk_space_engine/render/planet_render_selector.h>
 #include <danikk_space_engine/systems/raycast/raycast.h>
 #include <danikk_space_engine/systems/save/system.h>
 #include <danikk_space_engine/systems/unit/unit.h>
@@ -48,14 +44,8 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
-	void Runtime::prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
-	{
-		getRaycastRenderer().prepareFrame(command_buffer, extent, frame_index);
-	}
-
 	void Runtime::recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 	{
-		getPlanetUpscaleRenderer().render(command_buffer, extent);
 		getGUIRenderer().render(command_buffer, extent);
 	}
 
@@ -63,14 +53,10 @@ namespace danikk_space_engine
 	{
 		if(is_rebuilding)
 		{
-			getRaycastRenderer().rebuildPipeline();
-			getPlanetUpscaleRenderer().rebuildPipeline();
 			getGUIRenderer().rebuildPipeline();
 		}
 		else
 		{
-			getRaycastRenderer().releasePipeline();
-			getPlanetUpscaleRenderer().releasePipeline();
 			getGUIRenderer().releasePipeline();
 		}
 	}
@@ -93,8 +79,6 @@ namespace danikk_space_engine
 		getVulkanContext().init(window);
 		getStaticAssetCollection().load();
 		getGUIRenderer().init();
-		getPlanetRenderSelector();
-		getPlanetLodWindowManager();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
 		window.setTitle(getLocalizationSystem().getText(LocalizationTextId::window_title));
@@ -103,8 +87,6 @@ namespace danikk_space_engine
 
 		getCameraSystem().init();
 		getPlanetSystem().init();
-		getRaycastRenderer().init();
-		getPlanetUpscaleRenderer().init();
 		getBuildObjectSystem().init();
 		getBuildPartSystem().init();
 		getWorldBodySystem().init();
@@ -129,10 +111,6 @@ namespace danikk_space_engine
 		frame_loop.join();
 		tick_loop.join();
 		getVulkanContext().waitIdle();
-		getPlanetLodWindowManager().shutdown();
-		getPlanetRenderSelector().shutdown();
-		getPlanetUpscaleRenderer().shutdown();
-		getRaycastRenderer().shutdown();
 		getMaterialSystem().shutdown();
 		getConfig().save();
 		danikk_framework::shutdownTaskPool();
@@ -217,13 +195,11 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick();
 		getPhysicsSystem().tick();
-		getPlanetRenderSelector().tick();
 	}
 
 	void Runtime::render()
 	{
-		getVulkanContext().render(getWindow(), Runtime::prepareFrameRenderers,
-			Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
+		getVulkanContext().render(getWindow(), nullptr, Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
 	}
 
 	float Runtime::gameTime() const

@@ -29,7 +29,6 @@ namespace danikk_space_engine
 		debug_height_above_terrain_label,
 		debug_unavailable,
 		debug_camera_position_label,
-		debug_bvh_nodes_label,
 		selected_units_label,
 		selected_average_health_label,
 		selected_health_unavailable,

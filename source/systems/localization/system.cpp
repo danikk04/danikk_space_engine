@@ -107,7 +107,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_height_above_terrain_label, "Height above terrain");
 		setText(LocalizationTextId::debug_unavailable, "Unavailable");
 		setText(LocalizationTextId::debug_camera_position_label, "Camera position");
-		setText(LocalizationTextId::debug_bvh_nodes_label, "BVH nodes");
 		setText(LocalizationTextId::selected_units_label, "Units");
 		setText(LocalizationTextId::selected_average_health_label, "Average health");
 		setText(LocalizationTextId::selected_health_unavailable, "No health data");
@@ -191,7 +190,6 @@ namespace danikk_space_engine
 		setText(LocalizationTextId::debug_height_above_terrain_label, "Высота над ландшафтом");
 		setText(LocalizationTextId::debug_unavailable, "Недоступно");
 		setText(LocalizationTextId::debug_camera_position_label, "Позиция камеры");
-		setText(LocalizationTextId::debug_bvh_nodes_label, "Узлы BVH");
 		setText(LocalizationTextId::selected_units_label, "Юниты");
 		setText(LocalizationTextId::selected_average_health_label, "Среднее здоровье");
 		setText(LocalizationTextId::selected_health_unavailable, "Нет данных о здоровье");
