@@ -1,0 +1,187 @@
+#pragma once
+
+const int planet_voxel_axis = 256;
+const int planet_voxel_brick_axis = 64;
+const int planet_voxel_brick_size = 4;
+const int planet_voxel_max_ray_steps = 768;
+const uint planet_voxel_invalid_node = 0xffffffffu;
+
+int planetVoxelAtlasSlot(ivec3 voxel)
+{
+	ivec3 brick = voxel / planet_voxel_brick_size;
+	uint root_octant = uint(((brick.x >> 5) & 1) | (((brick.y >> 5) & 1) << 1)
+		| (((brick.z >> 5) & 1) << 2));
+	uint level_1_node_index = planet_octree.nodes[uint(render_data.root_index)].child_indices[root_octant];
+	if(level_1_node_index == planet_voxel_invalid_node || level_1_node_index >= uint(render_data.node_count))
+	{
+		return -1;
+	}
+	uint level_1_octant = uint(((brick.x >> 4) & 1) | (((brick.y >> 4) & 1) << 1)
+		| (((brick.z >> 4) & 1) << 2));
+	uint level_2_node_index = planet_octree.nodes[level_1_node_index].child_indices[level_1_octant];
+	if(level_2_node_index == planet_voxel_invalid_node || level_2_node_index >= uint(render_data.node_count))
+	{
+		return -1;
+	}
+	uint level_2_octant = uint(((brick.x >> 3) & 1) | (((brick.y >> 3) & 1) << 1)
+		| (((brick.z >> 3) & 1) << 2));
+	uint level_3_node_index = planet_octree.nodes[level_2_node_index].child_indices[level_2_octant];
+	if(level_3_node_index == planet_voxel_invalid_node || level_3_node_index >= uint(render_data.node_count))
+	{
+		return -1;
+	}
+	uint level_3_octant = uint(((brick.x >> 2) & 1) | (((brick.y >> 2) & 1) << 1)
+		| (((brick.z >> 2) & 1) << 2));
+	uint leaf_node_index = planet_octree.nodes[level_3_node_index].child_indices[level_3_octant];
+	if(leaf_node_index == planet_voxel_invalid_node || leaf_node_index >= uint(render_data.node_count))
+	{
+		return -1;
+	}
+	ivec3 leaf_local = brick & ivec3(3);
+	int slot_index = (leaf_local.z * 4 + leaf_local.y) * 4 + leaf_local.x;
+	return planet_octree.nodes[leaf_node_index].atlas_slots[slot_index];
+}
+
+bool intersectPlanetVoxelRegion(vec3 origin, vec3 direction, out float near_distance, out float far_distance)
+{
+	near_distance = 0.0;
+	far_distance = 1e30;
+	for(int axis = 0; axis < 3; ++axis)
+	{
+		if(abs(direction[axis]) < 1e-8)
+		{
+			if(origin[axis] < 0.0 || origin[axis] > render_data.region_size)
+			{
+				return false;
+			}
+			continue;
+		}
+		float first = -origin[axis] / direction[axis];
+		float second = (render_data.region_size - origin[axis]) / direction[axis];
+		float axis_near = min(first, second);
+		float axis_far = max(first, second);
+		near_distance = max(near_distance, axis_near);
+		far_distance = min(far_distance, axis_far);
+	}
+	return far_distance >= near_distance && far_distance >= 0.0;
+}
+
+float nextPlanetVoxelBoundary(vec3 origin, vec3 direction, ivec3 cell, ivec3 brick, float distance, bool skip_brick)
+{
+	float next_distance = 1e30;
+	for(int axis = 0; axis < 3; ++axis)
+	{
+		if(abs(direction[axis]) < 1e-8)
+		{
+			continue;
+		}
+		float boundary_index;
+		float cell_size;
+		if(skip_brick)
+		{
+			boundary_index = float(brick[axis] + (direction[axis] > 0.0 ? 1 : 0)) * 4.0;
+			cell_size = render_data.voxel_size;
+		}
+		else
+		{
+			boundary_index = float(cell[axis] + (direction[axis] > 0.0 ? 1 : 0));
+			cell_size = render_data.voxel_size;
+		}
+		float boundary_position = boundary_index * cell_size;
+		float candidate = (boundary_position - origin[axis]) / direction[axis];
+		if(candidate > distance + 1e-5)
+		{
+			next_distance = min(next_distance, candidate);
+		}
+	}
+	return next_distance;
+}
+
+bool tracePlanetVoxelOctree(vec3 direction, out vec4 hit_color)
+{
+	if(render_data.root_index < 0 || render_data.node_count < 1)
+	{
+		return false;
+	}
+	vec3 origin = render_data.camera_position_relative_origin;
+	float near_distance;
+	float far_distance;
+	if(!intersectPlanetVoxelRegion(origin, direction, near_distance, far_distance))
+	{
+		return false;
+	}
+	float distance = max(near_distance, 0.0) + 1e-5;
+	vec3 position = origin + direction * distance;
+	ivec3 voxel = ivec3(floor(position / render_data.voxel_size));
+	voxel = clamp(voxel, ivec3(0), ivec3(planet_voxel_axis - 1));
+	ivec3 brick = voxel / planet_voxel_brick_size;
+	int atlas_slot = planetVoxelAtlasSlot(voxel);
+	for(int step = 0; step < planet_voxel_max_ray_steps && distance <= far_distance; ++step)
+	{
+		if(atlas_slot < 0)
+		{
+			float next_distance = nextPlanetVoxelBoundary(origin, direction, voxel, brick, distance, true);
+			if(next_distance >= 1e29)
+			{
+				return false;
+			}
+			distance = next_distance + 1e-5;
+			position = origin + direction * distance;
+			voxel = ivec3(floor(position / render_data.voxel_size));
+			if(any(lessThan(voxel, ivec3(0))) || any(greaterThanEqual(voxel, ivec3(planet_voxel_axis))))
+			{
+				return false;
+			}
+			brick = voxel / planet_voxel_brick_size;
+			atlas_slot = planetVoxelAtlasSlot(voxel);
+			continue;
+		}
+		int slot_x = atlas_slot % planet_voxel_brick_axis;
+		int slot_y = (atlas_slot / planet_voxel_brick_axis) % planet_voxel_brick_axis;
+		int slot_z = atlas_slot / (planet_voxel_brick_axis * planet_voxel_brick_axis);
+		ivec3 atlas_voxel = ivec3(slot_x, slot_y, slot_z) * planet_voxel_brick_size
+			+ (voxel & ivec3(3));
+		uint material_id = texelFetch(planet_material_atlas, atlas_voxel, 0).r;
+		if(material_id != 0u)
+		{
+			ivec3 voxel_position = render_data.voxel_origin.xyz + atlas_voxel;
+			float variation = latticeHash3D(voxel_position);
+			uint base_color = 0x686868u;
+			if(material_id == 1u)
+			{
+				base_color = 0x4C632Fu;
+			}
+			else if(material_id == 7u)
+			{
+				base_color = 0x79553Au;
+			}
+			else if(material_id == 8u)
+			{
+				base_color = 0xD6C185u;
+			}
+			vec3 base_linear = linearColorFromHex(base_color);
+			float brightness = mix(0.82, 1.12, variation);
+			hit_color = vec4(base_linear * brightness, 1.0);
+			return true;
+		}
+		float next_distance = nextPlanetVoxelBoundary(origin, direction, voxel, brick, distance, false);
+		if(next_distance >= 1e29)
+		{
+			return false;
+		}
+		distance = next_distance + 1e-5;
+		position = origin + direction * distance;
+		voxel = ivec3(floor(position / render_data.voxel_size));
+		if(any(lessThan(voxel, ivec3(0))) || any(greaterThanEqual(voxel, ivec3(planet_voxel_axis))))
+		{
+			return false;
+		}
+		ivec3 next_brick = voxel / planet_voxel_brick_size;
+		if(any(notEqual(next_brick, brick)))
+		{
+			brick = next_brick;
+			atlas_slot = planetVoxelAtlasSlot(voxel);
+		}
+	}
+	return false;
+}

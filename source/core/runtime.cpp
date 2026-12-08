@@ -14,6 +14,10 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
+#include <danikk_space_engine/render/planet_octree_generator.h>
+#include <danikk_space_engine/render/planet_octree_renderer.h>
+#include <danikk_space_engine/render/planet_voxel_octree_generator.h>
+#include <danikk_space_engine/render/planet_voxel_octree_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
 #include <danikk_space_engine/gui/system/renderer.h>
 #include <danikk_space_engine/gui/registry/registry.h>
@@ -44,8 +48,14 @@ using namespace danikk_framework;
 
 namespace danikk_space_engine
 {
+	void Runtime::prepareFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent, uint32 frame_index)
+	{
+		getPlanetVoxelOctreeRenderer().prepareFrame(command_buffer, extent, frame_index);
+	}
+
 	void Runtime::recordFrameRenderers(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 	{
+		getPlanetVoxelOctreeRenderer().render(command_buffer, extent);
 		getGUIRenderer().render(command_buffer, extent);
 	}
 
@@ -53,10 +63,12 @@ namespace danikk_space_engine
 	{
 		if(is_rebuilding)
 		{
+			getPlanetVoxelOctreeRenderer().rebuildPipeline();
 			getGUIRenderer().rebuildPipeline();
 		}
 		else
 		{
+			getPlanetVoxelOctreeRenderer().releasePipeline();
 			getGUIRenderer().releasePipeline();
 		}
 	}
@@ -78,6 +90,7 @@ namespace danikk_space_engine
 		window.init();
 		getVulkanContext().init(window);
 		getStaticAssetCollection().load();
+		getPlanetVoxelOctreeRenderer().init();
 		getGUIRenderer().init();
 		danikk_framework::initializeTaskPool(8);
 		getLocalizationSystem().init();
@@ -111,6 +124,9 @@ namespace danikk_space_engine
 		frame_loop.join();
 		tick_loop.join();
 		getVulkanContext().waitIdle();
+		getPlanetOctreeGenerator().shutdown();
+		getPlanetVoxelOctreeGenerator().shutdown();
+		getPlanetVoxelOctreeRenderer().shutdown();
 		getMaterialSystem().shutdown();
 		getConfig().save();
 		danikk_framework::shutdownTaskPool();
@@ -195,11 +211,14 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick();
 		getPhysicsSystem().tick();
+		getPlanetOctreeGenerator().tick();
+		getPlanetVoxelOctreeGenerator().tick();
 	}
 
 	void Runtime::render()
 	{
-		getVulkanContext().render(getWindow(), nullptr, Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
+		getVulkanContext().render(getWindow(), Runtime::prepareFrameRenderers,
+			Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
 	}
 
 	float Runtime::gameTime() const

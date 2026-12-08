@@ -1,0 +1,31 @@
+#pragma once
+
+struct PlanetVoxelOctreeNode
+{
+	uint child_indices[8];
+	int atlas_slots[64];
+};
+
+layout(std430, set = 0, binding = 0) readonly buffer PlanetVoxelOctreeBuffer
+{
+	PlanetVoxelOctreeNode nodes[];
+} planet_octree;
+
+layout(set = 0, binding = 1) uniform usampler3D planet_material_atlas;
+
+layout(std140, set = 0, binding = 2) uniform PlanetVoxelOctreeRenderData
+{
+	vec3 camera_right;
+	float camera_tan_half_vertical_fov;
+	vec3 camera_up;
+	float camera_aspect_ratio;
+	vec3 camera_front;
+	float voxel_size;
+	vec3 camera_position_relative_origin;
+	float region_size;
+	int framebuffer_width;
+	int framebuffer_height;
+	int node_count;
+	int root_index;
+	ivec4 voxel_origin;
+} render_data;

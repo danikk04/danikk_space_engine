@@ -13,6 +13,7 @@ namespace danikk_space_engine
 	{
 		PlanetData* planet = findPlanet(planet_id);
 		if(planet == nullptr) return false;
+		std::lock_guard terrain_lock(planet->terrain_edit_mutex);
 		if(!planet->terrain_edits.records.isOccupied(edit_id)) return false;
 		if(!planet->terrain_edits.remove(edit_id)) return false;
 		planet->terrain_revision++;
@@ -45,6 +46,7 @@ namespace danikk_space_engine
 			}
 			return false;
 		}
+		std::lock_guard terrain_lock(planet->terrain_edit_mutex);
 		const WorldBody& body = getWorldBodySystem().getWorldBody(planet->world_body_id);
 		const glm::dvec3 center = glm::conjugate(body.rotation) * (position - body.position);
 		if(planet->terrain_edits.append(PlanetTerrainEdit{center, radius, material_id, force})

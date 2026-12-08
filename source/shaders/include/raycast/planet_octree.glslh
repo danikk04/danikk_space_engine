@@ -1,0 +1,107 @@
+#pragma once
+
+const uint planet_octree_surface_flag = 1u;
+const uint planet_octree_invalid_node = 0xffffffffu;
+const int planet_octree_stack_capacity = 256;
+
+bool intersectOctreeCell(vec3 ray_origin, vec3 inverse_direction, bvec3 parallel,
+	vec3 center, float half_extent, float maximum_distance, out float distance)
+{
+	vec3 minimum = center - vec3(half_extent);
+	vec3 maximum = center + vec3(half_extent);
+	vec3 first = (minimum - ray_origin) * inverse_direction;
+	vec3 second = (maximum - ray_origin) * inverse_direction;
+	vec3 near_axis = min(first, second);
+	vec3 far_axis = max(first, second);
+	near_axis = mix(near_axis, vec3(-1e30), parallel);
+	far_axis = mix(far_axis, vec3(1e30), parallel);
+	if((parallel.x && (ray_origin.x < minimum.x || ray_origin.x > maximum.x))
+		|| (parallel.y && (ray_origin.y < minimum.y || ray_origin.y > maximum.y))
+		|| (parallel.z && (ray_origin.z < minimum.z || ray_origin.z > maximum.z)))
+	{
+		return false;
+	}
+	float near_distance = max(max(near_axis.x, near_axis.y), near_axis.z);
+	float far_distance = min(min(far_axis.x, far_axis.y), far_axis.z);
+	if(far_distance < max(near_distance, 0.0) || near_distance > maximum_distance)
+	{
+		return false;
+	}
+	distance = near_distance >= 0.0 ? near_distance : far_distance;
+	return distance <= maximum_distance;
+}
+
+bool tracePlanetOctree(vec3 ray_direction, out float hit_distance, out vec3 hit_normal, out uint hit_material)
+{
+	if(render_data.root_index < 0 || render_data.node_count <= 0)
+	{
+		return false;
+	}
+	vec3 ray_origin = render_data.camera_position_relative_anchor;
+	bvec3 parallel = lessThan(abs(ray_direction), vec3(1e-8));
+	vec3 inverse_direction = 1.0 / mix(ray_direction, vec3(1.0), parallel);
+	float root_entry;
+	PlanetOctreeNode root = planet_octree.nodes[render_data.root_index];
+	if(!intersectOctreeCell(ray_origin, inverse_direction, parallel, root.center,
+		root.half_extent, render_data.ray_max_distance, root_entry))
+	{
+		return false;
+	}
+	uint node_stack[planet_octree_stack_capacity];
+	float distance_stack[planet_octree_stack_capacity];
+	int stack_size = 1;
+	node_stack[0] = uint(render_data.root_index);
+	distance_stack[0] = root_entry;
+	hit_distance = render_data.ray_max_distance;
+	hit_normal = vec3(0.0, 1.0, 0.0);
+	hit_material = 0u;
+	bool found_hit = false;
+	for(int visited = 0; visited < render_data.node_count && stack_size > 0; ++visited)
+	{
+		--stack_size;
+		uint node_index = node_stack[stack_size];
+		float entry_distance = distance_stack[stack_size];
+		if(found_hit && entry_distance >= hit_distance)
+		{
+			break;
+		}
+		if(node_index >= uint(render_data.node_count) || entry_distance > hit_distance)
+		{
+			continue;
+		}
+		PlanetOctreeNode node = planet_octree.nodes[node_index];
+		if((node.flags & planet_octree_surface_flag) != 0u
+			&& dot(node.surface_normal, ray_direction) < 0.0 && entry_distance < hit_distance)
+		{
+			hit_distance = entry_distance;
+			hit_normal = node.surface_normal;
+			hit_material = node.material_id;
+			found_hit = true;
+		}
+		for(uint child = 0u; child < 8u; ++child)
+		{
+			uint child_index = node.child_indices[child];
+			if(child_index == planet_octree_invalid_node || child_index >= uint(render_data.node_count))
+			{
+				continue;
+			}
+			PlanetOctreeNode child_node = planet_octree.nodes[child_index];
+			float child_entry;
+			if(!intersectOctreeCell(ray_origin, inverse_direction, parallel, child_node.center,
+				child_node.half_extent, hit_distance, child_entry) || stack_size >= planet_octree_stack_capacity)
+			{
+				continue;
+			}
+			int slot = stack_size++;
+			while(slot > 0 && child_entry > distance_stack[slot - 1])
+			{
+				node_stack[slot] = node_stack[slot - 1];
+				distance_stack[slot] = distance_stack[slot - 1];
+				--slot;
+			}
+			node_stack[slot] = child_index;
+			distance_stack[slot] = child_entry;
+		}
+	}
+	return found_hit;
+}

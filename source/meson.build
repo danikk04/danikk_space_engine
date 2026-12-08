@@ -3,6 +3,7 @@ sources = files(
 )
 
 subdir('core')
+subdir('render')
 subdir('vulkan')
 subdir('assets')
 subdir('item')

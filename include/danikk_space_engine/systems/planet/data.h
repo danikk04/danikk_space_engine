@@ -6,6 +6,7 @@
 #include <cmath>
 #include <memory>
 #include <limits>
+#include <mutex>
 
 #include <danikk_framework/array.h>
 #include <danikk_framework/dynamic_array.h>
@@ -127,6 +128,8 @@ namespace danikk_space_engine
 		EarthTerrainGenerator terrain_generator;
 		/// @brief Current terrain-edit revision. Incremented whenever an edit changes.
 		uint64 terrain_revision = 0;
+		/// @brief Serializes background terrain sampling against edits to the edit octree.
+		mutable std::mutex terrain_edit_mutex;
 		/// @brief Owned terrain edits and their spatial index.
 		PlanetTerrainEdits terrain_edits;
 	};

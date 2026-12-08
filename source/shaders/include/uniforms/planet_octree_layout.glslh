@@ -1,0 +1,43 @@
+#pragma once
+
+struct PlanetOctreeNode
+{
+	vec3 center;
+	float half_extent;
+	uint child_indices[8];
+	vec3 surface_normal;
+	uint child_count;
+	uint material_id;
+	uint lod_level;
+	uint flags;
+	uint padding;
+};
+
+layout(std430, set = 0, binding = 0) readonly buffer PlanetOctreeNodeBuffer
+{
+	PlanetOctreeNode nodes[];
+} planet_octree;
+
+layout(std140, set = 0, binding = 1) uniform PlanetOctreeRenderData
+{
+	vec3 camera_right;
+	float camera_tan_half_vertical_fov;
+	vec3 camera_up;
+	float camera_aspect_ratio;
+	vec3 camera_front;
+	float ray_max_distance;
+	vec3 camera_position_relative_anchor;
+	float root_half_extent;
+	vec3 root_center;
+	int root_index;
+	int node_count;
+	int framebuffer_width;
+	int framebuffer_height;
+	float base_node_size;
+	vec3 texture_local_origin;
+	int texture_tile_origin_x;
+	int texture_tile_origin_y;
+	int texture_tile_origin_z;
+	int padding;
+	int padding2;
+} render_data;
