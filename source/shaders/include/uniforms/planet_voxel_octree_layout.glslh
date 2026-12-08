@@ -3,7 +3,7 @@
 struct PlanetVoxelOctreeNode
 {
 	uint child_indices[8];
-	int atlas_slots[64];
+	int atlas_slot;
 };
 
 layout(std430, set = 0, binding = 0) readonly buffer PlanetVoxelOctreeBuffer
@@ -28,4 +28,8 @@ layout(std140, set = 0, binding = 2) uniform PlanetVoxelOctreeRenderData
 	int node_count;
 	int root_index;
 	ivec4 voxel_origin;
+	int lod_level;
+	int padding0;
+	int padding1;
+	int padding2;
 } render_data;

@@ -28,24 +28,31 @@ namespace danikk_space_engine
 		int32 node_count;
 		int32 root_index;
 		glm::ivec4 voxel_origin;
+		int32 lod_level;
+		int32 padding[3];
 	};
 
-	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 96);
+	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 112);
 
 	/// @brief Raycasts brick-octree LOD data and samples baked voxel colors without filtering.
 	class PlanetVoxelOctreeRenderer
 	{
-		static constexpr VkDeviceSize node_buffer_size_bytes = 128ull * 1024ull * 1024ull;
-		static constexpr uint32 atlas_extent = planet_voxel_octree_voxels_per_axis;
+		static constexpr uint32 atlas_extent = planet_voxel_octree_atlas_extent;
+		static constexpr uint32 chunk_extent = planet_voxel_octree_chunk_voxels_per_axis;
+		static constexpr uint32 chunks_per_atlas_axis = planet_voxel_octree_chunks_per_atlas_axis;
+		static constexpr uint32 atlas_chunk_count = planet_voxel_octree_atlas_chunk_count;
 
 		Shader vertex_shader;
 		Shader fragment_shader;
 		GraphicsPipeline graphics_pipeline;
-		StorageBuffer node_buffer;
+		StorageBuffer node_buffers[2];
 		Texture3D material_atlas;
 		UniformBuffer uniform_buffer;
 		DescriptorSetCollection descriptor_sets;
-		uint64 uploaded_revision = UINT64_MAX;
+		PlanetId uploaded_chunk_planet_ids[atlas_chunk_count]{};
+		glm::dvec3 uploaded_chunk_origins[atlas_chunk_count]{};
+		uint64 uploaded_chunk_revisions[atlas_chunk_count]{};
+		uint64 uploaded_revision[2] = {UINT64_MAX, UINT64_MAX};
 
 		friend PlanetVoxelOctreeRenderer& getPlanetVoxelOctreeRenderer();
 		PlanetVoxelOctreeRenderer() = default;
@@ -54,7 +61,7 @@ namespace danikk_space_engine
 
 		void initializePipeline();
 		void updateDescriptors();
-		void uploadSnapshot(const PlanetVoxelOctreeSnapshot& snapshot);
+		void uploadSnapshot(const PlanetVoxelOctreeSnapshot& snapshot, VkCommandBuffer command_buffer, uint32 frame_index);
 		void loadFrameUniforms(uint32 frame_index, const VkExtent2D& extent,
 			const PlanetVoxelOctreeSnapshot* snapshot);
 
