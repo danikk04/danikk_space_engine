@@ -13,7 +13,7 @@ void main()
 {
 	uint ray_index = gl_LocalInvocationID.x;
 	float ray_lod = -1.0;
-	if(ray_index < 25u && render_data.minimum_active_lod >= 0)
+	if(ray_index < 25u && render_data.bvh_root_index >= 0)
 	{
 		uint x = ray_index % 5u;
 		uint y = ray_index / 5u;

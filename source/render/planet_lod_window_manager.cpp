@@ -1,11 +1,8 @@
 #include <cmath>
-#include <cstring>
-#include <span>
 #include <utility>
 
+#include <danikk_space_engine/render/planet_bvh.h>
 #include <danikk_space_engine/render/planet_lod_window_manager.h>
-#include <danikk_space_engine/render/planet_render_selector.h>
-#include <danikk_space_engine/systems/material/data.h>
 #include <danikk_space_engine/systems/planet/data.h>
 #include <danikk_space_engine/systems/planet/system.h>
 
@@ -20,13 +17,6 @@ namespace danikk_space_engine
 	PlanetLodWindowManager::PlanetLodWindowManager()
 	{
 		windows.resize(lod_count);
-		for(Window& window : windows)
-		{
-			for(int32& slot : window.chunk_cache_slots)
-			{
-				slot = -1;
-			}
-		}
 	}
 
 	void PlanetLodWindowManager::shutdown()
@@ -35,100 +25,55 @@ namespace danikk_space_engine
 		for(Window& window : windows)
 		{
 			window = {};
-			for(int32& slot : window.chunk_cache_slots)
-			{
-				slot = -1;
-			}
 		}
-		chunk_cache.shutdown();
+		published_bvh.store(nullptr, std::memory_order_release);
+		bvh_planet_id = 0;
+		bvh_base_lod = -1;
+		bvh_dirty = true;
 	}
 
-	bool PlanetLodWindowManager::hasReadyWindow(PlanetId planet_id, int base_lod) const
+	std::shared_ptr<const PlanetLodWindowManager::BvhSnapshot> PlanetLodWindowManager::getBvhSnapshot() const
 	{
-		for(uint32 index = 0; index < lod_count; ++index)
-		{
-			const Window& window = windows[index];
-			if(window.ready && window.planet_id == planet_id
-				&& window.lod_level == base_lod + static_cast<int>(index))
-			{
-				return true;
-			}
-		}
-		return false;
+		return published_bvh.load(std::memory_order_acquire);
 	}
 
-	const PlanetLodWindowManager::Window& PlanetLodWindowManager::getWindow(uint32 index) const
+	void PlanetLodWindowManager::installResult(PlanetLodGenerator::Result& result, uint32 destination_index)
 	{
-		return windows[index];
-	}
-
-	size_t PlanetLodWindowManager::getChunkUploadSlotCount() const
-	{
-		return chunk_cache.size();
-	}
-
-	int32 PlanetLodWindowManager::findChunk(const PlanetLodChunkCache::Key& key) const
-	{
-		return chunk_cache.find(key);
-	}
-
-	const PlanetLodChunkCache::Entry& PlanetLodWindowManager::getChunkUploadEntry(size_t slot) const
-	{
-		return chunk_cache.getEntry(slot);
-	}
-
-	void PlanetLodWindowManager::copyCollisionMasks(std::span<uint32> destination) const
-	{
-		constexpr size_t word_count = PlanetLodChunkCache::CollisionMask::word_count;
-		const size_t expected_size = chunk_cache.size() * word_count;
-		if(destination.size() != expected_size)
+		Window& window = windows[destination_index];
+		const bool same_window = window.ready && window.planet_id == result.planet->id
+			&& window.lod_level == result.lod_level && window.origin == result.origin;
+		if(same_window && result.terrain_revision <= window.terrain_revision)
 		{
 			return;
 		}
-		for(size_t slot = 0; slot < chunk_cache.size(); ++slot)
-		{
-			const PlanetLodChunkCache::CollisionMask& mask = chunk_cache.getEntry(slot).collision_mask;
-			std::memcpy(destination.data() + slot * word_count, mask.words, sizeof(mask.words));
-		}
-	}
-
-	void PlanetLodWindowManager::removeChunk(size_t slot)
-	{
-		chunk_cache.remove(slot);
-	}
-
-	void PlanetLodWindowManager::markChunkUploaded(size_t slot)
-	{
-		PlanetLodChunkCache::Entry& entry = chunk_cache.getEntry(slot);
-		entry.terrain_density.resize(0);
-		entry.fluid_density.resize(0);
-		entry.materials.resize(0);
-		entry.gradient.resize(0);
-	}
-
-	void PlanetLodWindowManager::cancelReplacementUpload(uint32 index)
-	{
-		Window& window = windows[index];
-		window.replacement_upload_pending = false;
-		window.replacement_lod_level = -1;
-	}
-
-	void PlanetLodWindowManager::completeReplacementUpload(uint32 index,
-		std::span<const int32> resolved_chunk_slots, bool has_positive_density)
-	{
-		if(resolved_chunk_slots.size() != 27)
-		{
-			return;
-		}
-		Window& window = windows[index];
-		std::memcpy(window.chunk_cache_slots, resolved_chunk_slots.data(), sizeof(window.chunk_cache_slots));
-		window.origin = window.replacement_origin;
-		window.lod_level = window.replacement_lod_level;
-		window.planet_id = window.replacement_planet_id;
-		window.terrain_revision = window.replacement_terrain_revision;
-		window.has_positive_density = has_positive_density;
+		window.required_revision = same_window ? glm::max(window.required_revision, result.terrain_revision)
+			: result.planet->terrain_revision;
+		window.origin = result.origin;
+		window.lod_level = result.lod_level;
+		window.planet_id = result.planet->id;
+		window.terrain_revision = result.terrain_revision;
+		window.surfaces = std::move(result.surfaces);
 		window.ready = true;
-		window.replacement_upload_pending = false;
+		bvh_dirty = true;
+	}
+
+	void PlanetLodWindowManager::terrainEdited(PlanetId planet_id, uint64 revision, const glm::dvec3& center, double radius)
+	{
+		for(Window& window : windows)
+		{
+			if(!window.ready || window.planet_id != planet_id)
+			{
+				continue;
+			}
+			const double step = std::ldexp(1.0, window.lod_level);
+			const glm::dvec3 lower = window.origin - glm::dvec3(step);
+			const glm::dvec3 upper = window.origin + glm::dvec3(samples_per_lod * step);
+			const glm::dvec3 delta = center - glm::clamp(center, lower, upper);
+			if(glm::dot(delta, delta) <= radius * radius)
+			{
+				window.required_revision = revision;
+			}
+		}
 	}
 
 	size_t PlanetLodWindowManager::sampleIndex(uint32 x, uint32 y, uint32 z)
@@ -145,58 +90,36 @@ namespace danikk_space_engine
 		return snapped_center - glm::dvec3(23.5 * step);
 	}
 
-	PlanetLodChunkCache::Key PlanetLodWindowManager::makeChunkCacheKey(PlanetId planet_id, int level,
-		const glm::dvec3& lod_origin, uint32 chunk_x, uint32 chunk_y, uint32 chunk_z)
-	{
-		const double step = std::ldexp(1.0, level);
-		const glm::dvec3 chunk_origin = lod_origin + glm::dvec3(chunk_x, chunk_y, chunk_z)
-			* static_cast<double>(block_samples) * step;
-		const double chunk_world_size = block_samples * step;
-		const glm::dvec3 chunk_coordinate = (chunk_origin + glm::dvec3(23.5 * step)) / chunk_world_size;
-		return {planet_id, level, static_cast<int64>(std::llround(chunk_coordinate.x)),
-			static_cast<int64>(std::llround(chunk_coordinate.y)), static_cast<int64>(std::llround(chunk_coordinate.z))};
-	}
-
 	void PlanetLodWindowManager::invalidateInactiveWindows(PlanetId planet_id, int base_lod,
 		const glm::dvec3& camera_position)
 	{
+		if(planet_id == 0 && bvh_planet_id != 0)
+		{
+			published_bvh.store(nullptr, std::memory_order_release);
+			bvh_planet_id = 0;
+			bvh_dirty = true;
+		}
 		for(Window& window : windows)
 		{
-			bool resident_requested = false;
-			if(planet_id != 0 && window.planet_id == planet_id)
+			if(!window.ready)
 			{
-				for(uint32 index = 0; index < lod_count; ++index)
+				continue;
+			}
+			bool requested = false;
+			for(uint32 index = 0; index < lod_count; ++index)
+			{
+				const int requested_level = base_lod + static_cast<int>(index);
+				if(window.planet_id == planet_id && window.lod_level == requested_level
+					&& window.origin == lodOrigin(requested_level, camera_position, block_samples))
 				{
-					if(window.lod_level == base_lod + static_cast<int>(index))
-					{
-						resident_requested = true;
-						break;
-					}
+					requested = true;
+					break;
 				}
 			}
-			if(window.ready && !resident_requested)
+			if(!requested)
 			{
 				window.ready = false;
-				window.lod_level = -1;
-			}
-			bool replacement_requested = false;
-			if(planet_id != 0 && window.replacement_planet_id == planet_id)
-			{
-				for(uint32 index = 0; index < lod_count; ++index)
-				{
-					const int requested_level = base_lod + static_cast<int>(index);
-					if(window.replacement_lod_level == requested_level
-						&& window.replacement_origin == lodOrigin(requested_level, camera_position, block_samples))
-					{
-						replacement_requested = true;
-						break;
-					}
-				}
-			}
-			if(window.replacement_upload_pending && !replacement_requested)
-			{
-				window.replacement_upload_pending = false;
-				window.replacement_lod_level = -1;
+				bvh_dirty = true;
 			}
 		}
 	}
@@ -204,76 +127,17 @@ namespace danikk_space_engine
 	void PlanetLodWindowManager::pollGenerationJobs(PlanetId active_planet_id, int active_base_lod,
 		const glm::dvec3& active_camera_position)
 	{
-		PlanetLodGenerator::Result job;
-		while(lod_generator.takeCompleted(job))
+		PlanetLodGenerator::Result result;
+		while(lod_generator.takeCompleted(result))
 		{
-			const int destination_index = job.lod_level - active_base_lod;
-			if(!job.succeeded || job.planet == nullptr || job.planet->id != active_planet_id
+			const int destination_index = result.lod_level - active_base_lod;
+			if(!result.succeeded || result.planet == nullptr || result.planet->id != active_planet_id
 				|| destination_index < 0 || destination_index >= static_cast<int>(lod_count)
-				|| job.origin != lodOrigin(job.lod_level, active_camera_position, block_samples))
+				|| result.origin != lodOrigin(result.lod_level, active_camera_position, block_samples))
 			{
 				continue;
 			}
-			Window& resident = windows[destination_index];
-			bool chunks_stored = true;
-			constexpr size_t chunk_sample_count = chunk_texture_size * chunk_texture_size * chunk_texture_size;
-			for(uint32 chunk_z = 0; chunk_z < blocks_per_axis; ++chunk_z)
-			{
-				for(uint32 chunk_y = 0; chunk_y < blocks_per_axis; ++chunk_y)
-				{
-					for(uint32 chunk_x = 0; chunk_x < blocks_per_axis; ++chunk_x)
-					{
-						DynamicArray<float> terrain_chunk;
-						DynamicArray<float> fluid_chunk;
-						DynamicArray<uint8> material_chunk;
-						DynamicArray<glm::vec4> gradient_chunk;
-						PlanetLodChunkCache::CollisionMask collision_mask;
-						terrain_chunk.resize(chunk_sample_count);
-						fluid_chunk.resize(chunk_sample_count);
-						material_chunk.resize(chunk_sample_count);
-						gradient_chunk.resize(chunk_sample_count);
-						bool chunk_has_positive_density = false;
-						for(uint32 z = 0; z < chunk_texture_size; ++z)
-						{
-							for(uint32 y = 0; y < chunk_texture_size; ++y)
-							{
-								for(uint32 x = 0; x < chunk_texture_size; ++x)
-								{
-									const uint32 source_x = glm::clamp(static_cast<int>(chunk_x * block_samples + x)
-										- static_cast<int>(chunk_halo), 0, static_cast<int>(samples_per_lod) - 1);
-									const uint32 source_y = glm::clamp(static_cast<int>(chunk_y * block_samples + y)
-										- static_cast<int>(chunk_halo), 0, static_cast<int>(samples_per_lod) - 1);
-									const uint32 source_z = glm::clamp(static_cast<int>(chunk_z * block_samples + z)
-										- static_cast<int>(chunk_halo), 0, static_cast<int>(samples_per_lod) - 1);
-									const size_t destination = (static_cast<size_t>(z) * chunk_texture_size + y)
-										* chunk_texture_size + x;
-									const size_t source = sampleIndex(source_x, source_y, source_z);
-									terrain_chunk[destination] = job.terrain_density[source];
-									fluid_chunk[destination] = job.fluid_density[source];
-									material_chunk[destination] = job.materials[source];
-									gradient_chunk[destination] = job.gradient[source];
-									// Include halo samples too: ray samples near chunk boundaries
-									// interpolate across them. Fluid density is normalized by LOD
-									// step, so retain chunks within half a voxel diagonal of zero.
-									chunk_has_positive_density |= job.terrain_density[source] > 0.0f
-										|| job.fluid_density[source] > -0.8660254f;
-								}
-							}
-						}
-						buildCollisionMask(terrain_chunk.data(), fluid_chunk.data(), collision_mask);
-						const PlanetLodChunkCache::Key chunk_key = makeChunkCacheKey(job.planet->id,
-							job.lod_level, job.origin, chunk_x, chunk_y, chunk_z);
-						chunks_stored &= storeChunk(chunk_key, job.terrain_revision, chunk_has_positive_density,
-							collision_mask,
-							terrain_chunk, fluid_chunk, material_chunk, gradient_chunk) >= 0;
-					}
-				}
-			}
-			resident.replacement_origin = job.origin;
-			resident.replacement_lod_level = job.lod_level;
-			resident.replacement_planet_id = job.planet->id;
-			resident.replacement_terrain_revision = job.terrain_revision;
-			resident.replacement_upload_pending = chunks_stored;
+			installResult(result, static_cast<uint32>(destination_index));
 		}
 	}
 
@@ -292,177 +156,65 @@ namespace danikk_space_engine
 			{
 				continue;
 			}
-			const double step = std::ldexp(1.0, level);
 			const glm::dvec3 origin = lodOrigin(level, camera_position, block_samples);
-			Window& resident = windows[index];
-			if(!resident.ready || resident.planet_id != planet.id || resident.terrain_revision != revision
-				|| resident.lod_level != level || resident.origin != origin)
+			Window& window = windows[index];
+			if(window.ready && window.planet_id == planet.id && window.terrain_revision >= window.required_revision
+				&& window.lod_level == level && window.origin == origin)
 			{
-				for(uint32 cached_index = 0; cached_index < lod_count; ++cached_index)
-				{
-					if(cached_index == index)
-					{
-						continue;
-					}
-					Window& cached = windows[cached_index];
-					if(cached.ready && cached.planet_id == planet.id && cached.terrain_revision == revision
-						&& cached.lod_level == level && cached.origin == origin)
-					{
-						std::swap(resident, cached);
-						break;
-					}
-					if(cached.replacement_upload_pending && cached.replacement_planet_id == planet.id
-						&& cached.replacement_terrain_revision == revision
-						&& cached.replacement_lod_level == level && cached.replacement_origin == origin)
-					{
-						std::swap(resident, cached);
-						break;
-					}
-				}
-			}
-			if(resident.ready && resident.planet_id == planet.id && resident.terrain_revision == revision
-				&& resident.lod_level == level && resident.origin == origin)
-			{
-				continue;
-			}
-			if(resident.replacement_upload_pending && resident.replacement_planet_id == planet.id
-				&& resident.replacement_terrain_revision == revision && resident.replacement_lod_level == level
-				&& resident.replacement_origin == origin)
-			{
-				continue;
-			}
-			bool all_chunks_cached = true;
-			for(uint32 z = 0; z < blocks_per_axis; ++z)
-			{
-				for(uint32 y = 0; y < blocks_per_axis; ++y)
-				{
-					for(uint32 x = 0; x < blocks_per_axis; ++x)
-					{
-						const PlanetLodChunkCache::Key key = makeChunkCacheKey(planet.id, level, origin, x, y, z);
-						const int32 slot = chunk_cache.find(key);
-						if(slot < 0 || chunk_cache.getEntry(slot).terrain_revision != revision)
-						{
-							all_chunks_cached = false;
-						}
-						else
-						{
-							chunk_cache.markUsed(static_cast<size_t>(slot));
-						}
-					}
-				}
-			}
-			if(all_chunks_cached)
-			{
-				resident.replacement_origin = origin;
-				resident.replacement_lod_level = level;
-				resident.replacement_planet_id = planet.id;
-				resident.replacement_terrain_revision = revision;
-				resident.replacement_upload_pending = true;
 				continue;
 			}
 			if(lod_generator.hasMatchingJob(planet, revision, level, origin))
 			{
 				continue;
 			}
+			const double step = std::ldexp(1.0, level);
 			lod_generator.startJob(index, planet, origin, step, level, revision);
 		}
+		rebuildUnifiedBvh(planet.id, base_lod, camera_position);
 	}
 
-	int32 PlanetLodWindowManager::storeChunk(const PlanetLodChunkCache::Key& key, uint64 terrain_revision,
-		bool has_positive_density, const PlanetLodChunkCache::CollisionMask& collision_mask,
-		DynamicArray<float>& terrain_density, DynamicArray<float>& fluid_density,
-		DynamicArray<uint8>& materials, DynamicArray<glm::vec4>& gradient)
+	void PlanetLodWindowManager::rebuildUnifiedBvh(PlanetId active_planet_id, int active_base_lod,
+		const glm::dvec3& camera_position)
 	{
-		int32 referenced_slots[lod_count * 27];
-		for(int32& slot : referenced_slots)
+		const double anchor_step = std::ldexp(1024.0, active_base_lod);
+		const glm::dvec3 next_anchor = glm::floor(camera_position / anchor_step + glm::dvec3(0.5)) * anchor_step;
+		if(bvh_planet_id != active_planet_id || bvh_base_lod != active_base_lod || bvh_anchor != next_anchor)
 		{
-			slot = -1;
+			bvh_planet_id = active_planet_id;
+			bvh_base_lod = active_base_lod;
+			bvh_anchor = next_anchor;
+			bvh_dirty = true;
 		}
-		uint32 index = 0;
-		for(const Window& window : windows)
+		if(!bvh_dirty)
 		{
-			if(window.ready)
+			return;
+		}
+		DynamicArray<PlanetBvhSurface> surfaces;
+		for(uint32 index = 0; index < lod_count; ++index)
+		{
+			Window& window = windows[index];
+			const int expected_level = active_base_lod + static_cast<int>(index);
+			const glm::dvec3 expected_origin = lodOrigin(expected_level, camera_position, block_samples);
+			if(!window.ready || window.planet_id != active_planet_id || window.lod_level != expected_level
+				|| window.origin != expected_origin)
 			{
-				for(const int32 slot : window.chunk_cache_slots)
-				{
-					referenced_slots[index++] = slot;
-				}
+				continue;
+			}
+			const glm::dvec3 origin_offset = window.origin - bvh_anchor;
+			for(const PlanetBvhSurface& window_surface : window.surfaces)
+			{
+				PlanetBvhSurface surface = window_surface;
+				surface.point_radius = glm::vec4(glm::vec3(origin_offset + glm::dvec3(window_surface.point_radius)),
+					window_surface.point_radius.w);
+				surfaces.push(surface);
 			}
 		}
-		return chunk_cache.store(key, terrain_revision, has_positive_density, collision_mask, terrain_density,
-			fluid_density, materials, gradient, chunk_texture_size * chunk_texture_size * chunk_texture_size,
-			std::span<const int32>(referenced_slots));
-	}
-
-	void PlanetLodWindowManager::buildCollisionMask(const float* terrain_density, const float* fluid_density,
-		PlanetLodChunkCache::CollisionMask& collision_mask)
-	{
-		constexpr uint32 chunk_cell_count = block_samples;
-		constexpr uint32 sample_edge = chunk_texture_size;
-		constexpr uint32 level3_cell_edge = chunk_cell_count / 8;
-		for(uint32 z = 0; z < 8; ++z)
-		{
-			for(uint32 y = 0; y < 8; ++y)
-			{
-				for(uint32 x = 0; x < 8; ++x)
-				{
-					bool empty = true;
-					const uint32 first_x = chunk_halo + x * level3_cell_edge;
-					const uint32 first_y = chunk_halo + y * level3_cell_edge;
-					const uint32 first_z = chunk_halo + z * level3_cell_edge;
-					for(uint32 sample_z = first_z; sample_z <= first_z + level3_cell_edge && empty; ++sample_z)
-					{
-						for(uint32 sample_y = first_y; sample_y <= first_y + level3_cell_edge && empty; ++sample_y)
-						{
-							for(uint32 sample_x = first_x; sample_x <= first_x + level3_cell_edge; ++sample_x)
-							{
-								const size_t sample = (static_cast<size_t>(sample_z) * sample_edge + sample_y)
-									* sample_edge + sample_x;
-								if(terrain_density[sample] > 0.0f || fluid_density[sample] > 0.0f)
-								{
-									empty = false;
-									break;
-								}
-							}
-						}
-					}
-					const uint32 node = (z * 8 + y) * 8 + x;
-					collision_mask.setEmpty(3, node, empty);
-				}
-			}
-		}
-		for(int level = 2; level >= 0; --level)
-		{
-			const uint32 axis_count = 1u << level;
-			const uint32 child_axis_count = axis_count * 2;
-			for(uint32 z = 0; z < axis_count; ++z)
-			{
-				for(uint32 y = 0; y < axis_count; ++y)
-				{
-					for(uint32 x = 0; x < axis_count; ++x)
-					{
-						bool empty = true;
-						for(uint32 child_z = 0; child_z < 2 && empty; ++child_z)
-						{
-							for(uint32 child_y = 0; child_y < 2 && empty; ++child_y)
-							{
-								for(uint32 child_x = 0; child_x < 2; ++child_x)
-								{
-									const uint32 child_index = (((z * 2 + child_z) * child_axis_count
-										+ (y * 2 + child_y)) * child_axis_count) + (x * 2 + child_x);
-									if(!collision_mask.isEmpty(static_cast<uint32>(level + 1), child_index))
-									{
-										empty = false;
-										break;
-									}
-								}
-							}
-						}
-						const uint32 node = (z * axis_count + y) * axis_count + x;
-						collision_mask.setEmpty(static_cast<uint32>(level), node, empty);
-					}
-				}
-			}
-		}
+		auto snapshot = std::make_shared<BvhSnapshot>();
+		snapshot->anchor = bvh_anchor;
+		snapshot->planet_id = active_planet_id;
+		snapshot->root_index = PlanetBvhBuilder::build(surfaces, snapshot->nodes);
+		snapshot->revision = ++bvh_revision;
+		published_bvh.store(std::move(snapshot), std::memory_order_release);
+		bvh_dirty = false;
 	}
 }

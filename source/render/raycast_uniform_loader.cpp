@@ -1,7 +1,5 @@
 #include <cmath>
-#include <cstring>
 
-#include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/render/planet_lod_window_manager.h>
 #include <danikk_space_engine/render/planet_render_selector.h>
 #include <danikk_space_engine/render/raycast_uniform_loader.h>
@@ -13,15 +11,11 @@
 
 namespace danikk_space_engine
 {
-	void RaycastUniformLoader::load(const PlanetRenderSelector& planet_selector,
-		const PlanetLodWindowManager& lod_window_manager, uint32 framebuffer_width,
-		uint32 framebuffer_height, uint32 raycast_width, uint32 raycast_height, PlanetRenderUniforms& uniforms,
-		std::span<int32> chunk_cache_slots)
+	void RaycastUniformLoader::load(const PlanetRenderSelector& planet_selector, uint32 framebuffer_width,
+		uint32 framebuffer_height, uint32 raycast_width, uint32 raycast_height, int32 bvh_root_index,
+		const glm::vec3& bvh_camera_position,
+		PlanetRenderUniforms& uniforms)
 	{
-		if(chunk_cache_slots.size() != PlanetLodWindowManager::lod_count * 27)
-		{
-			formatFatalError("RaycastUniformLoader received an invalid chunk-slot map size");
-		}
 		uniforms = {};
 		CameraSystem& camera = getCameraSystem();
 		const WorldBody& planet_body = getWorldBodySystem().getWorldBody(
@@ -65,34 +59,8 @@ namespace danikk_space_engine
 			- glm::floor(planet_selector.getSampledCameraPosition() / 32.0) * 32.0;
 		uniforms.material_texture_origin = glm::vec3(material_origin);
 		uniforms.camera_height_above_surface = static_cast<float>(camera_height);
-		int mask = 0;
-		int minimum_active_lod = -1;
-		for(int32& slot : chunk_cache_slots)
-		{
-			slot = -1;
-		}
-		for(uint32 index = 0; index < PlanetLodWindowManager::lod_count; ++index)
-		{
-			const PlanetLodWindowManager::Window& lod = lod_window_manager.getWindow(index);
-			const double step = std::ldexp(base_voxel_step,
-				planet_selector.getSampledBaseLod() + static_cast<int>(index));
-			const glm::dvec3 relative_origin = lod.origin - planet_selector.getSampledCameraPosition();
-			uniforms.lod[index].origin = glm::vec3(relative_origin);
-			uniforms.lod[index].voxel_step = static_cast<float>(step);
-			if(lod.ready && lod.planet_id == planet_selector.getSampledPlanetId()
-				&& lod.lod_level == planet_selector.getSampledBaseLod() + static_cast<int>(index)
-				&& lod.has_positive_density)
-			{
-				mask |= (1 << index);
-				if(minimum_active_lod < 0)
-				{
-					minimum_active_lod = static_cast<int>(index);
-				}
-				std::memcpy(&chunk_cache_slots[index * 27], lod.chunk_cache_slots, sizeof(lod.chunk_cache_slots));
-			}
-		}
-		uniforms.active_lod_mask = mask;
-		uniforms.minimum_active_lod = minimum_active_lod;
+		uniforms.bvh_camera_position = bvh_camera_position;
+		uniforms.bvh_root_index = bvh_root_index;
 		uniforms.raycast_width = raycast_width;
 		uniforms.raycast_height = raycast_height;
 	}

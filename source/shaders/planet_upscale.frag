@@ -1,6 +1,6 @@
 #version 450
 
-layout(set = 0, binding = 5) uniform sampler2D low_resolution_planet;
+layout(set = 0, binding = 2) uniform sampler2D low_resolution_planet;
 layout(location = 0) in vec2 texture_coordinate;
 layout(location = 0) out vec4 output_color;
 

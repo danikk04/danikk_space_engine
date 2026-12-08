@@ -1,17 +1,22 @@
 #pragma once
 
-layout(set = 0, binding = 0) uniform sampler3D terrain_density_atlas;
-layout(set = 0, binding = 1) uniform usampler3D material_atlas;
-layout(set = 0, binding = 2) uniform sampler3D gradient_atlas;
-layout(set = 0, binding = 3) uniform sampler3D fluid_density_atlas;
-
-struct PlanetLodUniform
+struct PlanetBvhNode
 {
-	vec3 origin;
-	float voxel_step;
+	vec4 bounds_minimum;
+	vec4 bounds_maximum;
+	uvec4 traversal;
+	uvec4 data;
+	vec4 surface_point_radius;
+	vec4 surface_normal;
+	uvec4 surface_metadata;
 };
 
-layout(std140, set = 0, binding = 4) uniform PlanetRenderData
+layout(std430, set = 0, binding = 0) readonly buffer PlanetBvhNodeBuffer
+{
+	PlanetBvhNode nodes[];
+} planet_bvh_nodes;
+
+layout(std140, set = 0, binding = 1) uniform PlanetRenderData
 {
 	vec3 camera_right;
 	float camera_tan_half_vertical_fov;
@@ -25,24 +30,13 @@ layout(std140, set = 0, binding = 4) uniform PlanetRenderData
 	float camera_height_above_outer_radius;
 	vec3 material_texture_origin;
 	float camera_height_above_surface;
-	PlanetLodUniform lod[8];
-	int active_lod_mask;
-	int minimum_active_lod;
+	vec3 bvh_camera_position;
+	int bvh_root_index;
 	int raycast_width;
 	int raycast_height;
 } render_data;
 
-layout(std430, set = 0, binding = 6) readonly buffer TextureLodInput
+layout(std430, set = 0, binding = 3) readonly buffer TextureLodInput
 {
 	vec4 value;
 } texture_lod_input;
-
-layout(std430, set = 0, binding = 8) readonly buffer LodChunkCache
-{
-	int lod_chunk_cache_slots[216];
-} lod_chunk_cache;
-
-layout(std430, set = 0, binding = 9) readonly buffer ChunkCollisionMaskAtlas
-{
-	uint words[];
-} chunk_collision_mask_atlas;

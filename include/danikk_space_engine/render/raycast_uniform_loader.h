@@ -8,13 +8,6 @@
 namespace danikk_space_engine
 {
 	class PlanetRenderSelector;
-	class PlanetLodWindowManager;
-
-	struct PlanetLodUniform
-	{
-		glm::vec3 origin; ///< Camera-relative origin of this LOD window.
-		float voxel_step; ///< World-space distance between adjacent density samples.
-	};
 
 	struct PlanetRenderUniforms
 	{
@@ -30,31 +23,30 @@ namespace danikk_space_engine
 		float camera_height_above_outer_radius; ///< Camera radius minus the conservative planet radius.
 		glm::vec3 material_texture_origin; ///< Camera-local origin used to keep procedural texture coordinates small.
 		float camera_height_above_surface; ///< Camera height above the edited terrain surface.
-		PlanetLodUniform lod[8]; ///< Origin and sample spacing for each active LOD window.
-		int32 active_lod_mask; ///< Bit mask of ready, non-empty LOD windows.
-		int32 minimum_active_lod; ///< First active LOD index, or -1 when none are available.
+		glm::vec3 bvh_camera_position; ///< Camera position relative to the shared BVH origin.
+		int32 bvh_root_index; ///< Root index in the node buffer, or -1 when no tree is available.
 		int32 raycast_width; ///< Width of the reduced-resolution raycast target in pixels.
 		int32 raycast_height; ///< Height of the reduced-resolution raycast target in pixels.
 	};
 
-	static_assert(sizeof(PlanetLodUniform) == 16);
 	static_assert(offsetof(PlanetRenderUniforms, camera_tan_half_vertical_fov) == 12);
 	static_assert(offsetof(PlanetRenderUniforms, camera_aspect_ratio) == 28);
 	static_assert(offsetof(PlanetRenderUniforms, ray_max_distance) == 44);
 	static_assert(offsetof(PlanetRenderUniforms, planet_outer_radius) == 60);
 	static_assert(offsetof(PlanetRenderUniforms, camera_height_above_outer_radius) == 76);
 	static_assert(offsetof(PlanetRenderUniforms, camera_height_above_surface) == 92);
-	static_assert(offsetof(PlanetRenderUniforms, lod) == 96);
-	static_assert(offsetof(PlanetRenderUniforms, active_lod_mask) == 224);
-	static_assert(sizeof(PlanetRenderUniforms) == 240);
+	static_assert(offsetof(PlanetRenderUniforms, bvh_camera_position) == 96);
+	static_assert(offsetof(PlanetRenderUniforms, bvh_root_index) == 108);
+	static_assert(offsetof(PlanetRenderUniforms, raycast_width) == 112);
+	static_assert(offsetof(PlanetRenderUniforms, raycast_height) == 116);
 
-	/// @brief Builds CPU-side camera uniforms and the LOD-to-cache-slot map for a raycast frame.
+	/// @brief Builds the camera and BVH uniforms for a raycast frame.
 	class RaycastUniformLoader
 	{
 	public:
-		static void load(const PlanetRenderSelector& planet_selector, const PlanetLodWindowManager& lod_window_manager,
-			uint32 framebuffer_width, uint32 framebuffer_height,
-			uint32 raycast_width, uint32 raycast_height, PlanetRenderUniforms& uniforms,
-			std::span<int32> chunk_cache_slots);
+		static void load(const PlanetRenderSelector& planet_selector, uint32 framebuffer_width,
+			uint32 framebuffer_height,
+			uint32 raycast_width, uint32 raycast_height, int32 bvh_root_index,
+			const glm::vec3& bvh_camera_position, PlanetRenderUniforms& uniforms);
 	};
 }

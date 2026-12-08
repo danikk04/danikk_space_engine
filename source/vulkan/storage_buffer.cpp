@@ -14,6 +14,7 @@ namespace danikk_space_engine
 	void StorageBuffer::init(VkDeviceSize byte_size)
 	{
 		shutdown();
+		byte_size = glm::max<VkDeviceSize>(byte_size, 16);
 		const VkDevice device = getVulkanContext().getDevice();
 		VkBufferCreateInfo buffer_info{};
 		buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;

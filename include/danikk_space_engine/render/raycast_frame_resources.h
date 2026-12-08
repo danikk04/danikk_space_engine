@@ -2,8 +2,8 @@
 
 #include <span>
 
-#include <danikk_space_engine/render/planet_lod_texture_atlas.h>
 #include <danikk_space_engine/render/raycast_uniform_loader.h>
+#include <danikk_space_engine/render/planet_bvh.h>
 #include <danikk_space_engine/vulkan/descriptor_set_collection.h>
 #include <danikk_space_engine/vulkan/storage_buffer.h>
 #include <danikk_space_engine/vulkan/uniform_buffer.h>
@@ -14,22 +14,22 @@ namespace danikk_space_engine
 	class RaycastFrameResources
 	{
 		static constexpr uint32 frames_in_flight = 2;
+		static constexpr VkDeviceSize bvh_node_buffer_size_bytes = 128ull * 1024ull * 1024ull;
 		enum : uint32
 		{
-			uniform_binding = 4,
+			bvh_node_binding = 0,
+			uniform_binding = 1,
 			upscale_texture_binding = uniform_binding + 1,
 			texture_lod_input_binding = upscale_texture_binding + 1,
 			texture_lod_output_binding = texture_lod_input_binding + 1,
-			lod_chunk_cache_binding = texture_lod_output_binding + 1,
-			chunk_collision_mask_binding = lod_chunk_cache_binding + 1,
-			descriptor_binding_count = chunk_collision_mask_binding + 1,
-			sampled_image_binding_count = uniform_binding + 1
+			descriptor_binding_count = texture_lod_output_binding + 1
 		};
 		struct FrameData
 		{
 			StorageBuffer texture_lod_level_buffer; ///< GPU result buffer for the shared procedural texture LOD.
-			StorageBuffer lod_chunk_cache_buffer; ///< GPU map from LOD windows to stable atlas slots.
-			StorageBuffer chunk_collision_mask_buffer; ///< Empty-region bitsets indexed by stable cache slot.
+			StorageBuffer bvh_node_buffer; ///< Unified four-way BVH with inline surface leaves.
+			VkDeviceSize bvh_node_bytes = 0; ///< Number of bytes populated by the uploaded tree.
+			uint64 bvh_revision = ~uint64(0); ///< Last uploaded node-buffer revision for this frame slot.
 		};
 
 		DescriptorSetCollection descriptor_sets; ///< Per-frame raycast and upscale descriptors.
@@ -44,9 +44,8 @@ namespace danikk_space_engine
 		void shutdown();
 		void updateTargetDescriptors(VkSampler sampler, VkImageView view);
 		void uploadFrameData(uint32 frame_index, const PlanetRenderUniforms& uniforms,
-			std::span<const int32> chunk_cache_slots, std::span<const uint32> collision_mask_words);
-		void updateFrameDescriptors(uint32 frame_index, const PlanetLodTextureAtlas& atlas,
-			VkSampler target_sampler, VkImageView target_view);
+			std::span<const PlanetBvhNode> nodes, uint64 bvh_revision);
+		void updateFrameDescriptors(uint32 frame_index, VkSampler target_sampler, VkImageView target_view);
 		VkDescriptorSetLayout getLayout() const;
 		VkDescriptorSet getSet(uint32 frame_index) const;
 		VkBuffer getTextureLodLevelBuffer(uint32 frame_index) const;

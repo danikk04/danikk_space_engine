@@ -9,23 +9,9 @@ layout(location = 0) out vec4 output_color;
 
 #include "include/raycast/raycast.glslh"
 
-vec3 sampleTerrainMaterialColor(int lod, vec3 ray_offset, vec3 point, float texture_lod,
-	uint fallback_material)
+vec3 sampleTerrainMaterialColor(uint material, vec3 point, float texture_lod)
 {
-	uint first_material;
-	uint second_material;
-	float second_material_weight;
-	sampleFieldMaterialBlend(lod, ray_offset, first_material, second_material, second_material_weight);
-	if(first_material == 0u)
-	{
-		first_material = fallback_material;
-	}
-	vec3 color = sampleTextureNoise(first_material, point, texture_lod);
-	if(second_material != 0u)
-	{
-		color = mix(color, sampleTextureNoise(second_material, point, texture_lod), second_material_weight);
-	}
-	return color;
+	return sampleTextureNoise(material, point, texture_lod);
 }
 
 vec4 backgroundColor()
@@ -48,10 +34,7 @@ vec3 sampleSurfaceColor(RayCastContext context, vec3 ray_direction, float textur
 		return backgroundColor().rgb;
 	}
 	vec3 hit_position = render_data.material_texture_origin + ray_direction * context.terrain_distance;
-	vec3 ray_offset = ray_direction * context.terrain_distance;
-	vec3 hit_color = sampleTerrainMaterialColor(context.terrain_lod, ray_offset, hit_position,
-		texture_lod, context.terrain_material);
-	return hit_color;
+	return sampleTerrainMaterialColor(context.terrain_material, hit_position, texture_lod);
 }
 
 vec3 mixSurfaceAndFluidColor(vec3 surface_color, vec3 fluid_color,
@@ -64,7 +47,7 @@ vec3 mixSurfaceAndFluidColor(vec3 surface_color, vec3 fluid_color,
 
 void main()
 {
-	if(render_data.minimum_active_lod < 0)
+	if(render_data.bvh_root_index < 0)
 	{
 		output_color = backgroundColor();
 		return;
