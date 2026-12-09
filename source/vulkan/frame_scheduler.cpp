@@ -1,6 +1,7 @@
 #include <vulkan/vulkan.h>
 
 #include <danikk_space_engine/core/error.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/vulkan/frame_scheduler.h>
 #include <danikk_space_engine/vulkan/swapchain.h>
@@ -109,10 +110,19 @@ namespace danikk_space_engine
 		VkFence& frame_fence = frame_fences[current_frame_index];
 		VkSemaphore& image_available_semaphore = image_available_semaphores[current_frame_index];
 		VkCommandBuffer& command_buffer = command_buffers[current_frame_index];
-		context.checkResult(vkWaitForFences(context.device, 1, &frame_fence, VK_TRUE, UINT64_MAX), "vkWaitForFences");
+		VkResult wait_result;
+		{
+			const auto watcher = Watcher::create("vkWaitForFences");
+			wait_result = vkWaitForFences(context.device, 1, &frame_fence, VK_TRUE, UINT64_MAX);
+		}
+		context.checkResult(wait_result, "vkWaitForFences");
 		uint32 image_index = 0;
-		const VkResult acquire_result = vkAcquireNextImageKHR(context.device, swapchain.getHandle(), UINT64_MAX,
-			image_available_semaphore, VK_NULL_HANDLE, &image_index);
+		VkResult acquire_result;
+		{
+			const auto watcher = Watcher::create("vkAcquireNextImageKHR");
+			acquire_result = vkAcquireNextImageKHR(context.device, swapchain.getHandle(), UINT64_MAX,
+				image_available_semaphore, VK_NULL_HANDLE, &image_index);
+		}
 		if(acquire_result == VK_ERROR_OUT_OF_DATE_KHR)
 		{
 			swapchain.recreate(context, window, swapchain_rebuild_callback);
@@ -137,7 +147,12 @@ namespace danikk_space_engine
 		submit_info.signalSemaphoreCount = 1;
 		const VkSemaphore render_finished_semaphore = swapchain.getRenderFinishedSemaphore(image_index);
 		submit_info.pSignalSemaphores = &render_finished_semaphore;
-		context.checkResult(vkQueueSubmit(context.graphics_queue, 1, &submit_info, frame_fence), "vkQueueSubmit");
+		VkResult submit_result;
+		{
+			const auto watcher = Watcher::create("vkQueueSubmit");
+			submit_result = vkQueueSubmit(context.graphics_queue, 1, &submit_info, frame_fence);
+		}
+		context.checkResult(submit_result, "vkQueueSubmit");
 		VkPresentInfoKHR present_info{};
 		present_info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 		present_info.waitSemaphoreCount = 1;
@@ -146,7 +161,11 @@ namespace danikk_space_engine
 		present_info.swapchainCount = 1;
 		present_info.pSwapchains = &swapchain_handle;
 		present_info.pImageIndices = &image_index;
-		const VkResult present_result = vkQueuePresentKHR(context.present_queue, &present_info);
+		VkResult present_result;
+		{
+			const auto watcher = Watcher::create("vkQueuePresentKHR");
+			present_result = vkQueuePresentKHR(context.present_queue, &present_info);
+		}
 		current_frame_index = (current_frame_index + 1) % frames_in_flight;
 		if(present_result == VK_ERROR_OUT_OF_DATE_KHR || present_result == VK_SUBOPTIMAL_KHR
 			|| acquire_result == VK_SUBOPTIMAL_KHR)

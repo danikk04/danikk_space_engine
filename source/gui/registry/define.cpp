@@ -6,15 +6,13 @@
 #include <danikk_space_engine/systems/controller/controller.h>
 #include <danikk_framework/glm.h>
 #include <functional>
+#include <cmath>
 
 namespace danikk_space_engine
 {
-	namespace
-	{
-		constexpr float hotbar_slot_height = 76.0f;
-		constexpr float hotbar_slot_gap = 5.0f;
-		constexpr float hotbar_bottom_margin = 27.0f;
-	}
+	constexpr float hotbar_slot_height = 76.0f;
+	constexpr float hotbar_slot_gap = 5.0f;
+	constexpr float hotbar_bottom_margin = 27.0f;
 
 	void GUIRegistry::define()
 	{
@@ -26,6 +24,11 @@ namespace danikk_space_engine
 		data->world_action_info_panel = gui_system.createElement(GUIElementType::rectangle);
 		data->world_action_info_label = gui_system.createElement(GUIElementType::text);
 		data->help_overlay.panel = gui_system.createElement(GUIElementType::rectangle);
+		data->profiler_window.panel = gui_system.createElement(GUIElementType::rectangle);
+		data->profiler_window.title = gui_system.createElement(GUIElementType::text);
+		data->profiler_window.tabs = gui_system.createElement(GUIElementType::grid);
+		data->profiler_window.load_bar = gui_system.createElement(GUIElementType::grid);
+		data->profiler_window.function_list = gui_system.createElement(GUIElementType::grid);
 		const GUIElementId help_text_id = gui_system.createElement(GUIElementType::text);
 		data->hotbar.grid = gui_system.createElement(GUIElementType::grid);
 		data->world_action_catalog.panel = gui_system.createElement();
@@ -86,6 +89,42 @@ namespace danikk_space_engine
 
 		data->shared_styles.border.color = vec4(0.46f, 0.48f, 0.50f, 1.0f);
 		data->shared_styles.border.width_px = vec2(2.0f);
+
+		data->profiler_window.panel_style.color = vec4(0.035f, 0.045f, 0.06f, 0.98f);
+		data->profiler_window.tab_style.color = vec4(0.13f, 0.15f, 0.18f, 1.0f);
+		data->profiler_window.selected_tab_style.color = vec4(0.22f, 0.29f, 0.36f, 1.0f);
+		data->profiler_window.load_bar_background_style.color = vec4(0.08f, 0.09f, 0.11f, 1.0f);
+		data->profiler_window.title_text_style.anchor = TextAnchor::multiline;
+		data->profiler_window.title_text_style.char_width_px = 11.0f;
+		data->profiler_window.title_text_style.char_height_px = 18.0f;
+		data->profiler_window.title_text_style.color = vec4(0.94f, 0.95f, 0.97f, 1.0f);
+		data->profiler_window.tab_text_style.anchor = TextAnchor::center;
+		data->profiler_window.tab_text_style.char_width_px = 10.0f;
+		data->profiler_window.tab_text_style.char_height_px = 16.0f;
+		data->profiler_window.tab_text_style.color = vec4(0.90f, 0.92f, 0.95f, 1.0f);
+		data->profiler_window.function_text_style.anchor = TextAnchor::multiline;
+		data->profiler_window.function_text_style.char_width_px = 9.0f;
+		data->profiler_window.function_text_style.char_height_px = 17.0f;
+		data->profiler_window.function_text_style.color = vec4(0.84f, 0.87f, 0.90f, 1.0f);
+		gui_system.getRectangle(data->profiler_window.panel).draw_style = &data->profiler_window.panel_style;
+		gui_system.getRectangle(data->profiler_window.panel).border_draw_style = &data->shared_styles.border;
+		gui_system.getElement(data->profiler_window.panel).name = "profiler_window";
+		gui_system.getElement(data->profiler_window.panel).flags.set(GUIElementFlags::visible, false);
+		gui_system.getText(data->profiler_window.title).text = "PROFILER  F3+P: CLOSE";
+		gui_system.getText(data->profiler_window.title).style = &data->profiler_window.title_text_style;
+		gui_system.getElement(data->profiler_window.title).name = "profiler_title";
+		gui_system.getGrid(data->profiler_window.tabs).column_count = 4;
+		gui_system.getGrid(data->profiler_window.tabs).draw_cell = std::bind(&GUIRegistry::drawProfilerTabCell, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+		gui_system.getGrid(data->profiler_window.tabs).on_cell_click = std::bind(&GUIRegistry::selectProfilerTab, this,
+			std::placeholders::_1);
+		gui_system.getGrid(data->profiler_window.load_bar).column_count = 1;
+		gui_system.getGrid(data->profiler_window.load_bar).item_count = 1;
+		gui_system.getGrid(data->profiler_window.load_bar).draw_cell = std::bind(&GUIRegistry::drawProfilerLoadBar, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
+		gui_system.getGrid(data->profiler_window.function_list).column_count = 1;
+		gui_system.getGrid(data->profiler_window.function_list).draw_cell = std::bind(&GUIRegistry::drawProfilerFunctionCell, this,
+			std::placeholders::_1, std::placeholders::_2, std::placeholders::_3);
 
 		gui_system.getElement(data->world_action_info_panel).anchor = GUIAnchor::center;
 		gui_system.getElement(data->world_action_info_panel).offset_px = vec2(0.0f, -97.0f);
@@ -173,6 +212,30 @@ namespace danikk_space_engine
 	{
 		GUISystem& gui_system = getGUISystem();
 		const vec2 window_size(getWindow().getWindowSize());
+		const vec2 profiler_size(glm::max(0.0f, glm::min(1040.0f, window_size.x - 24.0f)),
+			glm::max(0.0f, glm::min(720.0f, window_size.y - 24.0f)));
+		GUIElementData& profiler_panel = gui_system.getElement(data->profiler_window.panel);
+		profiler_panel.size_px = profiler_size;
+		GUIElementData& profiler_title = gui_system.getElement(data->profiler_window.title);
+		profiler_title.offset_px = vec2(24.0f, 16.0f);
+		profiler_title.size_px = vec2(glm::max(0.0f, profiler_size.x - 48.0f), 24.0f);
+		GUIElementData& profiler_tabs = gui_system.getElement(data->profiler_window.tabs);
+		profiler_tabs.offset_px = vec2(24.0f, 52.0f);
+		profiler_tabs.size_px = vec2(glm::max(0.0f, profiler_size.x - 48.0f), 30.0f);
+		gui_system.getGrid(data->profiler_window.tabs).cell_size_px = vec2(150.0f, 28.0f);
+		gui_system.getGrid(data->profiler_window.tabs).cell_gap_px = vec2(8.0f, 0.0f);
+		GUIElementData& profiler_bar = gui_system.getElement(data->profiler_window.load_bar);
+		profiler_bar.offset_px = vec2(24.0f, 98.0f);
+		profiler_bar.size_px = vec2(glm::max(0.0f, profiler_size.x - 48.0f), 28.0f);
+		gui_system.getGrid(data->profiler_window.load_bar).cell_size_px = profiler_bar.size_px;
+		GUIElementData& profiler_functions = gui_system.getElement(data->profiler_window.function_list);
+		profiler_functions.offset_px = vec2(24.0f, 142.0f);
+		profiler_functions.size_px = vec2(glm::max(0.0f, profiler_size.x - 48.0f),
+			glm::max(0.0f, profiler_size.y - 166.0f));
+		gui_system.getGrid(data->profiler_window.function_list).cell_size_px = vec2(profiler_functions.size_px.x, 22.0f);
+		gui_system.getGrid(data->profiler_window.function_list).cell_gap_px = vec2(0.0f, 2.0f);
+		data->profiler_window.visible_function_count = static_cast<uint32>(
+			glm::max(1.0f, std::floor(profiler_functions.size_px.y / 24.0f)));
 		GUIElementData& help_panel = gui_system.getElement(data->help_overlay.panel);
 		if(help_panel.size_px == window_size)
 		{

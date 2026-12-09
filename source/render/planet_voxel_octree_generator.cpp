@@ -16,11 +16,10 @@ namespace danikk_space_engine
 {
 	PlanetVoxelOctreeNode::PlanetVoxelOctreeNode()
 	{
-		for(uint32 index = 0; index < 8; ++index)
+		for(uint32 index = 0; index < 64; ++index)
 		{
 			child_indices[index] = planet_voxel_octree_invalid_index;
 		}
-		atlas_slot = -1;
 	}
 
 	PlanetVoxelOctreeGenerator& getPlanetVoxelOctreeGenerator()
@@ -70,9 +69,19 @@ namespace danikk_space_engine
 	{
 		const FrontierVoxel candidate = frontier[frontier_read_index++];
 		const uint8 voxel_state = getVoxelState(crawl_planet_id, candidate.coordinate);
+		if(!isWithinGenerationBoundary(candidate.coordinate))
+		{
+			if(voxel_state == voxel_state_queued)
+			{
+				const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, candidate.coordinate);
+				makeCachedChunkMutable(cache_index);
+				chunk_cache[cache_index]->voxel_states[localVoxelIndex(candidate.coordinate)] = voxel_state_unknown;
+			}
+			return;
+		}
 		if(candidate.is_seed && voxel_state == voxel_state_surface)
 		{
-			enqueueSurfaceNeighbors(candidate.coordinate, 0);
+			enqueueSurfaceNeighbors(candidate.coordinate);
 			return;
 		}
 		if(candidate.is_seed && voxel_state == voxel_state_invalid)
@@ -80,7 +89,7 @@ namespace danikk_space_engine
 			const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, candidate.coordinate);
 			makeCachedChunkMutable(cache_index);
 			chunk_cache[cache_index]->voxel_states[localVoxelIndex(candidate.coordinate)] = voxel_state_unknown;
-			enqueueVoxel(candidate.coordinate, 0, true);
+			enqueueVoxel(candidate.coordinate, true);
 			return;
 		}
 		if(voxel_state != voxel_state_queued)
@@ -91,7 +100,6 @@ namespace danikk_space_engine
 		calculation.planet = &getPlanetSystem().getPlanet(crawl_planet_id);
 		calculation.terrain_edits = crawl_terrain_edits;
 		calculation.voxel_coordinate = candidate.coordinate;
-		calculation.voxel_depth = candidate.depth;
 		calculation.terrain_revision = crawl_terrain_revision;
 		calculation.wave_id = crawl_wave_id;
 		worker_is_generating = true;
@@ -105,6 +113,18 @@ namespace danikk_space_engine
 			|| calculation.planet->id != crawl_planet_id
 			|| calculation.terrain_revision != crawl_terrain_revision)
 		{
+			return;
+		}
+		if(!isWithinGenerationBoundary(candidate.coordinate))
+		{
+			const size_t cache_index = findCachedChunk(chunk_cache, crawl_planet_id,
+				glm::dvec3(voxelChunkOrigin(candidate.coordinate)) * voxel_size);
+			if(cache_index != static_cast<size_t>(-1)
+				&& chunk_cache[cache_index]->voxel_states[localVoxelIndex(candidate.coordinate)] == voxel_state_queued)
+			{
+				makeCachedChunkMutable(cache_index);
+				chunk_cache[cache_index]->voxel_states[localVoxelIndex(candidate.coordinate)] = voxel_state_unknown;
+			}
 			return;
 		}
 		const glm::ivec3 chunk_origin_voxels = voxelChunkOrigin(candidate.coordinate);
@@ -125,7 +145,7 @@ namespace danikk_space_engine
 		{
 			if(next_atlas_slot >= planet_voxel_octree_atlas_chunk_count)
 			{
-				formatFatalError("Planet voxel texture atlas exceeded its fixed 4096 chunk slots");
+				formatFatalError("Planet voxel texture atlas exceeded its fixed chunk slot count");
 			}
 			chunk.atlas_slot = next_atlas_slot++;
 		}
@@ -143,12 +163,13 @@ namespace danikk_space_engine
 					render_window_origin + glm::dvec3(render_window_size))))
 			{
 				render_snapshot_dirty = true;
+				branch_index_atlas_dirty = true;
 				worker_condition.notify_one();
 			}
 		}
 		if(calculation.result_is_surface)
 		{
-			enqueueSurfaceNeighbors(candidate.coordinate, candidate.depth);
+			enqueueSurfaceNeighbors(candidate.coordinate);
 		}
 	}
 
@@ -311,7 +332,7 @@ namespace danikk_space_engine
 		}
 		if(chunk_cache.size() >= planet_voxel_octree_max_cached_chunk_count)
 		{
-			formatFatalError("Planet voxel cache exceeded its fixed 4096 chunk entries");
+			formatFatalError("Planet voxel cache exceeded its fixed atlas slot count");
 		}
 		std::shared_ptr<PlanetVoxelOctreeChunkData> chunk = std::make_shared<PlanetVoxelOctreeChunkData>();
 		chunk->material_ids = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, 0);
@@ -343,9 +364,10 @@ namespace danikk_space_engine
 		return chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)];
 	}
 
-	void PlanetVoxelOctreeGenerator::enqueueVoxel(const glm::ivec3& voxel_coordinate, uint8 depth, bool is_seed)
+	void PlanetVoxelOctreeGenerator::enqueueVoxel(const glm::ivec3& voxel_coordinate, bool is_seed)
 	{
-		if(depth > maximum_surface_spread_voxels || getVoxelState(crawl_planet_id, voxel_coordinate) != voxel_state_unknown)
+		if(!isWithinGenerationBoundary(voxel_coordinate)
+			|| getVoxelState(crawl_planet_id, voxel_coordinate) != voxel_state_unknown)
 		{
 			return;
 		}
@@ -354,17 +376,27 @@ namespace danikk_space_engine
 		chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)] = voxel_state_queued;
 		FrontierVoxel candidate;
 		candidate.coordinate = voxel_coordinate;
-		candidate.depth = depth;
 		candidate.is_seed = is_seed;
 		frontier.pushMove(candidate);
 	}
 
+	bool PlanetVoxelOctreeGenerator::isWithinGenerationBoundary(const glm::ivec3& voxel_coordinate) const
+	{
+		const glm::dvec3 voxel_center = (glm::dvec3(voxel_coordinate) + glm::dvec3(0.5)) * voxel_size;
+		const glm::dvec3 offset = voxel_center - generation_center;
+		return glm::dot(offset, offset) <= generation_radius_squared;
+	}
+
 	void PlanetVoxelOctreeGenerator::enqueueSeedVoxel(const glm::ivec3& voxel_coordinate)
 	{
+		if(!isWithinGenerationBoundary(voxel_coordinate))
+		{
+			return;
+		}
 		const uint8 state = getVoxelState(crawl_planet_id, voxel_coordinate);
 		if(state == voxel_state_unknown)
 		{
-			enqueueVoxel(voxel_coordinate, 0, true);
+			enqueueVoxel(voxel_coordinate, true);
 			return;
 		}
 		if(state == voxel_state_invalid)
@@ -372,36 +404,29 @@ namespace danikk_space_engine
 			const size_t cache_index = getOrCreateCachedChunk(crawl_planet_id, voxel_coordinate);
 			makeCachedChunkMutable(cache_index);
 			chunk_cache[cache_index]->voxel_states[localVoxelIndex(voxel_coordinate)] = voxel_state_unknown;
-			enqueueVoxel(voxel_coordinate, 0, true);
+			enqueueVoxel(voxel_coordinate, true);
 			return;
 		}
 		FrontierVoxel seed;
 		seed.coordinate = voxel_coordinate;
-		seed.depth = 0;
 		seed.is_seed = true;
 		frontier.pushMove(seed);
 	}
 
-	void PlanetVoxelOctreeGenerator::enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate, uint8 depth)
+	void PlanetVoxelOctreeGenerator::enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate)
 	{
-		if(depth >= maximum_surface_spread_voxels)
-		{
-			return;
-		}
-		const uint8 neighbor_depth = depth + 1;
-		enqueueVoxel(voxel_coordinate + glm::ivec3(-1, 0, 0), neighbor_depth);
-		enqueueVoxel(voxel_coordinate + glm::ivec3(1, 0, 0), neighbor_depth);
-		enqueueVoxel(voxel_coordinate + glm::ivec3(0, -1, 0), neighbor_depth);
-		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 1, 0), neighbor_depth);
-		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, -1), neighbor_depth);
-		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, 1), neighbor_depth);
+		enqueueVoxel(voxel_coordinate + glm::ivec3(-1, 0, 0));
+		enqueueVoxel(voxel_coordinate + glm::ivec3(1, 0, 0));
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, -1, 0));
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 1, 0));
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, -1));
+		enqueueVoxel(voxel_coordinate + glm::ivec3(0, 0, 1));
 	}
 
 	void PlanetVoxelOctreeGenerator::invalidateSurfaceCacheAroundTarget()
 	{
 		const glm::dvec3 target_position = (glm::dvec3(target_voxel_coordinate) + glm::dvec3(0.5)) * voxel_size;
-		const double invalidation_radius = maximum_surface_spread_voxels * voxel_size;
-		const double invalidation_radius_squared = invalidation_radius * invalidation_radius;
+		const double invalidation_radius_squared = terrain_edit_invalidation_radius * terrain_edit_invalidation_radius;
 		for(size_t chunk_index = 0; chunk_index < chunk_cache.size(); ++chunk_index)
 		{
 			const std::shared_ptr<PlanetVoxelOctreeChunkData>& cached_chunk = chunk_cache[chunk_index];
@@ -483,11 +508,6 @@ namespace danikk_space_engine
 		PlanetId planet_id, const glm::dvec3& window_origin)
 	{
 		std::shared_ptr<PlanetVoxelOctreeSnapshot> snapshot = std::make_shared<PlanetVoxelOctreeSnapshot>();
-		snapshot->nodes = danikk_framework::DynamicArray<PlanetVoxelOctreeNode>(planet_voxel_octree_max_node_count);
-		if(snapshot->nodes.capacity() != planet_voxel_octree_max_node_count)
-		{
-			formatFatalError("Cannot reserve fixed planet voxel octree node capacity");
-		}
 		snapshot->nodes.pushCtor();
 		snapshot->origin = window_origin;
 		snapshot->planet_id = planet_id;
@@ -512,12 +532,18 @@ namespace danikk_space_engine
 			}
 			snapshot->chunks.pushMove(std::shared_ptr<const PlanetVoxelOctreeChunkData>(chunk));
 			uint32 node_index = 0;
-			for(int32 bit = 8; bit >= 0; --bit)
+			for(int32 bit = 10; bit >= 0; bit -= 2)
 			{
-				const uint32 octant = ((static_cast<uint32>(chunk_coordinate.x) >> bit) & 1u)
-					| (((static_cast<uint32>(chunk_coordinate.y) >> bit) & 1u) << 1u)
-					| (((static_cast<uint32>(chunk_coordinate.z) >> bit) & 1u) << 2u);
-				uint32 child_index = snapshot->nodes[node_index].child_indices[octant];
+				const uint32 child_index_in_node = ((static_cast<uint32>(chunk_coordinate.x) >> bit) & 3u)
+					| (((static_cast<uint32>(chunk_coordinate.y) >> bit) & 3u) << 2u)
+					| (((static_cast<uint32>(chunk_coordinate.z) >> bit) & 3u) << 4u);
+				uint32 child_index = snapshot->nodes[node_index].child_indices[child_index_in_node];
+				if(bit == 0)
+				{
+					snapshot->nodes[node_index].child_indices[child_index_in_node]
+						= planet_voxel_octree_leaf_index_bit | chunk->atlas_slot;
+					break;
+				}
 				if(child_index == planet_voxel_octree_invalid_index)
 				{
 					if(snapshot->nodes.size() >= planet_voxel_octree_max_node_count)
@@ -526,12 +552,37 @@ namespace danikk_space_engine
 					}
 					child_index = static_cast<uint32>(snapshot->nodes.size());
 					snapshot->nodes.pushCtor();
-					snapshot->nodes[node_index].child_indices[octant] = child_index;
+					snapshot->nodes[node_index].child_indices[child_index_in_node] = child_index;
 				}
 				node_index = child_index;
 			}
-			snapshot->nodes[node_index].atlas_slot = static_cast<int32>(chunk->atlas_slot);
 		}
+		if(branch_index_atlas_dirty)
+		{
+			const size_t index_count = snapshot->nodes.size() * 64;
+			snapshot->branch_index_atlas_depth = static_cast<uint32>(
+				(index_count + planet_voxel_octree_index_atlas_extent * planet_voxel_octree_index_atlas_extent - 1)
+				/ (planet_voxel_octree_index_atlas_extent * planet_voxel_octree_index_atlas_extent));
+			const size_t padded_index_count = static_cast<size_t>(snapshot->branch_index_atlas_depth)
+				* planet_voxel_octree_index_atlas_extent * planet_voxel_octree_index_atlas_extent;
+			snapshot->branch_index_atlas_data = danikk_framework::DynamicArray<uint32>(
+				padded_index_count, planet_voxel_octree_invalid_index);
+			for(size_t node_index = 0; node_index < snapshot->nodes.size(); ++node_index)
+			{
+				for(size_t child_index = 0; child_index < 64; ++child_index)
+				{
+					snapshot->branch_index_atlas_data[node_index * 64 + child_index]
+						= snapshot->nodes[node_index].child_indices[child_index];
+				}
+			}
+			branch_index_atlas_dirty = false;
+			++branch_index_atlas_revision;
+			if(branch_index_atlas_revision == 0)
+			{
+				++branch_index_atlas_revision;
+			}
+		}
+		snapshot->branch_index_revision = branch_index_atlas_revision;
 		return snapshot;
 	}
 
@@ -559,12 +610,25 @@ namespace danikk_space_engine
 
 	void PlanetVoxelOctreeGenerator::updateCrawlTarget()
 	{
+		if(!has_target_voxel && !has_crawl_seed)
+		{
+			return;
+		}
+		std::lock_guard worker_lock(worker_mutex);
+		const PlanetId center_planet_id = has_target_voxel ? target_planet_id : crawl_planet_id;
+		if(getPlanetSystem().isPlanet(center_planet_id))
+		{
+			const PlanetData& center_planet = getPlanetSystem().getPlanet(center_planet_id);
+			const WorldBody& center_body = getWorldBodySystem().getWorldBody(center_planet.world_body_id);
+			generation_center = glm::conjugate(center_body.rotation)
+				* (getCameraSystem().getWorldPosition() - center_body.position);
+		}
+		worker_condition.notify_one();
 		if(!has_target_voxel)
 		{
 			return;
 		}
 		const PlanetData& planet = getPlanetSystem().getPlanet(target_planet_id);
-		std::lock_guard worker_lock(worker_mutex);
 		std::shared_ptr<PlanetTerrainEdits> terrain_edits;
 		bool terrain_changed = false;
 		bool same_planet_terrain_changed = false;
@@ -649,6 +713,7 @@ namespace danikk_space_engine
 		if(window_changed)
 		{
 			render_snapshot_dirty = true;
+			branch_index_atlas_dirty = true;
 		}
 		render_planet_id = selected_planet->id;
 		render_window_origin = window_origin;

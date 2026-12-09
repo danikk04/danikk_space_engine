@@ -39,12 +39,38 @@ namespace danikk_space_engine
 		getGUISystem().getElement(data->selected_units.panel).flags.set(GUIElementFlags::visible, has_selection);
 		bool catalog_open = data->hotbar.catalog_open_source != nullptr && *data->hotbar.catalog_open_source;
 		bool help_open = getGUISystem().getElement(data->help_overlay.panel).flags.get(GUIElementFlags::visible);
-		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::f3))
+		const bool f3_pressed = getInputController().wasKeyboardButtonPressed(keyboard_buttons::f3);
+		const bool p_pressed = getInputController().wasKeyboardButtonPressed(keyboard_buttons::p);
+		const bool profiler_chord = (f3_pressed && getInputController().isKeyboardButtonDown(keyboard_buttons::p))
+			|| (p_pressed && getInputController().isKeyboardButtonDown(keyboard_buttons::f3));
+		if(profiler_chord)
+		{
+			GUIElementData& debug_label = getGUISystem().getElement(data->debug_overlay.label);
+			if(data->profiler_window.f3_debug_toggle_pending)
+			{
+				const bool debug_open = debug_label.flags.get(GUIElementFlags::visible);
+				debug_label.flags.set(GUIElementFlags::visible, !debug_open);
+				debug_label.flags.set(GUIElementFlags::absolute_recalc, true);
+			}
+			data->profiler_window.f3_debug_toggle_pending = false;
+			GUIElementData& profiler_panel = getGUISystem().getElement(data->profiler_window.panel);
+			const bool profiler_open = !profiler_panel.flags.get(GUIElementFlags::visible);
+			profiler_panel.flags.set(GUIElementFlags::visible, profiler_open);
+			profiler_panel.flags.set(GUIElementFlags::absolute_recalc, true);
+			getInputController().setCursorCaptured(!profiler_open && !help_open && !catalog_open);
+		}
+		else if(f3_pressed)
 		{
 			const bool debug_open = getGUISystem().getElement(data->debug_overlay.label).flags.get(GUIElementFlags::visible);
 			getGUISystem().getElement(data->debug_overlay.label).flags.set(GUIElementFlags::visible, !debug_open);
 			getGUISystem().getElement(data->debug_overlay.label).flags.set(GUIElementFlags::absolute_recalc, true);
+			data->profiler_window.f3_debug_toggle_pending = true;
 		}
+		if(getInputController().wasKeyboardButtonReleased(keyboard_buttons::f3))
+		{
+			data->profiler_window.f3_debug_toggle_pending = false;
+		}
+		updateProfilerWindow();
 		if(getInputController().wasKeyboardButtonPressed(keyboard_buttons::f1))
 		{
 			help_open = !help_open;

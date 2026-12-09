@@ -1,15 +1,6 @@
 #pragma once
 
-struct PlanetVoxelOctreeNode
-{
-	uint child_indices[8];
-	int atlas_slot;
-};
-
-layout(std430, set = 0, binding = 0) readonly buffer PlanetVoxelOctreeBuffer
-{
-	PlanetVoxelOctreeNode nodes[];
-} planet_octree;
+layout(set = 0, binding = 0) uniform usampler3D planet_branch_index_atlas;
 
 layout(set = 0, binding = 1) uniform usampler3D planet_material_atlas;
 

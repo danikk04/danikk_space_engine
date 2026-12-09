@@ -20,9 +20,11 @@ namespace danikk_space_engine
 		static constexpr double voxel_size = 0.5;
 		static constexpr double render_window_size = voxel_size * planet_voxel_octree_window_voxels_per_axis;
 		static constexpr double chunk_world_size = voxel_size * planet_voxel_octree_chunk_voxels_per_axis;
+		static constexpr double generation_radius = 512.0;
+		static constexpr double generation_radius_squared = generation_radius * generation_radius;
+		static constexpr double terrain_edit_invalidation_radius = 16.0;
 		static constexpr uint32 target_refresh_tick_period = 6;
-		static constexpr float target_raycast_max_distance = 1024.0f;
-		static constexpr uint8 maximum_surface_spread_voxels = 32;
+		static constexpr float target_raycast_max_distance = static_cast<float>(generation_radius);
 		static constexpr uint8 voxel_state_unknown = 0;
 		static constexpr uint8 voxel_state_queued = 1;
 		static constexpr uint8 voxel_state_invalid = 2;
@@ -33,7 +35,6 @@ namespace danikk_space_engine
 		struct FrontierVoxel
 		{
 			glm::ivec3 coordinate = glm::ivec3(0);
-			uint8 depth = 0;
 			bool is_seed = false;
 		};
 
@@ -42,7 +43,6 @@ namespace danikk_space_engine
 			const PlanetData* planet = nullptr;
 			std::shared_ptr<PlanetTerrainEdits> terrain_edits;
 			glm::ivec3 voxel_coordinate = glm::ivec3(0);
-			uint8 voxel_depth = 0;
 			uint64 terrain_revision = 0;
 			uint64 wave_id = 0;
 			bool result_is_surface = false;
@@ -65,6 +65,7 @@ namespace danikk_space_engine
 		glm::ivec3 target_voxel_coordinate = glm::ivec3(0);
 		PlanetId crawl_planet_id = 0;
 		glm::ivec3 crawl_seed_coordinate = glm::ivec3(0);
+		glm::dvec3 generation_center = glm::dvec3(0.0);
 		PlanetId render_planet_id = 0;
 		glm::dvec3 render_window_origin = glm::dvec3(0.0);
 		uint64 target_terrain_revision = 0;
@@ -77,7 +78,9 @@ namespace danikk_space_engine
 		bool has_crawl_seed = false;
 		bool has_render_window = false;
 		bool render_snapshot_dirty = false;
+		bool branch_index_atlas_dirty = true;
 		uint64 next_snapshot_revision = 1;
+		uint64 branch_index_atlas_revision = 0;
 		std::chrono::steady_clock::time_point last_snapshot_publish_time{};
 		bool has_published_snapshot = false;
 
@@ -98,9 +101,10 @@ namespace danikk_space_engine
 		size_t getOrCreateCachedChunk(PlanetId planet_id, const glm::ivec3& voxel_coordinate);
 		void makeCachedChunkMutable(size_t cache_index);
 		uint8 getVoxelState(PlanetId planet_id, const glm::ivec3& voxel_coordinate) const;
-		void enqueueVoxel(const glm::ivec3& voxel_coordinate, uint8 depth, bool is_seed = false);
+		void enqueueVoxel(const glm::ivec3& voxel_coordinate, bool is_seed = false);
 		void enqueueSeedVoxel(const glm::ivec3& voxel_coordinate);
-		void enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate, uint8 depth);
+		void enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate);
+		bool isWithinGenerationBoundary(const glm::ivec3& voxel_coordinate) const;
 		void invalidateSurfaceCacheAroundTarget();
 		void resetCrawl();
 		void processGenerationCandidate(std::unique_lock<std::mutex>& lock);

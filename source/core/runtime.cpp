@@ -164,20 +164,12 @@ namespace danikk_space_engine
 		Window& window = getWindow();
 		tick_loop.start(*this);
 		frame_loop.start(*this);
-		Profiler& profiler = getThreadProfiler();
-		profiler.setCycleName("runtime controller");
-		profiler.setMinimumScopeTimeMilliseconds(getSettings().getMinimumProfileTimeMs());
 		try
 		{
 			while(!window.shouldClose() && !tick_loop.hasFailed() && !frame_loop.hasFailed())
 			{
-				profiler.beginCycle();
-				{
-					const auto scope = Watcher::create("glfwWaitEventsTimeout");
-					window.waitEventsTimeout(1.0f / 120.0f);
-				}
+				window.waitEventsTimeout(1.0f / 120.0f);
 				getInputController().applyPendingWindowChanges();
-				profiler.endCycle();
 			}
 		}
 		catch(...)
@@ -217,6 +209,7 @@ namespace danikk_space_engine
 
 	void Runtime::render()
 	{
+		PROFILER_WATCH();
 		getVulkanContext().render(getWindow(), Runtime::prepareFrameRenderers,
 			Runtime::recordFrameRenderers, Runtime::updateFramePipelines);
 	}

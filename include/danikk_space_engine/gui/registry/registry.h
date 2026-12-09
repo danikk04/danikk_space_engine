@@ -33,10 +33,16 @@ namespace danikk_space_engine
 		void drawHotbarCell(uint32 index, vec2 position, vec2 size);
 		void drawWorldActionCategoryCell(uint32 index, vec2 position, vec2 size);
 		void drawWorldActionItemCell(uint32 index, vec2 position, vec2 size);
+		void drawProfilerTabCell(uint32 index, vec2 position, vec2 size);
+		void drawProfilerLoadBar(uint32 index, vec2 position, vec2 size);
+		void drawProfilerFunctionCell(uint32 index, vec2 position, vec2 size);
+		vec4 profilerFunctionColor(size_t index) const;
 		void selectHotbarCell(uint32 index);
 		void selectWorldActionCategory(uint32 index);
 		void selectWorldActionItem(uint32 index);
 		void closeWorldActionCatalog();
+		void selectProfilerTab(uint32 index);
+		void updateProfilerWindow();
 		/// @brief Ages messages, removes expired entries, and refreshes the visible list.
 		void updateMessages(float dt);
 	public:

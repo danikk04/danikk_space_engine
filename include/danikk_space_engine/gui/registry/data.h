@@ -4,6 +4,7 @@
 #include <danikk_space_engine/gui/system/style.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/systems/world_action/system.h>
+#include <danikk_space_engine/core/profiler.h>
 
 namespace danikk_space_engine::gui_detail
 {
@@ -108,6 +109,29 @@ namespace danikk_space_engine::gui_detail
 		GUIElementId panel = no_gui_element;
 		/// @brief Text presentation shared by the help text and its full-screen background widget.
 		TextStyle text_style;
+	};
+
+	/// @brief Thread profiler window with thread tabs, a load distribution bar, and a paged function legend.
+	struct ProfilerWindow
+	{
+		GUIElementId panel = no_gui_element;
+		GUIElementId title = no_gui_element;
+		GUIElementId tabs = no_gui_element;
+		GUIElementId load_bar = no_gui_element;
+		GUIElementId function_list = no_gui_element;
+		TextStyle title_text_style;
+		TextStyle tab_text_style;
+		TextStyle function_text_style;
+		DrawStyle panel_style;
+		DrawStyle tab_style;
+		DrawStyle selected_tab_style;
+		DrawStyle load_bar_background_style;
+		DynamicArray<ThreadProfilerSnapshot> snapshots;
+		size_t first_function_index = 0;
+		float scroll_accumulator = 0.0f;
+		uint32 selected_thread_index = 0;
+		uint32 visible_function_count = 0;
+		bool f3_debug_toggle_pending = false;
 	};
 
 	/// @brief Shared fills and borders used by multiple GUI windows.

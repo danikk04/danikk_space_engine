@@ -19,5 +19,10 @@ namespace danikk_space_engine
 		gui_system.addChild(data->world_action_catalog.close_button, data->world_action_catalog.close_label);
 		gui_system.addChild(gui_root_id, data->message_log.label);
 		gui_system.addChild(gui_root_id, data->help_overlay.panel);
+		gui_system.addChild(gui_root_id, data->profiler_window.panel);
+		gui_system.addChild(data->profiler_window.panel, data->profiler_window.title);
+		gui_system.addChild(data->profiler_window.panel, data->profiler_window.tabs);
+		gui_system.addChild(data->profiler_window.panel, data->profiler_window.load_bar);
+		gui_system.addChild(data->profiler_window.panel, data->profiler_window.function_list);
 	}
 }

@@ -1,12 +1,25 @@
 #pragma once
 
 const int planet_voxel_window_axis = 8192;
-const int planet_voxel_chunk_axis = 512;
-const int planet_voxel_chunk_size = 16;
-const int planet_voxel_atlas_chunk_axis = 16;
+const int planet_voxel_chunk_axis = 2048;
+const int planet_voxel_chunk_size = 4;
+const int planet_voxel_atlas_chunk_axis = 64;
 const int planet_voxel_max_ray_steps = 4096;
 const float planet_voxel_ray_epsilon = 0.001;
 const uint planet_voxel_invalid_node = 0xffffffffu;
+const uint planet_voxel_leaf_index_bit = 0x80000000u;
+
+uint planetVoxelBranchChild(uint node_index, uint child_index)
+{
+	uint linear_index = node_index * 64u + child_index;
+	ivec3 atlas_coordinate = ivec3(
+		int(linear_index % uint(planet_voxel_atlas_chunk_axis * planet_voxel_chunk_size)),
+		int((linear_index / uint(planet_voxel_atlas_chunk_axis * planet_voxel_chunk_size))
+			% uint(planet_voxel_atlas_chunk_axis * planet_voxel_chunk_size)),
+		int(linear_index / uint(planet_voxel_atlas_chunk_axis * planet_voxel_chunk_size
+			* planet_voxel_atlas_chunk_axis * planet_voxel_chunk_size)));
+	return texelFetch(planet_branch_index_atlas, atlas_coordinate, 0).r;
+}
 
 int planetVoxelAtlasSlot(ivec3 voxel, out ivec3 empty_region_min_chunk, out int empty_region_chunk_span)
 {
@@ -14,26 +27,33 @@ int planetVoxelAtlasSlot(ivec3 voxel, out ivec3 empty_region_min_chunk, out int 
 	uint node_index = uint(render_data.root_index);
 	empty_region_min_chunk = chunk;
 	empty_region_chunk_span = 1;
-	for(int bit = 8; bit >= 0; --bit)
+	for(int bit = 10; bit >= 0; bit -= 2)
 	{
-		uint octant = (uint((chunk.x >> bit) & 1))
-			| (uint((chunk.y >> bit) & 1) << 1u)
-			| (uint((chunk.z >> bit) & 1) << 2u);
-		node_index = planet_octree.nodes[node_index].child_indices[octant];
-		if(node_index == planet_voxel_invalid_node || node_index >= uint(render_data.node_count))
+		uint child_index = (uint((chunk.x >> bit) & 3))
+			| (uint((chunk.y >> bit) & 3) << 2u)
+			| (uint((chunk.z >> bit) & 3) << 4u);
+		uint child = planetVoxelBranchChild(node_index, child_index);
+		if(child == planet_voxel_invalid_node)
 		{
 			empty_region_chunk_span = 1 << bit;
 			empty_region_min_chunk = (chunk / empty_region_chunk_span) * empty_region_chunk_span;
 			return -1;
 		}
+		if(bit == 0)
+		{
+			if((child & planet_voxel_leaf_index_bit) == 0u)
+			{
+				return -1;
+			}
+			return int(child & ~planet_voxel_leaf_index_bit);
+		}
+		if((child & planet_voxel_leaf_index_bit) != 0u || child >= uint(render_data.node_count))
+		{
+			return -1;
+		}
+		node_index = child;
 	}
-	int atlas_slot = planet_octree.nodes[node_index].atlas_slot;
-	if(atlas_slot < 0)
-	{
-		empty_region_min_chunk = chunk;
-		empty_region_chunk_span = 1;
-	}
-	return atlas_slot;
+	return -1;
 }
 
 bool intersectPlanetVoxelRegion(vec3 origin, vec3 direction, out float near_distance, out float far_distance)
@@ -75,7 +95,7 @@ float nextPlanetVoxelBoundary(vec3 origin, vec3 direction, ivec3 cell,
 		{
 			boundary_position = float(empty_region_min_chunk[axis]
 				+ (direction[axis] > 0.0 ? empty_region_chunk_span : 0))
-				* float(planet_voxel_chunk_size) * render_data.voxel_size;
+			* float(planet_voxel_chunk_size) * render_data.voxel_size;
 		}
 		else
 		{

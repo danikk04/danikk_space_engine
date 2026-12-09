@@ -2,7 +2,6 @@
 
 #include <danikk_framework/thread.h>
 
-#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/frame_loop.h>
 #include <danikk_space_engine/core/input.h>
@@ -94,7 +93,6 @@ namespace danikk_space_engine
 		danikk_framework::thread_label = "FRAME";
 		Profiler& profiler = getThreadProfiler();
 		profiler.setCycleName("FRAME");
-		profiler.setMinimumScopeTimeMilliseconds(getSettings().getMinimumProfileTimeMs());
 		auto sample_start = Clock::now();
 		uint64 sample_frame_count = 0;
 		const uint32 max_fps = runtime->getTargetFPS();

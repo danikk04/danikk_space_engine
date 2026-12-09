@@ -14,6 +14,7 @@ namespace danikk_space_engine
 		gui_detail::SelectedUnitsPanel selected_units;
 		gui_detail::WorldActionCatalogWindow world_action_catalog;
 		gui_detail::HelpOverlay help_overlay;
+		gui_detail::ProfilerWindow profiler_window;
 		gui_detail::SharedStyles shared_styles;
 		GUIElementId world_action_info_panel = no_gui_element;
 		GUIElementId world_action_info_label = no_gui_element;

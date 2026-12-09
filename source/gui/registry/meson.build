@@ -5,6 +5,7 @@ sources += files(
 	'compose.cpp',
 	'bind.cpp',
 	'catalog.cpp',
+	'profiler_window.cpp',
 	'tick.cpp',
 	'messages.cpp',
 	'world_info.cpp',

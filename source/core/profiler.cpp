@@ -1,23 +1,68 @@
 #include <algorithm>
 #include <cstring>
 
-#include <danikk_framework/log.h>
-
 #include <danikk_space_engine/core/profiler.h>
 
 namespace danikk_space_engine
 {
 	using namespace danikk_framework;
 
-	namespace
+	ProfilerRegistry& getProfilerRegistry()
 	{
-		constexpr auto report_interval = std::chrono::seconds(1);
-		constexpr auto slow_cycle_time = std::chrono::milliseconds(30);
+		static ProfilerRegistry registry;
+		return registry;
 	}
 
-	Profiler::Profiler()
-		: nodes(16), scope_stack(16), scope_cache(16)
+	void ProfilerRegistry::registerProfiler(Profiler* profiler)
 	{
+		std::lock_guard lock(mutex);
+		profilers.push(profiler);
+	}
+
+	void ProfilerRegistry::unregisterProfiler(Profiler* profiler)
+	{
+		std::lock_guard lock(mutex);
+		for(size_t index = 0; index < profilers.size(); ++index)
+		{
+			if(profilers[index] != profiler)
+			{
+				continue;
+			}
+			for(size_t move_index = index + 1; move_index < profilers.size(); ++move_index)
+			{
+				profilers[move_index - 1] = profilers[move_index];
+			}
+			profilers.resize(profilers.size() - 1);
+			return;
+		}
+	}
+
+	void ProfilerRegistry::copySnapshots(DynamicArray<ThreadProfilerSnapshot>& snapshots)
+	{
+		std::lock_guard lock(mutex);
+		size_t snapshot_count = 0;
+		for(size_t index = 0; index < profilers.size(); ++index)
+		{
+			if(snapshot_count >= snapshots.size())
+			{
+				snapshots.pushCtor();
+			}
+			if(profilers[index]->copySnapshot(snapshots[snapshot_count]))
+			{
+				++snapshot_count;
+			}
+		}
+		snapshots.resize(snapshot_count);
+	}
+
+	Profiler::Profiler() : nodes(16), scope_stack(16), scope_cache(16)
+	{
+		getProfilerRegistry().registerProfiler(this);
+	}
+
+	Profiler::~Profiler()
+	{
+		getProfilerRegistry().unregisterProfiler(this);
 	}
 
 	Profiler& getThreadProfiler()
@@ -69,85 +114,16 @@ namespace danikk_space_engine
 		++node.cycle_calls;
 	}
 
-	void Profiler::logReportChildren(const DynamicArray<size_t>& first_child,
-		const DynamicArray<size_t>& next_sibling, size_t parent, size_t depth) const
-	{
-		constexpr char indentation[] = "                                ";
-		constexpr size_t max_indent = sizeof(indentation) - 1;
-		for(size_t index = first_child[parent]; index != no_node; index = next_sibling[index])
-		{
-			const Node& node = nodes[index];
-			const double average_ms = static_cast<double>(node.total_nanoseconds) / report_cycle_count / 1000000.0;
-			const double peak_ms = static_cast<double>(node.maximum_cycle_nanoseconds) / 1000000.0;
-			const bool visible = node.total_calls > 0 && std::max(average_ms, peak_ms) >= minimum_scope_time_ms;
-			if(visible)
-			{
-				const size_t spaces = std::min(depth * 2, max_indent);
-				formatLogInfo("% %: avg % ms/%, max % ms/%, calls %",
-					indentation + max_indent - spaces, node.name, average_ms, cycle_name, peak_ms, cycle_name, node.total_calls);
-			}
-			logReportChildren(first_child, next_sibling, index, depth + (visible ? 1 : 0));
-		}
-	}
-
-	void Profiler::logReport(double elapsed_ms) const
-	{
-		formatLogInfo("CPU % profile: % cycles in % ms", cycle_name, report_cycle_count, elapsed_ms);
-		bool has_visible_scope = false;
-		for(const Node& node : nodes)
-		{
-			const double average_ms = static_cast<double>(node.total_nanoseconds) / report_cycle_count / 1000000.0;
-			const double peak_ms = static_cast<double>(node.maximum_cycle_nanoseconds) / 1000000.0;
-			if(node.total_calls > 0 && std::max(average_ms, peak_ms) >= minimum_scope_time_ms)
-			{
-				has_visible_scope = true;
-				break;
-			}
-		}
-		const size_t root = nodes.size();
-		DynamicArray<size_t> first_child(root + 1, no_node);
-		DynamicArray<size_t> next_sibling(root, no_node);
-		for(size_t index = root; index > 0;)
-		{
-			--index;
-			const size_t parent = std::min(static_cast<size_t>(nodes[index].parent_id), root);
-			next_sibling[index] = first_child[parent];
-			first_child[parent] = index;
-		}
-		logReportChildren(first_child, next_sibling, root, 0);
-		if(!has_visible_scope)
-		{
-			formatLogInfo("No scope met the % ms threshold; top-level timings:", minimum_scope_time_ms);
-			for(const Node& node : nodes)
-			{
-				if(node.parent_id != invalid_node_id || node.total_calls == 0)
-				{
-					continue;
-				}
-				const double average_ms = static_cast<double>(node.total_nanoseconds) / report_cycle_count / 1000000.0;
-				const double peak_ms = static_cast<double>(node.maximum_cycle_nanoseconds) / 1000000.0;
-				formatLogInfo("%: avg % ms/%, max % ms/%, calls %", node.name, average_ms, cycle_name,
-					peak_ms, cycle_name, node.total_calls);
-			}
-		}
-	}
-
-	void Profiler::setMinimumScopeTimeMilliseconds(double milliseconds)
-	{
-		minimum_scope_time_ms = std::max(0.0, milliseconds);
-	}
-
 	void Profiler::setCycleName(const char* name)
 	{
-		cycle_name = name == nullptr ? "cycle" : name;
+		cycle_name = name == nullptr ? "THREAD" : name;
 	}
 
 	void Profiler::beginCycle()
 	{
-		cycle_start_time = std::chrono::steady_clock::now();
 		if(report_cycle_count == 0)
 		{
-			report_start_time = cycle_start_time;
+			report_start_time = std::chrono::steady_clock::now();
 		}
 		cycle_active = true;
 	}
@@ -160,13 +136,11 @@ namespace danikk_space_engine
 		}
 		const auto now = std::chrono::steady_clock::now();
 		cycle_active = false;
-		report_has_slow_cycle |= now - cycle_start_time > slow_cycle_time;
 		++report_cycle_count;
 		for(Node& node : nodes)
 		{
 			node.total_nanoseconds += node.cycle_nanoseconds;
 			node.total_calls += node.cycle_calls;
-			node.maximum_cycle_nanoseconds = std::max(node.maximum_cycle_nanoseconds, node.cycle_nanoseconds);
 			node.cycle_nanoseconds = 0;
 			node.cycle_calls = 0;
 		}
@@ -175,19 +149,84 @@ namespace danikk_space_engine
 		{
 			return;
 		}
-		const double elapsed_ms = std::chrono::duration<double, std::milli>(report_time).count();
-		if(report_has_slow_cycle || static_cast<double>(report_cycle_count) * 1000.0 < elapsed_ms * 40.0)
-		{
-			logReport(elapsed_ms);
-		}
+		publishSnapshot(std::chrono::duration<double, std::milli>(report_time).count());
 		for(Node& node : nodes)
 		{
 			node.total_nanoseconds = 0;
-			node.maximum_cycle_nanoseconds = 0;
 			node.total_calls = 0;
 		}
 		report_cycle_count = 0;
-		report_has_slow_cycle = false;
+		report_start_time = now;
+	}
+
+	void Profiler::publishSnapshot(double elapsed_milliseconds)
+	{
+		DynamicArray<uint8> has_children(nodes.size(), 0);
+		for(const Node& node : nodes)
+		{
+			if(node.parent_id < nodes.size())
+			{
+				has_children[node.parent_id] = 1;
+			}
+		}
+		DynamicArray<ProfilerFunctionSnapshot> functions;
+		double total_leaf_milliseconds = 0.0;
+		for(size_t index = 0; index < nodes.size(); ++index)
+		{
+			const Node& node = nodes[index];
+			if(has_children[index] || node.total_calls == 0)
+			{
+				continue;
+			}
+			ProfilerFunctionSnapshot& function = functions.pushCtor();
+			function.name = node.name;
+			function.average_milliseconds = static_cast<double>(node.total_nanoseconds)
+				/ static_cast<double>(report_cycle_count) / 1000000.0;
+			total_leaf_milliseconds += function.average_milliseconds;
+		}
+		for(size_t index = 1; index < functions.size(); ++index)
+		{
+			ProfilerFunctionSnapshot value = functions[index];
+			size_t insertion_index = index;
+			while(insertion_index > 0
+				&& functions[insertion_index - 1].average_milliseconds < value.average_milliseconds)
+			{
+				functions[insertion_index] = functions[insertion_index - 1];
+				--insertion_index;
+			}
+			functions[insertion_index] = value;
+		}
+		const double average_cycle_milliseconds = elapsed_milliseconds / static_cast<double>(report_cycle_count);
+		double unprofiled_milliseconds = average_cycle_milliseconds - total_leaf_milliseconds;
+		if(unprofiled_milliseconds < 0.0)
+		{
+			unprofiled_milliseconds = 0.0;
+		}
+		for(ProfilerFunctionSnapshot& function : functions)
+		{
+			function.load_fraction = average_cycle_milliseconds > 0.0
+				? static_cast<float>(function.average_milliseconds / average_cycle_milliseconds) : 0.0f;
+		}
+		std::lock_guard lock(snapshot_mutex);
+		published_thread_name = cycle_name;
+		published_cycle_milliseconds = average_cycle_milliseconds;
+		published_unprofiled_milliseconds = unprofiled_milliseconds;
+		published_functions = std::move(functions);
+		has_published_snapshot = true;
+	}
+
+	bool Profiler::copySnapshot(ThreadProfilerSnapshot& snapshot) const
+	{
+		std::lock_guard lock(snapshot_mutex);
+		if(!has_published_snapshot)
+		{
+			return false;
+		}
+		snapshot.thread_name = published_thread_name;
+		snapshot.average_cycle_milliseconds = published_cycle_milliseconds;
+		snapshot.unprofiled_milliseconds = published_unprofiled_milliseconds;
+		snapshot.functions = published_functions;
+		return true;
 	}
 
 	Watcher::Watcher(const char* name)

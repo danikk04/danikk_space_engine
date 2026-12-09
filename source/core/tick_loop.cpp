@@ -2,7 +2,6 @@
 
 #include <danikk_framework/thread.h>
 
-#include <danikk_space_engine/config.h>
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/core/runtime.h>
@@ -110,7 +109,6 @@ namespace danikk_space_engine
 		danikk_framework::thread_label = "TICK";
 		Profiler& profiler = getThreadProfiler();
 		profiler.setCycleName("TICK");
-		profiler.setMinimumScopeTimeMilliseconds(getSettings().getMinimumProfileTimeMs());
 		auto sample_start = Clock::now();
 		uint64 sample_tick_count = 0;
 		const auto cycle_duration = std::chrono::duration_cast<Clock::duration>(

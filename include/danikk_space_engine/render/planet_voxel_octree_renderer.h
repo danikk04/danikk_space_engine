@@ -6,7 +6,6 @@
 #include <danikk_space_engine/vulkan/descriptor_set_collection.h>
 #include <danikk_space_engine/vulkan/graphics_pipeline.h>
 #include <danikk_space_engine/vulkan/shader.h>
-#include <danikk_space_engine/vulkan/storage_buffer.h>
 #include <danikk_space_engine/vulkan/texture_3d.h>
 #include <danikk_space_engine/vulkan/uniform_buffer.h>
 #include <vulkan/vulkan.h>
@@ -45,7 +44,7 @@ namespace danikk_space_engine
 		Shader vertex_shader;
 		Shader fragment_shader;
 		GraphicsPipeline graphics_pipeline;
-		StorageBuffer node_buffers[2];
+		Texture3D branch_index_atlas;
 		Texture3D material_atlas;
 		UniformBuffer uniform_buffer;
 		DescriptorSetCollection descriptor_sets;
@@ -53,6 +52,7 @@ namespace danikk_space_engine
 		glm::dvec3 uploaded_chunk_origins[atlas_chunk_count]{};
 		uint64 uploaded_chunk_revisions[atlas_chunk_count]{};
 		uint64 uploaded_revision[2] = {UINT64_MAX, UINT64_MAX};
+		uint64 uploaded_branch_index_revision = UINT64_MAX;
 
 		friend PlanetVoxelOctreeRenderer& getPlanetVoxelOctreeRenderer();
 		PlanetVoxelOctreeRenderer() = default;

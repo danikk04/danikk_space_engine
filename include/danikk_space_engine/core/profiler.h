@@ -3,12 +3,49 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <string_view>
 
 #include <danikk_framework/dynamic_array.h>
 
 namespace danikk_space_engine
 {
+	struct ProfilerFunctionSnapshot
+	{
+		const char* name = nullptr;
+		double average_milliseconds = 0.0;
+		float load_fraction = 0.0f;
+	};
+
+	struct ThreadProfilerSnapshot
+	{
+		const char* thread_name = "THREAD";
+		double average_cycle_milliseconds = 0.0;
+		double unprofiled_milliseconds = 0.0;
+		danikk_framework::DynamicArray<ProfilerFunctionSnapshot> functions;
+	};
+
+	class Profiler;
+
+	/// @brief Collects thread-local profiler snapshots without exposing active worker state.
+	class ProfilerRegistry
+	{
+		std::mutex mutex;
+		danikk_framework::DynamicArray<Profiler*> profilers;
+
+		friend ProfilerRegistry& getProfilerRegistry();
+		ProfilerRegistry() = default;
+
+	public:
+		ProfilerRegistry(const ProfilerRegistry&) = delete;
+		ProfilerRegistry& operator=(const ProfilerRegistry&) = delete;
+		void registerProfiler(Profiler* profiler);
+		void unregisterProfiler(Profiler* profiler);
+		void copySnapshots(danikk_framework::DynamicArray<ThreadProfilerSnapshot>& snapshots);
+	};
+
+	ProfilerRegistry& getProfilerRegistry();
+
 	class Profiler
 	{
 	private:
@@ -31,32 +68,34 @@ namespace danikk_space_engine
 		};
 
 		static constexpr std::uint32_t invalid_node_id = static_cast<std::uint32_t>(-1);
-		static constexpr std::size_t no_node = static_cast<std::size_t>(-1);
+		static constexpr auto report_interval = std::chrono::seconds(1);
 
 		danikk_framework::DynamicArray<Node> nodes;
 		danikk_framework::DynamicArray<std::uint32_t> scope_stack;
 		danikk_framework::DynamicArray<ScopeCacheEntry> scope_cache;
-		std::chrono::steady_clock::time_point cycle_start_time;
 		std::chrono::steady_clock::time_point report_start_time;
 		std::uint64_t report_cycle_count = 0;
 		bool cycle_active = false;
-		bool report_has_slow_cycle = false;
-		double minimum_scope_time_ms = 1.0;
 		const char* cycle_name = "cycle";
+		mutable std::mutex snapshot_mutex;
+		bool has_published_snapshot = false;
+		const char* published_thread_name = "THREAD";
+		double published_cycle_milliseconds = 0.0;
+		double published_unprofiled_milliseconds = 0.0;
+		danikk_framework::DynamicArray<ProfilerFunctionSnapshot> published_functions;
 
 		std::uint32_t beginScope(const char* name);
 		void endScope(std::uint32_t node_id, std::uint64_t elapsed_nanoseconds);
-		void logReportChildren(const danikk_framework::DynamicArray<std::size_t>& first_child,
-			const danikk_framework::DynamicArray<std::size_t>& next_sibling, std::size_t parent, std::size_t depth) const;
-		void logReport(double elapsed_ms) const;
+		void publishSnapshot(double elapsed_milliseconds);
+		bool copySnapshot(ThreadProfilerSnapshot& snapshot) const;
 
 		friend class Watcher;
+		friend class ProfilerRegistry;
 
 	public:
 		Profiler();
+		~Profiler();
 
-		/// @brief Sets the average or peak scope duration required for inclusion in this profiler's report.
-		void setMinimumScopeTimeMilliseconds(double milliseconds);
 		/// @brief Sets the label used for cycles in this profiler's reports.
 		void setCycleName(const char* name);
 		/// @brief Starts collecting scopes for one frame or tick on the current thread.

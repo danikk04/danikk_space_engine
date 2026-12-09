@@ -3,6 +3,7 @@
 
 #include <danikk_space_engine/assets/static_asset_collection.h>
 #include <danikk_space_engine/core/error.h>
+#include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
 #include <danikk_space_engine/gui/system/gui.h>
@@ -478,6 +479,7 @@ namespace danikk_space_engine
 
 	void GUIRenderer::render(VkCommandBuffer command_buffer, const VkExtent2D& extent)
 	{
+		PROFILER_WATCH();
 		vertices.clear();
 		batches.clear();
 		if(extent.width == 0 || extent.height == 0 || !graphics_pipeline.isInitialized())
