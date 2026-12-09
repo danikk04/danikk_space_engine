@@ -28,9 +28,11 @@ namespace danikk_space_engine
 		int32 root_index;
 		int32 lod_level;
 		int32 padding[3];
+		glm::ivec4 camera_chunk_coordinate_and_path_depth;
+		glm::uvec4 camera_path_node_indices[2];
 	};
 
-	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 96);
+	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 144);
 
 	/// @brief Raycasts brick-octree LOD data and samples baked voxel colors without filtering.
 	class PlanetVoxelOctreeRenderer

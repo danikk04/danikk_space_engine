@@ -22,4 +22,6 @@ layout(std140, set = 0, binding = 2) uniform PlanetVoxelOctreeRenderData
 	int padding0;
 	int padding1;
 	int padding2;
+	ivec4 camera_chunk_coordinate_and_path_depth;
+	uvec4 camera_path_node_indices[2];
 } render_data;

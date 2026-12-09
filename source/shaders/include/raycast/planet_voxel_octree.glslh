@@ -1,13 +1,19 @@
 #pragma once
 
-const int planet_voxel_window_axis = 8192;
-const int planet_voxel_chunk_axis = 2048;
+const int planet_voxel_window_axis = 512;
+const int planet_voxel_chunk_axis = 128;
+const int planet_voxel_chunk_tree_levels = 4;
 const int planet_voxel_chunk_size = 4;
 const int planet_voxel_atlas_chunk_axis = 64;
 const int planet_voxel_max_ray_steps = 4096;
 const float planet_voxel_ray_epsilon = 0.001;
 const uint planet_voxel_invalid_node = 0xffffffffu;
 const uint planet_voxel_leaf_index_bit = 0x80000000u;
+
+uint planetVoxelCameraPathNode(int path_index)
+{
+	return render_data.camera_path_node_indices[path_index / 4][path_index % 4];
+}
 
 uint planetVoxelBranchChild(uint node_index, uint child_index)
 {
@@ -27,7 +33,25 @@ int planetVoxelAtlasSlot(ivec3 voxel, out ivec3 empty_region_min_chunk, out int 
 	uint node_index = uint(render_data.root_index);
 	empty_region_min_chunk = chunk;
 	empty_region_chunk_span = 1;
-	for(int bit = 10; bit >= 0; bit -= 2)
+	int shared_path_depth = 0;
+	for(int path_index = 0; path_index < render_data.camera_chunk_coordinate_and_path_depth.w
+		&& path_index < planet_voxel_chunk_tree_levels - 1; ++path_index)
+	{
+		int bit = (planet_voxel_chunk_tree_levels - 1 - path_index) * 2;
+		uint camera_child_index = uint((render_data.camera_chunk_coordinate_and_path_depth.x >> bit) & 3)
+			| (uint((render_data.camera_chunk_coordinate_and_path_depth.y >> bit) & 3) << 2u)
+			| (uint((render_data.camera_chunk_coordinate_and_path_depth.z >> bit) & 3) << 4u);
+		uint target_child_index = uint((chunk.x >> bit) & 3)
+			| (uint((chunk.y >> bit) & 3) << 2u)
+			| (uint((chunk.z >> bit) & 3) << 4u);
+		if(camera_child_index != target_child_index)
+		{
+			break;
+		}
+		node_index = planetVoxelCameraPathNode(path_index);
+		++shared_path_depth;
+	}
+	for(int bit = (planet_voxel_chunk_tree_levels - 1 - shared_path_depth) * 2; bit >= 0; bit -= 2)
 	{
 		uint child_index = (uint((chunk.x >> bit) & 3))
 			| (uint((chunk.y >> bit) & 3) << 2u)

@@ -202,12 +202,15 @@ namespace danikk_space_engine
 		uniforms.camera_tan_half_vertical_fov = 1.0f;
 		uniforms.camera_aspect_ratio = extent.width / static_cast<float>(glm::max(1u, extent.height));
 		uniforms.voxel_size = 0.5f;
-		uniforms.region_size = 4096.0f;
+		uniforms.region_size = static_cast<float>(planet_voxel_octree_window_voxels_per_axis) * uniforms.voxel_size;
 		uniforms.framebuffer_width = static_cast<int32>(extent.width);
 		uniforms.framebuffer_height = static_cast<int32>(extent.height);
 		uniforms.node_count = 0;
 		uniforms.root_index = -1;
 		uniforms.lod_level = 0;
+		uniforms.camera_chunk_coordinate_and_path_depth = glm::ivec4(0, 0, 0, 0);
+		uniforms.camera_path_node_indices[0] = glm::uvec4(planet_voxel_octree_invalid_index);
+		uniforms.camera_path_node_indices[1] = glm::uvec4(planet_voxel_octree_invalid_index);
 		if(snapshot != nullptr)
 		{
 			const PlanetData& planet = getPlanetSystem().getPlanet(snapshot->planet_id);
@@ -220,10 +223,39 @@ namespace danikk_space_engine
 			uniforms.camera_front = glm::vec3(world_to_planet * camera_body.rotation * glm::dvec3(camera.getFront()));
 			uniforms.camera_tan_half_vertical_fov = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 			const glm::dvec3 local_camera = world_to_planet * (camera.getWorldPosition() - planet_body.position);
-			uniforms.camera_position_relative_origin = glm::vec3(local_camera - snapshot->origin);
+			const glm::dvec3 camera_position_relative_origin = local_camera - snapshot->origin;
+			uniforms.camera_position_relative_origin = glm::vec3(camera_position_relative_origin);
 			uniforms.lod_level = static_cast<int32>(snapshot->lod_level);
 			uniforms.node_count = static_cast<int32>(snapshot->nodes.size());
 			uniforms.root_index = 0;
+			if(glm::all(glm::greaterThanEqual(camera_position_relative_origin, glm::dvec3(0.0)))
+				&& glm::all(glm::lessThan(camera_position_relative_origin, glm::dvec3(uniforms.region_size))))
+			{
+				const glm::ivec3 camera_voxel = glm::ivec3(glm::floor(
+					camera_position_relative_origin / static_cast<double>(uniforms.voxel_size)));
+				const glm::ivec3 camera_chunk = camera_voxel / static_cast<int32>(chunk_extent);
+				uniforms.camera_chunk_coordinate_and_path_depth = glm::ivec4(camera_chunk, 0);
+				uint32 node_index = static_cast<uint32>(uniforms.root_index);
+				for(int32 path_index = 0; path_index < static_cast<int32>(planet_voxel_octree_chunk_tree_levels - 1);
+					++path_index)
+				{
+					const int32 bit = static_cast<int32>((planet_voxel_octree_chunk_tree_levels - 1
+						- static_cast<uint32>(path_index)) * 2);
+					const uint32 child_index = (static_cast<uint32>(camera_chunk.x >> bit) & 3u)
+						| ((static_cast<uint32>(camera_chunk.y >> bit) & 3u) << 2u)
+						| ((static_cast<uint32>(camera_chunk.z >> bit) & 3u) << 4u);
+					const uint32 child = snapshot->nodes[node_index].child_indices[child_index];
+					if(child == planet_voxel_octree_invalid_index
+						|| (child & planet_voxel_octree_leaf_index_bit) != 0
+						|| child >= snapshot->nodes.size())
+					{
+						break;
+					}
+					uniforms.camera_path_node_indices[path_index / 4][path_index % 4] = child;
+					node_index = child;
+					++uniforms.camera_chunk_coordinate_and_path_depth.w;
+				}
+			}
 		}
 		uniform_buffer.upload(frame_index, &uniforms, sizeof(uniforms));
 	}

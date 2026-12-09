@@ -7,9 +7,10 @@
 
 namespace danikk_space_engine
 {
-	inline constexpr uint32 planet_voxel_octree_window_voxels_per_axis = 8192;
+	inline constexpr uint32 planet_voxel_octree_window_voxels_per_axis = 512;
 	inline constexpr uint32 planet_voxel_octree_atlas_extent = 256;
 	inline constexpr uint32 planet_voxel_octree_chunk_voxels_per_axis = 4;
+	inline constexpr uint32 planet_voxel_octree_chunk_tree_levels = 4;
 	inline constexpr uint32 planet_voxel_octree_chunks_per_atlas_axis =
 	planet_voxel_octree_atlas_extent / planet_voxel_octree_chunk_voxels_per_axis;
 	inline constexpr uint32 planet_voxel_octree_atlas_chunk_count =
@@ -41,7 +42,9 @@ namespace danikk_space_engine
 	struct PlanetVoxelOctreeChunkData
 	{
 		danikk_framework::DynamicArray<uint8> voxel_data; ///< Four bytes per voxel: linear RGB followed by its material ID.
-		danikk_framework::DynamicArray<uint8> voxel_states;
+		danikk_framework::DynamicArray<uint8> voxel_states; ///< Persistent voxel result: unknown, empty/interior, or surface.
+		danikk_framework::DynamicArray<uint8> density_states; ///< Cached center-density signs: 0 unknown, 1 empty, 2 solid.
+		glm::ivec3 chunk_coordinate = glm::ivec3(0); ///< Stable planet-local chunk coordinate.
 		glm::dvec3 origin = glm::dvec3(0.0);
 		PlanetId planet_id = 0;
 		uint64 content_revision = 0;
