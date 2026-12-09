@@ -26,12 +26,11 @@ namespace danikk_space_engine
 		int32 framebuffer_height;
 		int32 node_count;
 		int32 root_index;
-		glm::ivec4 voxel_origin;
 		int32 lod_level;
 		int32 padding[3];
 	};
 
-	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 112);
+	static_assert(sizeof(PlanetVoxelOctreeRenderUniforms) == 96);
 
 	/// @brief Raycasts brick-octree LOD data and samples baked voxel colors without filtering.
 	class PlanetVoxelOctreeRenderer
@@ -45,7 +44,7 @@ namespace danikk_space_engine
 		Shader fragment_shader;
 		GraphicsPipeline graphics_pipeline;
 		Texture3D branch_index_atlas;
-		Texture3D material_atlas;
+		Texture3D voxel_atlas;
 		UniformBuffer uniform_buffer;
 		DescriptorSetCollection descriptor_sets;
 		PlanetId uploaded_chunk_planet_ids[atlas_chunk_count]{};

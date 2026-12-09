@@ -114,6 +114,11 @@ namespace danikk_space_engine
 		static std::shared_ptr<PlanetTerrainEdits> copyTerrainEdits(const PlanetTerrainEdits& source);
 		static double sampleDensity(const GenerationJob& job, const glm::dvec3& position);
 		static MaterialId sampleMaterial(const GenerationJob& job, const glm::dvec3& position);
+		static uint32 latticeHash3D(const glm::ivec3& cell);
+		static float valueNoise3D(const glm::dvec3& point, float frequency);
+		static float noiseSmoothstep(float edge0, float edge1, float value);
+		static float srgbToLinearChannel(uint32 channel);
+		static uint32 sampleColor(uint8 material_id, const glm::dvec3& position);
 		void updateLookTarget();
 		void updateRenderWindow();
 		void updateCrawlTarget();

@@ -37,10 +37,10 @@ namespace danikk_space_engine
 
 	static_assert(sizeof(PlanetVoxelOctreeNode) == 256);
 
-	/// @brief Stores voxel materials and crawl states for one fixed-size planet-local chunk.
+	/// @brief Stores linear RGB and an 8-bit material ID per voxel, plus CPU-only crawl states.
 	struct PlanetVoxelOctreeChunkData
 	{
-		danikk_framework::DynamicArray<uint8> material_ids;
+		danikk_framework::DynamicArray<uint8> voxel_data; ///< Four bytes per voxel: linear RGB followed by its material ID.
 		danikk_framework::DynamicArray<uint8> voxel_states;
 		glm::dvec3 origin = glm::dvec3(0.0);
 		PlanetId planet_id = 0;

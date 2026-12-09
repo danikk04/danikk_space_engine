@@ -14,8 +14,6 @@
 #include <danikk_space_engine/core/runtime.h>
 #include <danikk_space_engine/vulkan/vulkan_context.h>
 #include <danikk_space_engine/core/window.h>
-#include <danikk_space_engine/render/planet_octree_generator.h>
-#include <danikk_space_engine/render/planet_octree_renderer.h>
 #include <danikk_space_engine/render/planet_voxel_octree_generator.h>
 #include <danikk_space_engine/render/planet_voxel_octree_renderer.h>
 #include <danikk_space_engine/gui/system/gui.h>
@@ -124,7 +122,6 @@ namespace danikk_space_engine
 		frame_loop.join();
 		tick_loop.join();
 		getVulkanContext().waitIdle();
-		getPlanetOctreeGenerator().shutdown();
 		getPlanetVoxelOctreeGenerator().shutdown();
 		getPlanetVoxelOctreeRenderer().shutdown();
 		getMaterialSystem().shutdown();
@@ -203,7 +200,6 @@ namespace danikk_space_engine
 		getHumanSystem().tick();
 		getUnitSystem().tick();
 		getPhysicsSystem().tick();
-		getPlanetOctreeGenerator().tick();
 		getPlanetVoxelOctreeGenerator().tick();
 	}
 

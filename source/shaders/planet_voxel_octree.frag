@@ -1,7 +1,5 @@
 #version 450
 
-#include "include/color.glslh"
-#include "include/noise.glslh"
 #include "include/uniforms/planet_voxel_octree_layout.glslh"
 #include "include/raycast/planet_voxel_octree.glslh"
 

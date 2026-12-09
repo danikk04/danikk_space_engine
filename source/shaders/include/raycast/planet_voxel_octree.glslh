@@ -163,27 +163,11 @@ bool tracePlanetVoxelOctree(vec3 direction, out vec4 hit_color)
 		int slot_z = atlas_slot / (planet_voxel_atlas_chunk_axis * planet_voxel_atlas_chunk_axis);
 		ivec3 atlas_voxel = ivec3(slot_x, slot_y, slot_z) * planet_voxel_chunk_size
 			+ (voxel & ivec3(planet_voxel_chunk_size - 1));
-		uint material_id = texelFetch(planet_material_atlas, atlas_voxel, 0).r;
+		vec4 voxel_data = texelFetch(planet_voxel_atlas, atlas_voxel, 0);
+		uint material_id = uint(voxel_data.a * 255.0 + 0.5);
 		if(material_id != 0u)
 		{
-			ivec3 voxel_position = render_data.voxel_origin.xyz + voxel;
-			float variation = latticeHash3D(voxel_position);
-			uint base_color = 0x686868u;
-			if(material_id == 1u)
-			{
-				base_color = 0x4C632Fu;
-			}
-			else if(material_id == 7u)
-			{
-				base_color = 0x79553Au;
-			}
-			else if(material_id == 8u)
-			{
-				base_color = 0xD6C185u;
-			}
-			vec3 base_linear = linearColorFromHex(base_color);
-			float brightness = mix(0.82, 1.12, variation);
-			hit_color = vec4(base_linear * brightness, 1.0);
+			hit_color = vec4(voxel_data.rgb, 1.0);
 			return true;
 		}
 		float next_distance = nextPlanetVoxelBoundary(origin, direction, voxel,

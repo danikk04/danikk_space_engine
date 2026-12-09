@@ -2,7 +2,7 @@
 
 layout(set = 0, binding = 0) uniform usampler3D planet_branch_index_atlas;
 
-layout(set = 0, binding = 1) uniform usampler3D planet_material_atlas;
+layout(set = 0, binding = 1) uniform sampler3D planet_voxel_atlas;
 
 layout(std140, set = 0, binding = 2) uniform PlanetVoxelOctreeRenderData
 {
@@ -18,7 +18,6 @@ layout(std140, set = 0, binding = 2) uniform PlanetVoxelOctreeRenderData
 	int framebuffer_height;
 	int node_count;
 	int root_index;
-	ivec4 voxel_origin;
 	int lod_level;
 	int padding0;
 	int padding1;

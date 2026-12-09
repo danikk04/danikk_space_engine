@@ -24,7 +24,7 @@ namespace danikk_space_engine
 		branch_index_atlas.init(planet_voxel_octree_index_atlas_extent,
 			planet_voxel_octree_index_atlas_extent, planet_voxel_octree_index_atlas_extent,
 			VK_FORMAT_R32_UINT, VK_FILTER_NEAREST);
-		material_atlas.init(atlas_extent, atlas_extent, atlas_extent, VK_FORMAT_R8_UINT, VK_FILTER_NEAREST);
+		voxel_atlas.init(atlas_extent, atlas_extent, atlas_extent, VK_FORMAT_R8G8B8A8_UNORM, VK_FILTER_NEAREST);
 		uniform_buffer.init(sizeof(PlanetVoxelOctreeRenderUniforms));
 		VkDescriptorSetLayoutBinding bindings[3]{};
 		bindings[0].binding = 0;
@@ -53,7 +53,7 @@ namespace danikk_space_engine
 		descriptor_sets.shutdown();
 		uniform_buffer.shutdown();
 		branch_index_atlas.shutdown();
-		material_atlas.shutdown();
+		voxel_atlas.shutdown();
 		fragment_shader.shutdown();
 		vertex_shader.shutdown();
 		uploaded_revision[0] = UINT64_MAX;
@@ -71,7 +71,7 @@ namespace danikk_space_engine
 	{
 		PROFILER_WATCH();
 		branch_index_atlas.releaseFrameUploads(frame_index);
-		material_atlas.releaseFrameUploads(frame_index);
+		voxel_atlas.releaseFrameUploads(frame_index);
 		const auto snapshot = getPlanetVoxelOctreeGenerator().getSnapshot();
 		const bool is_current = snapshot != nullptr
 			&& snapshot->planet_id == getPlanetVoxelOctreeGenerator().getSelectedPlanetId();
@@ -123,7 +123,7 @@ namespace danikk_space_engine
 	{
 		VkDescriptorImageInfo branch_index_image_info{branch_index_atlas.getSampler(), branch_index_atlas.getView(),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-		VkDescriptorImageInfo material_image_info{material_atlas.getSampler(), material_atlas.getView(),
+		VkDescriptorImageInfo voxel_image_info{voxel_atlas.getSampler(), voxel_atlas.getView(),
 			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
 		VkDescriptorBufferInfo uniform_infos[2]{};
 		VkWriteDescriptorSet writes[6]{};
@@ -141,7 +141,7 @@ namespace danikk_space_engine
 			writes[frame * 3 + 1].dstBinding = 1;
 			writes[frame * 3 + 1].descriptorCount = 1;
 			writes[frame * 3 + 1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			writes[frame * 3 + 1].pImageInfo = &material_image_info;
+			writes[frame * 3 + 1].pImageInfo = &voxel_image_info;
 			writes[frame * 3 + 2].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 			writes[frame * 3 + 2].dstSet = descriptor_sets.getSet(frame);
 			writes[frame * 3 + 2].dstBinding = 2;
@@ -185,9 +185,9 @@ namespace danikk_space_engine
 			const uint32 atlas_x = atlas_chunk_index % chunks_per_atlas_axis;
 			const uint32 atlas_y = (atlas_chunk_index / chunks_per_atlas_axis) % chunks_per_atlas_axis;
 			const uint32 atlas_z = atlas_chunk_index / (chunks_per_atlas_axis * chunks_per_atlas_axis);
-			material_atlas.recordUploadRegion(command_buffer, frame_index,
+			voxel_atlas.recordUploadRegion(command_buffer, frame_index,
 				atlas_x * chunk_extent, atlas_y * chunk_extent, atlas_z * chunk_extent,
-				chunk_extent, chunk_extent, chunk_extent, chunk.material_ids.data(), chunk.material_ids.size());
+				chunk_extent, chunk_extent, chunk_extent, chunk.voxel_data.data(), chunk.voxel_data.size());
 			uploaded_chunk_planet_ids[atlas_chunk_index] = chunk.planet_id;
 			uploaded_chunk_origins[atlas_chunk_index] = chunk.origin;
 			uploaded_chunk_revisions[atlas_chunk_index] = chunk.content_revision;
@@ -207,7 +207,6 @@ namespace danikk_space_engine
 		uniforms.framebuffer_height = static_cast<int32>(extent.height);
 		uniforms.node_count = 0;
 		uniforms.root_index = -1;
-		uniforms.voxel_origin = glm::ivec4(0);
 		uniforms.lod_level = 0;
 		if(snapshot != nullptr)
 		{
@@ -222,7 +221,6 @@ namespace danikk_space_engine
 			uniforms.camera_tan_half_vertical_fov = std::tan(glm::radians(camera.vertical_fov_degrees) * 0.5f);
 			const glm::dvec3 local_camera = world_to_planet * (camera.getWorldPosition() - planet_body.position);
 			uniforms.camera_position_relative_origin = glm::vec3(local_camera - snapshot->origin);
-			uniforms.voxel_origin = glm::ivec4(glm::ivec3(glm::round(snapshot->origin / 0.5)), 0);
 			uniforms.lod_level = static_cast<int32>(snapshot->lod_level);
 			uniforms.node_count = static_cast<int32>(snapshot->nodes.size());
 			uniforms.root_index = 0;

@@ -137,7 +137,8 @@ namespace danikk_space_engine
 		makeCachedChunkMutable(cache_index);
 		PlanetVoxelOctreeChunkData& chunk = *chunk_cache[cache_index];
 		const size_t local_index = localVoxelIndex(candidate.coordinate);
-		const uint8 old_material_id = chunk.material_ids[local_index];
+		const size_t data_offset = local_index * 4;
+		const uint8 old_material_id = chunk.voxel_data[data_offset + 3];
 		const uint32 old_atlas_slot = chunk.atlas_slot;
 		chunk.voxel_states[local_index] = calculation.result_is_surface ? voxel_state_surface : voxel_state_invalid;
 		const uint8 new_material_id = calculation.result_is_surface ? calculation.result_material_id : 0;
@@ -149,8 +150,17 @@ namespace danikk_space_engine
 			}
 			chunk.atlas_slot = next_atlas_slot++;
 		}
-		chunk.material_ids[local_index] = new_material_id;
-		if(old_material_id != new_material_id || old_atlas_slot != chunk.atlas_slot)
+		const glm::dvec3 voxel_center = (glm::dvec3(candidate.coordinate) + glm::dvec3(0.5)) * voxel_size;
+		const uint32 new_color = new_material_id == 0 ? 0 : sampleColor(new_material_id, voxel_center);
+		const bool voxel_data_changed = old_material_id != new_material_id
+			|| chunk.voxel_data[data_offset] != static_cast<uint8>(new_color)
+			|| chunk.voxel_data[data_offset + 1] != static_cast<uint8>(new_color >> 8u)
+			|| chunk.voxel_data[data_offset + 2] != static_cast<uint8>(new_color >> 16u);
+		chunk.voxel_data[data_offset] = static_cast<uint8>(new_color);
+		chunk.voxel_data[data_offset + 1] = static_cast<uint8>(new_color >> 8u);
+		chunk.voxel_data[data_offset + 2] = static_cast<uint8>(new_color >> 16u);
+		chunk.voxel_data[data_offset + 3] = new_material_id;
+		if(voxel_data_changed || old_atlas_slot != chunk.atlas_slot)
 		{
 			++chunk.content_revision;
 			if(chunk.content_revision == 0)
@@ -163,7 +173,10 @@ namespace danikk_space_engine
 					render_window_origin + glm::dvec3(render_window_size))))
 			{
 				render_snapshot_dirty = true;
-				branch_index_atlas_dirty = true;
+				if(old_atlas_slot != chunk.atlas_slot)
+				{
+					branch_index_atlas_dirty = true;
+				}
 				worker_condition.notify_one();
 			}
 		}
@@ -260,6 +273,106 @@ namespace danikk_space_engine
 		return material;
 	}
 
+	uint32 PlanetVoxelOctreeGenerator::latticeHash3D(const glm::ivec3& cell)
+	{
+		const uint32 x = static_cast<uint32>(cell.x);
+		const uint32 y = static_cast<uint32>(cell.y);
+		const uint32 z = static_cast<uint32>(cell.z);
+		uint32 hash = x * 1597334677u ^ y * 3812015801u ^ z * 2798796415u;
+		hash ^= hash >> 16u;
+		hash *= 2246822519u;
+		hash ^= hash >> 13u;
+		hash *= 3266489917u;
+		hash ^= hash >> 16u;
+		return hash & 0x00ffffffu;
+	}
+
+	float PlanetVoxelOctreeGenerator::valueNoise3D(const glm::dvec3& point, float frequency)
+	{
+		const glm::dvec3 tile_origin = glm::floor(point / 32.0);
+		const glm::dvec3 local_point = point - tile_origin * 32.0;
+		const glm::ivec3 tile_offset = glm::ivec3(tile_origin)
+			* static_cast<int32>(std::round(32.0f * frequency));
+		const glm::vec3 grid = glm::vec3(local_point) * frequency;
+		const glm::ivec3 cell = glm::ivec3(glm::floor(grid));
+		glm::vec3 blend = glm::fract(grid);
+		blend = blend * blend * (glm::vec3(3.0f) - 2.0f * blend);
+		float corners[8];
+		for(int32 corner = 0; corner < 8; ++corner)
+		{
+			const glm::ivec3 offset(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1);
+			corners[corner] = static_cast<float>(latticeHash3D(tile_offset + cell + offset)) / 16777215.0f;
+		}
+		const float x00 = glm::mix(corners[0], corners[1], blend.x);
+		const float x10 = glm::mix(corners[2], corners[3], blend.x);
+		const float x01 = glm::mix(corners[4], corners[5], blend.x);
+		const float x11 = glm::mix(corners[6], corners[7], blend.x);
+		return glm::mix(glm::mix(x00, x10, blend.y), glm::mix(x01, x11, blend.y), blend.z);
+	}
+
+	float PlanetVoxelOctreeGenerator::noiseSmoothstep(float edge0, float edge1, float value)
+	{
+		const float amount = glm::clamp((value - edge0) / (edge1 - edge0), 0.0f, 1.0f);
+		return amount * amount * (3.0f - 2.0f * amount);
+	}
+
+	float PlanetVoxelOctreeGenerator::srgbToLinearChannel(uint32 channel)
+	{
+		const float srgb = static_cast<float>(channel) / 255.0f;
+		return srgb <= 0.04045f ? srgb / 12.92f : std::pow((srgb + 0.055f) / 1.055f, 2.4f);
+	}
+
+	uint32 PlanetVoxelOctreeGenerator::sampleColor(uint8 material_id, const glm::dvec3& position)
+	{
+		constexpr float weights[4] = {0.42f, 0.30f, 0.19f, 0.09f};
+		constexpr float frequencies[4] = {2.0f, 0.5f, 0.125f, 0.03125f};
+		constexpr float fade_levels[4] = {1.0f, 3.0f, 5.0f, 8.0f};
+		float aggregate = 0.0f;
+		float total_weight = 0.0f;
+		for(int32 layer = 0; layer < 4; ++layer)
+		{
+			const float layer_weight = weights[layer]
+				* (1.0f - noiseSmoothstep(fade_levels[layer] - 1.0f, fade_levels[layer] + 1.0f, 0.0f));
+			if(layer_weight <= 0.001f)
+			{
+				continue;
+			}
+			aggregate += valueNoise3D(position, frequencies[layer]) * layer_weight;
+			total_weight += layer_weight;
+		}
+		aggregate = total_weight > 0.0f ? aggregate / total_weight : 0.5f;
+		const float strata = noiseSmoothstep(0.38f, 0.66f, aggregate);
+		uint32 dark_color = 0x686868u;
+		uint32 light_color = 0x8F8F8Fu;
+		if(material_id == default_materials::grass)
+		{
+			dark_color = 0x4C632Fu;
+			light_color = 0x546D33u;
+		}
+		else if(material_id == default_materials::dirt)
+		{
+			dark_color = 0x79553Au;
+			light_color = 0x966C4Au;
+		}
+		else if(material_id == default_materials::sand)
+		{
+			dark_color = 0xC6AD70u;
+			light_color = 0xE6D69Fu;
+		}
+		glm::vec3 color;
+		for(int32 channel = 0; channel < 3; ++channel)
+		{
+			const int32 shift = 16 - channel * 8;
+			const uint32 dark_channel = (dark_color >> shift) & 0xFFu;
+			const uint32 light_channel = (light_color >> shift) & 0xFFu;
+			color[channel] = glm::mix(srgbToLinearChannel(dark_channel), srgbToLinearChannel(light_channel), strata);
+		}
+		const uint32 red = static_cast<uint32>(glm::clamp(color.r * 255.0f + 0.5f, 0.0f, 255.0f));
+		const uint32 green = static_cast<uint32>(glm::clamp(color.g * 255.0f + 0.5f, 0.0f, 255.0f));
+		const uint32 blue = static_cast<uint32>(glm::clamp(color.b * 255.0f + 0.5f, 0.0f, 255.0f));
+		return red | (green << 8u) | (blue << 16u);
+	}
+
 	void PlanetVoxelOctreeGenerator::generate(void* argument)
 	{
 		GenerationJob& job = *static_cast<GenerationJob*>(argument);
@@ -335,7 +448,7 @@ namespace danikk_space_engine
 			formatFatalError("Planet voxel cache exceeded its fixed atlas slot count");
 		}
 		std::shared_ptr<PlanetVoxelOctreeChunkData> chunk = std::make_shared<PlanetVoxelOctreeChunkData>();
-		chunk->material_ids = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, 0);
+		chunk->voxel_data = danikk_framework::DynamicArray<uint8>(chunk_voxel_count * 4, 0);
 		chunk->voxel_states = danikk_framework::DynamicArray<uint8>(chunk_voxel_count, voxel_state_unknown);
 		chunk->origin = chunk_origin;
 		chunk->planet_id = planet_id;
@@ -444,12 +557,16 @@ namespace danikk_space_engine
 			makeCachedChunkMutable(chunk_index);
 			PlanetVoxelOctreeChunkData& chunk = *chunk_cache[chunk_index];
 			bool has_material = false;
-			for(size_t voxel_index = 0; voxel_index < chunk.material_ids.size(); ++voxel_index)
+			for(size_t voxel_index = 0; voxel_index < chunk.voxel_states.size(); ++voxel_index)
 			{
 				chunk.voxel_states[voxel_index] = voxel_state_unknown;
-				if(chunk.material_ids[voxel_index] != 0)
+				const size_t data_offset = voxel_index * 4;
+				if(chunk.voxel_data[data_offset + 3] != 0)
 				{
-					chunk.material_ids[voxel_index] = 0;
+					chunk.voxel_data[data_offset] = 0;
+					chunk.voxel_data[data_offset + 1] = 0;
+					chunk.voxel_data[data_offset + 2] = 0;
+					chunk.voxel_data[data_offset + 3] = 0;
 					has_material = true;
 				}
 			}
