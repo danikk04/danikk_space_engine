@@ -17,26 +17,10 @@ namespace danikk_space_engine
 	/// @brief Expands a surface-voxel frontier outward from the camera ray hit.
 	class PlanetVoxelOctreeGenerator
 	{
-		static constexpr double voxel_size = 0.5;
-		static constexpr double render_window_size = voxel_size * planet_voxel_octree_window_voxels_per_axis;
-		static constexpr double generation_window_size = render_window_size * 2.0;
-		static constexpr double generation_window_half_size = generation_window_size * 0.5;
-		static constexpr double chunk_world_size = voxel_size * planet_voxel_octree_chunk_voxels_per_axis;
-		static constexpr double terrain_edit_invalidation_radius = 16.0;
-		static constexpr uint32 target_refresh_tick_period = 10;
-		static constexpr float target_raycast_max_distance = static_cast<float>(generation_window_size);
-		static constexpr uint8 voxel_state_unknown = 0;
-		static constexpr uint8 voxel_state_invalid = 1;
-		static constexpr uint8 voxel_state_surface = 2;
-		static constexpr size_t frontier_root_lookup_capacity = planet_voxel_octree_max_cached_chunk_count * 2;
-		static constexpr size_t frontier_root_lookup_mask = frontier_root_lookup_capacity - 1;
-		static constexpr size_t invalid_chunk_cache_index = static_cast<size_t>(-1);
-		static constexpr uint32 frontier_root_chunk_span =
-			1u << (planet_voxel_octree_chunk_tree_levels * 2);
-		static constexpr uint32 frontier_child_path_bit_count = planet_voxel_octree_chunk_tree_levels * 6;
-		static constexpr uint32 frontier_local_voxel_bit_count = 6;
-		static_assert((frontier_root_lookup_capacity & frontier_root_lookup_mask) == 0);
-		static_assert(frontier_child_path_bit_count + frontier_local_voxel_bit_count <= 32);
+		static_assert((planet_voxel_octree::frontier_root_lookup_capacity
+			& planet_voxel_octree::frontier_root_lookup_mask) == 0);
+		static_assert(planet_voxel_octree::frontier_child_path_bit_count
+			+ planet_voxel_octree::frontier_local_voxel_bit_count <= 32);
 
 		struct GenerationJob
 		{
@@ -45,7 +29,7 @@ namespace danikk_space_engine
 			glm::ivec3 voxel_coordinate = glm::ivec3(0);
 			uint64 terrain_revision = 0;
 			uint64 wave_id = 0;
-			uint8 density_sample_states[15]{};
+			PlanetVoxelOctreeDensityState density_sample_states[15]{};
 			bool result_is_surface = false;
 			uint8 result_material_id = 0;
 		};
@@ -54,7 +38,7 @@ namespace danikk_space_engine
 		{
 			PlanetId planet_id = 0;
 			glm::ivec3 root_coordinate = glm::ivec3(0);
-			size_t root_index = invalid_chunk_cache_index;
+			size_t root_index = planet_voxel_octree::invalid_chunk_cache_index;
 		};
 
 		std::mutex worker_mutex;
@@ -136,6 +120,7 @@ namespace danikk_space_engine
 		void tick();
 		void shutdown();
 		std::shared_ptr<const PlanetVoxelOctreeSnapshot> getSnapshot() const;
+		std::unique_lock<std::mutex> lockForFrameUpload();
 		PlanetId getSelectedPlanetId() const;
 	};
 

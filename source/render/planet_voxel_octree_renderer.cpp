@@ -3,6 +3,7 @@
 #include <danikk_space_engine/core/error.h>
 #include <danikk_space_engine/core/profiler.h>
 #include <danikk_space_engine/render/planet_voxel_octree_renderer.h>
+#include <danikk_space_engine/render/planet_voxel_octree_storage.h>
 #include <danikk_space_engine/systems/camera/camera.h>
 #include <danikk_space_engine/systems/planet/system.h>
 #include <danikk_space_engine/systems/world_body/system.h>
@@ -21,10 +22,10 @@ namespace danikk_space_engine
 	{
 		vertex_shader.init("shaders/planet_voxel_octree.vert.spv");
 		fragment_shader.init("shaders/planet_voxel_octree.frag.spv");
-		branch_index_atlas.init(planet_voxel_octree_index_atlas_extent,
-			planet_voxel_octree_index_atlas_extent, planet_voxel_octree_index_atlas_extent,
+		branch_index_atlas.init(planet_voxel_octree::index_atlas_extent,
+			planet_voxel_octree::index_atlas_extent, planet_voxel_octree::index_atlas_extent,
 			VK_FORMAT_R32_UINT, VK_FILTER_NEAREST);
-		voxel_atlas.init(atlas_extent, atlas_extent, atlas_extent, VK_FORMAT_R8G8B8A8_UNORM, VK_FILTER_NEAREST);
+		voxel_atlas.init(planet_voxel_octree::atlas_extent, planet_voxel_octree::atlas_extent, planet_voxel_octree::atlas_extent, VK_FORMAT_R8G8B8A8_UNORM, VK_FILTER_NEAREST);
 		uniform_buffer.init(sizeof(PlanetVoxelOctreeRenderUniforms));
 		VkDescriptorSetLayoutBinding bindings[3]{};
 		bindings[0].binding = 0;
@@ -59,10 +60,9 @@ namespace danikk_space_engine
 		uploaded_revision[0] = UINT64_MAX;
 		uploaded_revision[1] = UINT64_MAX;
 		uploaded_branch_index_revision = UINT64_MAX;
-		for(uint32 index = 0; index < atlas_chunk_count; ++index)
+		for(uint32 index = 0; index < planet_voxel_octree::atlas_chunk_count; ++index)
 		{
 			uploaded_chunk_planet_ids[index] = 0;
-			uploaded_chunk_origins[index] = glm::dvec3(0.0);
 			uploaded_chunk_revisions[index] = UINT64_MAX;
 		}
 	}
@@ -72,13 +72,16 @@ namespace danikk_space_engine
 		PROFILER_WATCH();
 		branch_index_atlas.releaseFrameUploads(frame_index);
 		voxel_atlas.releaseFrameUploads(frame_index);
-		const auto snapshot = getPlanetVoxelOctreeGenerator().getSnapshot();
+		PlanetVoxelOctreeGenerator& generator = getPlanetVoxelOctreeGenerator();
+		std::unique_lock<std::mutex> storage_lock = generator.lockForFrameUpload();
+		const auto snapshot = generator.getSnapshot();
 		const bool is_current = snapshot != nullptr
-			&& snapshot->planet_id == getPlanetVoxelOctreeGenerator().getSelectedPlanetId();
+			&& snapshot->planet_id == generator.getSelectedPlanetId();
 		if(is_current && uploaded_revision[frame_index] != snapshot->revision)
 		{
 			uploadSnapshot(*snapshot, command_buffer, frame_index);
 		}
+		storage_lock.unlock();
 		loadFrameUniforms(frame_index, extent, is_current ? snapshot.get() : nullptr);
 	}
 
@@ -158,38 +161,50 @@ namespace danikk_space_engine
 		if(snapshot.branch_index_revision != uploaded_branch_index_revision)
 		{
 			if(snapshot.branch_index_atlas_data.empty() || snapshot.branch_index_atlas_depth == 0
-				|| snapshot.branch_index_atlas_depth > planet_voxel_octree_index_atlas_extent)
+				|| snapshot.branch_index_atlas_depth > planet_voxel_octree::index_atlas_extent)
 			{
 				formatFatalError("Planet voxel octree snapshot has invalid branch index atlas data");
 			}
 			branch_index_atlas.recordUploadRegion(command_buffer, frame_index, 0, 0, 0,
-				planet_voxel_octree_index_atlas_extent, planet_voxel_octree_index_atlas_extent,
+				planet_voxel_octree::index_atlas_extent, planet_voxel_octree::index_atlas_extent,
 				snapshot.branch_index_atlas_depth, snapshot.branch_index_atlas_data.data(),
 				snapshot.branch_index_atlas_data.size() * sizeof(uint32));
 			uploaded_branch_index_revision = snapshot.branch_index_revision;
 		}
-		for(size_t chunk_index = 0; chunk_index < snapshot.chunks.size(); ++chunk_index)
+		PlanetVoxelOctreeStorage& storage = getPlanetVoxelOctreeStorage();
+		for(size_t snapshot_chunk_index = 0; snapshot_chunk_index < snapshot.chunk_indices.size();
+			++snapshot_chunk_index)
 		{
-			const PlanetVoxelOctreeChunkData& chunk = *snapshot.chunks[chunk_index];
-			const uint32 atlas_chunk_index = chunk.atlas_slot;
-			if(atlas_chunk_index >= atlas_chunk_count)
+			const uint32 atlas_chunk_index = snapshot.chunk_indices[snapshot_chunk_index];
+			const PlanetVoxelOctreeChunkData& chunk = storage.getChunk(atlas_chunk_index);
+			if(atlas_chunk_index >= planet_voxel_octree::atlas_chunk_count)
 			{
 				formatFatalError("Planet voxel chunk has an invalid atlas slot");
 			}
-			if(uploaded_chunk_planet_ids[atlas_chunk_index] == chunk.planet_id
-				&& uploaded_chunk_revisions[atlas_chunk_index] == chunk.content_revision
-				&& glm::all(glm::equal(uploaded_chunk_origins[atlas_chunk_index], chunk.origin)))
+			if(uploaded_chunk_planet_ids[atlas_chunk_index] == snapshot.planet_id
+				&& uploaded_chunk_revisions[atlas_chunk_index] == chunk.content_revision)
 			{
 				continue;
 			}
-			const uint32 atlas_x = atlas_chunk_index % chunks_per_atlas_axis;
-			const uint32 atlas_y = (atlas_chunk_index / chunks_per_atlas_axis) % chunks_per_atlas_axis;
-			const uint32 atlas_z = atlas_chunk_index / (chunks_per_atlas_axis * chunks_per_atlas_axis);
+			const uint32 atlas_x = atlas_chunk_index % planet_voxel_octree::chunks_per_atlas_axis;
+			const uint32 atlas_y = (atlas_chunk_index / planet_voxel_octree::chunks_per_atlas_axis) % planet_voxel_octree::chunks_per_atlas_axis;
+			const uint32 atlas_z = atlas_chunk_index / (planet_voxel_octree::chunks_per_atlas_axis * planet_voxel_octree::chunks_per_atlas_axis);
+			uint8 voxel_upload_data[planet_voxel_octree::chunk_voxel_count
+				* planet_voxel_octree::gpu_voxel_byte_count];
+			for(size_t voxel_index = 0; voxel_index < planet_voxel_octree::chunk_voxel_count; ++voxel_index)
+			{
+				const PlanetVoxelOctreeVoxel& voxel = chunk.voxel_data[voxel_index];
+				const size_t byte_offset = voxel_index * planet_voxel_octree::gpu_voxel_byte_count;
+				voxel_upload_data[byte_offset] = voxel.red;
+				voxel_upload_data[byte_offset + 1] = voxel.green;
+				voxel_upload_data[byte_offset + 2] = voxel.blue;
+				voxel_upload_data[byte_offset + 3] = voxel.material_id;
+			}
 			voxel_atlas.recordUploadRegion(command_buffer, frame_index,
-				atlas_x * chunk_extent, atlas_y * chunk_extent, atlas_z * chunk_extent,
-				chunk_extent, chunk_extent, chunk_extent, chunk.voxel_data.data(), chunk.voxel_data.size());
-			uploaded_chunk_planet_ids[atlas_chunk_index] = chunk.planet_id;
-			uploaded_chunk_origins[atlas_chunk_index] = chunk.origin;
+				atlas_x * planet_voxel_octree::chunk_voxels_per_axis, atlas_y * planet_voxel_octree::chunk_voxels_per_axis, atlas_z * planet_voxel_octree::chunk_voxels_per_axis,
+				planet_voxel_octree::chunk_voxels_per_axis, planet_voxel_octree::chunk_voxels_per_axis, planet_voxel_octree::chunk_voxels_per_axis, voxel_upload_data,
+				planet_voxel_octree::chunk_voxel_count * planet_voxel_octree::gpu_voxel_byte_count);
+			uploaded_chunk_planet_ids[atlas_chunk_index] = snapshot.planet_id;
 			uploaded_chunk_revisions[atlas_chunk_index] = chunk.content_revision;
 		}
 		uploaded_revision[frame_index] = snapshot.revision;
@@ -201,16 +216,16 @@ namespace danikk_space_engine
 		PlanetVoxelOctreeRenderUniforms uniforms{};
 		uniforms.camera_tan_half_vertical_fov = 1.0f;
 		uniforms.camera_aspect_ratio = extent.width / static_cast<float>(glm::max(1u, extent.height));
-		uniforms.voxel_size = 0.5f;
-		uniforms.region_size = static_cast<float>(planet_voxel_octree_window_voxels_per_axis) * uniforms.voxel_size;
+		uniforms.voxel_size = static_cast<float>(planet_voxel_octree::voxel_size);
+		uniforms.region_size = static_cast<float>(planet_voxel_octree::window_voxels_per_axis) * uniforms.voxel_size;
 		uniforms.framebuffer_width = static_cast<int32>(extent.width);
 		uniforms.framebuffer_height = static_cast<int32>(extent.height);
 		uniforms.node_count = 0;
 		uniforms.root_index = -1;
 		uniforms.lod_level = 0;
 		uniforms.camera_chunk_coordinate_and_path_depth = glm::ivec4(0, 0, 0, 0);
-		uniforms.camera_path_node_indices[0] = glm::uvec4(planet_voxel_octree_invalid_index);
-		uniforms.camera_path_node_indices[1] = glm::uvec4(planet_voxel_octree_invalid_index);
+		uniforms.camera_path_node_indices[0] = glm::uvec4(planet_voxel_octree::invalid_index);
+		uniforms.camera_path_node_indices[1] = glm::uvec4(planet_voxel_octree::invalid_index);
 		if(snapshot != nullptr)
 		{
 			const PlanetData& planet = getPlanetSystem().getPlanet(snapshot->planet_id);
@@ -233,20 +248,20 @@ namespace danikk_space_engine
 			{
 				const glm::ivec3 camera_voxel = glm::ivec3(glm::floor(
 					camera_position_relative_origin / static_cast<double>(uniforms.voxel_size)));
-				const glm::ivec3 camera_chunk = camera_voxel / static_cast<int32>(chunk_extent);
+				const glm::ivec3 camera_chunk = camera_voxel / static_cast<int32>(planet_voxel_octree::chunk_voxels_per_axis);
 				uniforms.camera_chunk_coordinate_and_path_depth = glm::ivec4(camera_chunk, 0);
 				uint32 node_index = static_cast<uint32>(uniforms.root_index);
-				for(int32 path_index = 0; path_index < static_cast<int32>(planet_voxel_octree_chunk_tree_levels - 1);
+				for(int32 path_index = 0; path_index < static_cast<int32>(planet_voxel_octree::chunk_tree_levels - 1);
 					++path_index)
 				{
-					const int32 bit = static_cast<int32>((planet_voxel_octree_chunk_tree_levels - 1
+					const int32 bit = static_cast<int32>((planet_voxel_octree::chunk_tree_levels - 1
 						- static_cast<uint32>(path_index)) * 2);
 					const uint32 child_index = (static_cast<uint32>(camera_chunk.x >> bit) & 3u)
 						| ((static_cast<uint32>(camera_chunk.y >> bit) & 3u) << 2u)
 						| ((static_cast<uint32>(camera_chunk.z >> bit) & 3u) << 4u);
 					const uint32 child = snapshot->nodes[node_index].child_indices[child_index];
-					if(child == planet_voxel_octree_invalid_index
-						|| (child & planet_voxel_octree_leaf_index_bit) != 0
+					if(child == planet_voxel_octree::invalid_index
+						|| (child & planet_voxel_octree::leaf_index_bit) != 0
 						|| child >= snapshot->nodes.size())
 					{
 						break;

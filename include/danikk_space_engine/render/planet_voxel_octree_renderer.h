@@ -37,11 +37,6 @@ namespace danikk_space_engine
 	/// @brief Raycasts brick-octree LOD data and samples baked voxel colors without filtering.
 	class PlanetVoxelOctreeRenderer
 	{
-		static constexpr uint32 atlas_extent = planet_voxel_octree_atlas_extent;
-		static constexpr uint32 chunk_extent = planet_voxel_octree_chunk_voxels_per_axis;
-		static constexpr uint32 chunks_per_atlas_axis = planet_voxel_octree_chunks_per_atlas_axis;
-		static constexpr uint32 atlas_chunk_count = planet_voxel_octree_atlas_chunk_count;
-
 		Shader vertex_shader;
 		Shader fragment_shader;
 		GraphicsPipeline graphics_pipeline;
@@ -49,9 +44,8 @@ namespace danikk_space_engine
 		Texture3D voxel_atlas;
 		UniformBuffer uniform_buffer;
 		DescriptorSetCollection descriptor_sets;
-		PlanetId uploaded_chunk_planet_ids[atlas_chunk_count]{};
-		glm::dvec3 uploaded_chunk_origins[atlas_chunk_count]{};
-		uint64 uploaded_chunk_revisions[atlas_chunk_count]{};
+		PlanetId uploaded_chunk_planet_ids[planet_voxel_octree::atlas_chunk_count]{};
+		uint64 uploaded_chunk_revisions[planet_voxel_octree::atlas_chunk_count]{};
 		uint64 uploaded_revision[2] = {UINT64_MAX, UINT64_MAX};
 		uint64 uploaded_branch_index_revision = UINT64_MAX;
 
