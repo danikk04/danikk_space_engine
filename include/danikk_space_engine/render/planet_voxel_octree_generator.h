@@ -28,18 +28,13 @@ namespace danikk_space_engine
 		static constexpr uint8 voxel_state_unknown = 0;
 		static constexpr uint8 voxel_state_invalid = 1;
 		static constexpr uint8 voxel_state_surface = 2;
-		static constexpr size_t chunk_voxel_count = static_cast<size_t>(planet_voxel_octree_chunk_voxels_per_axis)
-			* planet_voxel_octree_chunk_voxels_per_axis * planet_voxel_octree_chunk_voxels_per_axis;
-		static constexpr size_t chunk_lookup_capacity = planet_voxel_octree_max_cached_chunk_count * 2;
-		static constexpr size_t chunk_lookup_mask = chunk_lookup_capacity - 1;
-		static constexpr size_t frontier_root_lookup_capacity = chunk_lookup_capacity;
+		static constexpr size_t frontier_root_lookup_capacity = planet_voxel_octree_max_cached_chunk_count * 2;
 		static constexpr size_t frontier_root_lookup_mask = frontier_root_lookup_capacity - 1;
 		static constexpr size_t invalid_chunk_cache_index = static_cast<size_t>(-1);
 		static constexpr uint32 frontier_root_chunk_span =
 			1u << (planet_voxel_octree_chunk_tree_levels * 2);
 		static constexpr uint32 frontier_child_path_bit_count = planet_voxel_octree_chunk_tree_levels * 6;
 		static constexpr uint32 frontier_local_voxel_bit_count = 6;
-		static_assert((chunk_lookup_capacity & chunk_lookup_mask) == 0);
 		static_assert((frontier_root_lookup_capacity & frontier_root_lookup_mask) == 0);
 		static_assert(frontier_child_path_bit_count + frontier_local_voxel_bit_count <= 32);
 
@@ -53,13 +48,6 @@ namespace danikk_space_engine
 			uint8 density_sample_states[15]{};
 			bool result_is_surface = false;
 			uint8 result_material_id = 0;
-		};
-
-		struct ChunkLookupEntry
-		{
-			PlanetId planet_id = 0;
-			glm::ivec3 chunk_coordinate = glm::ivec3(0);
-			size_t cache_index = invalid_chunk_cache_index;
 		};
 
 		struct FrontierRootLookupEntry
@@ -76,11 +64,7 @@ namespace danikk_space_engine
 		bool worker_is_generating = false;
 		PlanetId worker_planet_id = 0;
 		glm::ivec3 worker_voxel_coordinate = glm::ivec3(0);
-		danikk_framework::DynamicArray<std::shared_ptr<PlanetVoxelOctreeChunkData>> chunk_cache;
-		danikk_framework::DynamicArray<ChunkLookupEntry> chunk_lookup;
 		danikk_framework::DynamicArray<uint64> frontier_paths;
-		danikk_framework::DynamicArray<uint64> frontier_voxel_masks;
-		danikk_framework::DynamicArray<uint64> frontier_seed_masks;
 		danikk_framework::DynamicArray<FrontierRootLookupEntry> frontier_root_lookup;
 		std::shared_ptr<PlanetTerrainEdits> crawl_terrain_edits;
 		std::atomic<std::shared_ptr<const PlanetVoxelOctreeSnapshot>> published_snapshot;
@@ -95,7 +79,6 @@ namespace danikk_space_engine
 		uint64 target_terrain_revision = 0;
 		uint64 crawl_terrain_revision = 0;
 		uint64 crawl_wave_id = 0;
-		uint32 next_atlas_slot = 0;
 		size_t frontier_read_index = 0;
 		uint32 ticks_until_target_refresh = 0;
 		bool has_target_voxel = false;
@@ -120,19 +103,14 @@ namespace danikk_space_engine
 		static glm::ivec3 voxelChunkCoordinate(const glm::ivec3& voxel_coordinate);
 		static glm::ivec3 voxelChunkOrigin(const glm::ivec3& voxel_coordinate);
 		static size_t localVoxelIndex(const glm::ivec3& voxel_coordinate);
-		static uint32 hashChunkKey(PlanetId planet_id, const glm::ivec3& chunk_coordinate);
 		static uint32 hashFrontierRootKey(PlanetId planet_id, const glm::ivec3& root_coordinate);
-		size_t findCachedChunk(PlanetId planet_id, const glm::ivec3& chunk_coordinate) const;
-		void insertCachedChunk(PlanetId planet_id, const glm::ivec3& chunk_coordinate, size_t cache_index);
-		size_t getOrCreateCachedChunk(PlanetId planet_id, const glm::ivec3& voxel_coordinate);
 		size_t getOrCreateFrontierRoot(PlanetId planet_id, const glm::ivec3& chunk_coordinate);
 		uint64 encodeFrontierVoxelPath(PlanetId planet_id, const glm::ivec3& voxel_coordinate);
 		bool decodeFrontierVoxelPath(uint64 path, PlanetId& planet_id, glm::ivec3& voxel_coordinate) const;
 		void clearFrontierVoxel(PlanetId planet_id, const glm::ivec3& voxel_coordinate);
-		void makeCachedChunkMutable(size_t cache_index);
-		uint8 getVoxelState(PlanetId planet_id, const glm::ivec3& voxel_coordinate) const;
 		void enqueueVoxel(const glm::ivec3& voxel_coordinate, bool is_seed = false);
 		void enqueueSeedVoxel(const glm::ivec3& voxel_coordinate);
+		void enqueueSeedNeighbors(const glm::ivec3& voxel_coordinate);
 		void enqueueSurfaceNeighbors(const glm::ivec3& voxel_coordinate);
 		bool isWithinGenerationBoundary(const glm::ivec3& voxel_coordinate) const;
 		void invalidateSurfaceCacheAroundTarget();

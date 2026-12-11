@@ -1,5 +1,6 @@
 #pragma once
 
+#include <danikk_framework/array.h>
 #include <danikk_framework/dynamic_array.h>
 #include <danikk_space_engine/default.h>
 #include <danikk_space_engine/id.h>
@@ -18,6 +19,9 @@ namespace danikk_space_engine
 		* planet_voxel_octree_chunks_per_atlas_axis;
 	inline constexpr uint32 planet_voxel_octree_chunks_per_window_axis =
 	planet_voxel_octree_window_voxels_per_axis / planet_voxel_octree_chunk_voxels_per_axis;
+	inline constexpr size_t planet_voxel_octree_chunk_voxel_count =
+		static_cast<size_t>(planet_voxel_octree_chunk_voxels_per_axis)
+		* planet_voxel_octree_chunk_voxels_per_axis * planet_voxel_octree_chunk_voxels_per_axis;
 	inline constexpr uint32 planet_voxel_octree_max_cached_chunk_count = planet_voxel_octree_atlas_chunk_count;
 	inline constexpr uint32 planet_voxel_octree_index_atlas_extent = planet_voxel_octree_atlas_extent;
 	inline constexpr uint32 planet_voxel_octree_index_atlas_value_count =
@@ -41,14 +45,16 @@ namespace danikk_space_engine
 	/// @brief Stores linear RGB and an 8-bit material ID per voxel, plus CPU-only crawl states.
 	struct PlanetVoxelOctreeChunkData
 	{
-		danikk_framework::DynamicArray<uint8> voxel_data; ///< Four bytes per voxel: linear RGB followed by its material ID.
-		danikk_framework::DynamicArray<uint8> voxel_states; ///< Persistent voxel result: unknown, empty/interior, or surface.
-		danikk_framework::DynamicArray<uint8> density_states; ///< Cached center-density signs: 0 unknown, 1 empty, 2 solid.
+		danikk_framework::Array<uint8, planet_voxel_octree_chunk_voxel_count * 4> voxel_data;
+		danikk_framework::Array<uint8, planet_voxel_octree_chunk_voxel_count> voxel_states;
+		danikk_framework::Array<uint8, planet_voxel_octree_chunk_voxel_count> density_states;
 		glm::ivec3 chunk_coordinate = glm::ivec3(0); ///< Stable planet-local chunk coordinate.
 		glm::dvec3 origin = glm::dvec3(0.0);
 		PlanetId planet_id = 0;
 		uint64 content_revision = 0;
 		uint32 atlas_slot = planet_voxel_octree_invalid_index;
+
+		PlanetVoxelOctreeChunkData();
 	};
 
 	/// @brief Immutable render snapshot for cached chunks inside the camera render radius.
